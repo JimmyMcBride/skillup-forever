@@ -194,13 +194,14 @@ def node_skills(tables, locks):
 
 
 def trainer_caps(trainer, teaches, rank_of):
-    """[skill line][npc] = the highest rank cap that trainer teaches."""
-    caps = defaultdict(dict)
+    """[skill line][npc] = the rank caps that trainer teaches, lowest first. A trainer who teaches Artisan does
+    not teach Expert: a rank step may only name one who lists that rank (#1057)."""
+    caps = defaultdict(lambda: defaultdict(set))
     for entry, spell, _, skill, _, _ in trainable_rows(trainer):
         for taught in teaches.get(spell, ()):
             line_cap = rank_of.get(taught)
             if line_cap and line_cap[0] == skill:
-                caps[skill][entry] = max(caps[skill].get(entry, 0), line_cap[1])
+                caps[skill][entry].add(line_cap[1])
     if not caps:
         raise ValueError("No profession trainers resolved; leaving existing output untouched")
     return caps
@@ -300,7 +301,8 @@ def generate(ids, tables, effect_rows, locks):
         "drops": {item: sorted(by.items(), key=lambda kv: (-kv[1], kv[0]))[:DROPS_KEPT] for item, by in drops.items()},
         "world": sorted(world),
         "trainers": {
-            skill: sorted(caps.items()) for skill, caps in trainer_caps(tables["npc_trainer"], teaches, rank_of).items()
+            skill: sorted((npc, sorted(ranks)) for npc, ranks in caps.items())
+            for skill, caps in trainer_caps(tables["npc_trainer"], teaches, rank_of).items()
         },
         "gathered": gathered_items,
         "looted": sorted(looted_from(tables, items, node_gathered)),
@@ -335,12 +337,14 @@ def render(data):
     lines += [
         "}",
         "",
-        "-- [skill line] = { { trainer npc, highest cap it teaches } }",
+        "-- [skill line] = { { trainer npc, { rank caps it teaches } } }",
         "-- stylua: ignore",
         "ns.ProfessionTrainers = {",
     ]
     for skill, rows in sorted(data["trainers"].items()):
-        lines.append(f"\t[{skill}] = {{ " + ", ".join(f"{{ {e}, {c} }}" for e, c in rows) + " },")
+        lines.append(
+            f"\t[{skill}] = {{ " + ", ".join(f"{{ {e}, {{ {', '.join(map(str, c))} }} }}" for e, c in rows) + " },"
+        )
     lines += [
         "}",
         "",

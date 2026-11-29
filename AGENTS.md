@@ -75,7 +75,7 @@ WFA-28 exceptions, each from CMaNGOS classic-db unless noted, because neither Qu
 the client shows at a window wins over the bundled value:
 
 - Trainer fees, rank fees and requirements (`Data/Trainer.lua`, `npc_trainer`); a fee read at the trainer replaces it.
-- Which NPC trains which profession and cap (`ns.ProfessionTrainers`) and which recipes (`ns.TrainerSets`,
+- Which NPC trains which profession and which ranks (`ns.ProfessionTrainers`) and which recipes (`ns.TrainerSets`,
   `ns.RecipeTrainerSets`); the trainer's name, side and place are QuestieDB's.
 - Recipe scroll drop chances and world-drop marking (`ns.ScrollDrops`, `ns.WorldDrops`, loot tables); AtlasLoot's
   rate replaces the bundled one where it has one.

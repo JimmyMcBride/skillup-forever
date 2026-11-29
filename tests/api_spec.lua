@@ -48,7 +48,7 @@ local c = Client.load({
 		GatheredBy = {},
 		LootedFrom = {},
 		VendorPrices = { [THREAD] = 100, [BAR] = 10 },
-		ProfessionTrainers = { [165] = { { TELONIS, 300 } } },
+		ProfessionTrainers = { [165] = { { TELONIS, { 300 } } } },
 		ScrollDrops = {},
 		WorldDrops = {},
 	},

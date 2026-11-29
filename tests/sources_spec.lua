@@ -30,7 +30,7 @@ local function Load(questie, atlasLoot, saved, build)
 			ItemSellPrices = {},
 			GatheredBy = {},
 			VendorPrices = { [THREAD] = 100 },
-			ProfessionTrainers = { [TAILORING] = { { HOSTILE_TRAINER, 300 }, { TRAINER, 150 } } },
+			ProfessionTrainers = { [TAILORING] = { { HOSTILE_TRAINER, { 225 } }, { TRAINER, { 150 } } } },
 			ScrollDrops = { [200 + DROPPED] = { { BOSS, 4 } } },
 			WorldDrops = { [200 + WORLD] = true },
 		},

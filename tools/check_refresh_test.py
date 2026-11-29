@@ -97,7 +97,7 @@ class CompareTest(unittest.TestCase):
                     {"cap": 300, "quest": 6622, "req": 225, "level": 35, "side": "H"},
                 ],
             },
-            {"kind": "profession_trainers", "id": 185, "trainers": [{"npc": 1355, "cap": 225}]},
+            {"kind": "profession_trainers", "id": 185, "trainers": [{"npc": 1355, "caps": [150, 225]}]},
         ]
         new = [
             {"kind": "trainer_set", "id": 1, "trainers": [1466]},
@@ -107,7 +107,7 @@ class CompareTest(unittest.TestCase):
                 "id": 129,
                 "quests": [{"cap": 300, "quest": 6622, "req": 225, "level": 35, "side": "H"}],
             },
-            {"kind": "profession_trainers", "id": 185, "trainers": [{"npc": 1355, "cap": 150}]},
+            {"kind": "profession_trainers", "id": 185, "trainers": [{"npc": 1355, "caps": [150]}]},
         ]
         regressions, reports, reported = compare(old, new)
         self.assertEqual(
@@ -231,7 +231,7 @@ class DumpTest(unittest.TestCase):
                 b"ns.RecipeTrainerSets = { [818] = 1 }\n"
                 b"ns.TrainerRanks = { [185] = { { 150, 500, 50, 0 } } }\n"
                 b"ns.RankQuests = { [185] = { { 225, 6610, 125, 35, 'H' } } }\n"
-                b"ns.ProfessionTrainers = { [185] = { { 1355, 150 } } }\n"
+                b"ns.ProfessionTrainers = { [185] = { { 1355, { 150 } } } }\n"
             )
             (data / "Sources.lua").write_bytes(
                 b"local _, ns = ...\n"
@@ -266,7 +266,7 @@ class DumpTest(unittest.TestCase):
         )
         self.assertEqual(
             dumped[("profession_trainers", 185)],
-            {"kind": "profession_trainers", "id": 185, "trainers": [{"npc": 1355, "cap": 150}]},
+            {"kind": "profession_trainers", "id": 185, "trainers": [{"npc": 1355, "caps": [150]}]},
         )
         self.assertEqual(dumped[("recipe_scroll", 818)], {"kind": "recipe_scroll", "id": 818, "item": 2700, "req": 110})
         self.assertEqual(

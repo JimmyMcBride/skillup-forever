@@ -57,8 +57,8 @@ local function Load(faction, level, withQuestie, onlyRecipe)
 			ItemSellPrices = {},
 			GatheredBy = {},
 			VendorPrices = { [THREAD] = 100 },
-			-- Drakk's Artisan cap covers every Leatherworking recipe, which is what the route used to go by.
-			ProfessionTrainers = { [LEATHERWORKING] = { { DRAKK, 300 } } },
+			-- Drakk's Artisan rank covers every Leatherworking recipe, which is what the route used to go by.
+			ProfessionTrainers = { [LEATHERWORKING] = { { DRAKK, { 300 } } } },
 		},
 		questie = withQuestie ~= false and places or nil,
 	})
@@ -81,7 +81,8 @@ end
 local c, leatherworking = Load("Alliance")
 local ns = c.ns
 
-equal(ns.NearestTrainer(leatherworking, 176), DRAKK, "the rank list still names the Artisan trainer for a rank")
+equal(ns.NearestTrainer(leatherworking, 300), DRAKK, "the Artisan trainer teaches the Artisan rank")
+equal(ns.NearestTrainer(leatherworking, 225), nil, "but not the Expert rank his cap covers (#1057)")
 equal(
 	ns.RecipeNPC(leatherworking, BARBARIC_SHOULDERS),
 	TELONIS,

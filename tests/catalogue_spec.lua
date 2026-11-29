@@ -69,7 +69,7 @@ local function Load(questieDB, atlasLootDB, options)
 		},
 		ScrollDrops = { [PATTERN_ROBE] = { { BOSS, 4 } } },
 		WorldDrops = { [PATTERN_BOOTS] = true },
-		ProfessionTrainers = { [TAILORING] = { { TRAINER, 150 } } },
+		ProfessionTrainers = { [TAILORING] = { { TRAINER, { 150 } } } },
 		-- No price here is made from where a vendor stands (Integrations/Prices.lua).
 		PricesReadVendors = function()
 			return false
@@ -187,6 +187,7 @@ equal(C.Recipe(CLOAK), nil, "a recipe no scroll teaches has no source")
 equal(C.Recipe(900), nil, "another profession has not been read")
 equal(#C.Trainers(TAILORING, 150), 1, "a trainer who teaches that far")
 equal(#C.Trainers(TAILORING, 225), 0, "none teaches further")
+equal(#C.Trainers(TAILORING), 1, "no rank asks for every trainer")
 
 -- Missing records: the scroll is known, QuestieDB has nothing on it, and the miss is not read twice.
 local boots = C.Recipe(BOOTS)

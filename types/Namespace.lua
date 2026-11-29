@@ -280,7 +280,7 @@
 ---@field RecipeTrainerSets table<integer, integer> Per recipe, the set in TrainerSets that teaches it.
 ---@field TrainerRanks table<integer, number[][]>
 ---@field TrainerInferred table<integer, number> classic-db's required skill for an inferred requirement that differs from it.
----@field ProfessionTrainers table<integer, number[][]>
+---@field ProfessionTrainers table<integer, [integer, integer[]][]> Per skill line, each trainer NPC and the rank caps it teaches.
 ---@field GatheredBy table<integer, integer>
 ---@field LootedFrom table<integer, boolean> Reagents a creature drops, which any character can loot.
 ---@field LimitedStock table<integer, table<integer, number>> Per item, the vendors that limit its stock and by how much.

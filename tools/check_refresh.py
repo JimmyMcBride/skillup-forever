@@ -302,17 +302,17 @@ def compare(old, new):
                     if had_books[cap][field] != has_books[cap][field]:
                         report(f"{text}: rank {cap} book {field} {had_books[cap][field]} -> {has_books[cap][field]}")
         elif kind == "profession_trainers":
-            had_trainers = {row["npc"]: row["cap"] for row in was.get("trainers") or ()}
-            has_trainers = {row["npc"]: row["cap"] for row in now.get("trainers") or ()}
+            had_trainers = {row["npc"]: set(row["caps"]) for row in was.get("trainers") or ()}
+            has_trainers = {row["npc"]: set(row["caps"]) for row in now.get("trainers") or ()}
             for npc in sorted(set(had_trainers) - set(has_trainers)):
                 regression(kind, key, f"trainer {npc} no longer trains it")
             for npc in sorted(set(has_trainers) - set(had_trainers)):
                 report(f"{text}: trainer {npc} now trains it")
             for npc in sorted(set(had_trainers) & set(has_trainers)):
-                if has_trainers[npc] < had_trainers[npc]:
-                    regression(kind, key, f"trainer {npc} no longer teaches rank {had_trainers[npc]}")
-                elif has_trainers[npc] > had_trainers[npc]:
-                    report(f"{text}: trainer {npc} now teaches rank {has_trainers[npc]}")
+                for cap in sorted(had_trainers[npc] - has_trainers[npc]):
+                    regression(kind, key, f"trainer {npc} no longer teaches rank {cap}")
+                for cap in sorted(has_trainers[npc] - had_trainers[npc]):
+                    report(f"{text}: trainer {npc} now teaches rank {cap}")
         elif kind == "recipe_scroll":
             for field in ("item", "req"):
                 if was.get(field) != now.get(field):

@@ -168,11 +168,11 @@ for _, id in ipairs(ids(ns.RankBooks or {})) do
 	add({ kind = "rank_book", id = id, books = books })
 end
 
--- profession_trainers: which trainer teaches which profession, at what cap
+-- profession_trainers: which trainer teaches which profession, and which rank caps
 for _, id in ipairs(ids(ns.ProfessionTrainers or {})) do
 	local trainers = {}
 	for index, row in ipairs(ns.ProfessionTrainers[id]) do
-		trainers[index] = { npc = row[1], cap = row[2] }
+		trainers[index] = { npc = row[1], caps = row[2] }
 	end
 	add({ kind = "profession_trainers", id = id, trainers = trainers })
 end

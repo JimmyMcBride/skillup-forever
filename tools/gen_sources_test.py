@@ -175,17 +175,17 @@ class GatheredTests(unittest.TestCase):
         with (
             patch.object(gen_sources, "spell_maps", return_value=({600: {700}}, {})),
             patch.object(gen_sources, "reagent_items", return_value=set()),
-            patch.object(gen_sources, "trainer_caps", return_value={197: {31: 150, 30: 300}}),
+            patch.object(gen_sources, "trainer_caps", return_value={197: {31: {150}, 30: {150, 300}}}),
         ):
             data = gen_sources.generate({700}, tables, [], [])
         # The three likeliest, likeliest first, whether or not the creature has a spawn or a side.
         self.assertEqual(data["drops"], {500: [(901, 20.0), (900, 5.0), (902, 1.0)]})
         self.assertEqual(data["world"], [])
-        self.assertEqual(data["trainers"], {197: [(30, 300), (31, 150)]})
+        self.assertEqual(data["trainers"], {197: [(30, [150, 300]), (31, [150])]})
         self.assertEqual(data["limited"], {500: {900: 5}})
         rendered = gen_sources.render(data)
         self.assertIn("\t[500] = { { 901, 20 }, { 900, 5 }, { 902, 1 } },", rendered)
-        self.assertIn("\t[197] = { { 30, 300 }, { 31, 150 } },", rendered)
+        self.assertIn("\t[197] = { { 30, { 150, 300 } }, { 31, { 150 } } },", rendered)
         self.assertIn("ns.LimitedStock = {", rendered)
         self.assertIn("\t[500] = { [900] = 5 },", rendered)
         for moved in ("RecipeSources", "SourceNPCs", "SourceQuests", "ReagentVendors", "InstanceNames"):

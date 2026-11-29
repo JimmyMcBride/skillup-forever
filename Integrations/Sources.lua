@@ -475,8 +475,8 @@ function ns.AddSourceLines(tooltip, source, first)
 	end
 end
 
--- The nearest trainer of this profession, of your faction, who teaches up to `cap`; nil until the
--- profession's trainers are read. For a rank, a trainer capped at or above it can teach it.
+-- The nearest trainer of this profession, of your faction, who teaches the rank ending at `cap`; nil until the
+-- profession's trainers are read.
 ---@param profession SkillUpContext
 ---@param cap number
 ---@param byTravel boolean?

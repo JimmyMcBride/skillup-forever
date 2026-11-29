@@ -287,15 +287,25 @@ function C.Recipe(spellID)
 	return snapshot and snapshot[spellID] or nil
 end
 
--- The trainers of a profession who teach up to `cap`. Which NPC trains what, and how far, is bundled; who
--- they are and where they stand comes from Questie.
+local function Teaching(ranks, cap)
+	for _, rankCap in ipairs(ranks) do
+		if rankCap == cap then
+			return true
+		end
+	end
+	return false
+end
+
+-- The trainers of a profession who teach the rank ending at `cap`, or every one when `cap` is nil. Which NPC
+-- teaches which ranks is bundled; a trainer of a higher rank does not teach a lower one (#1057). Who they are
+-- and where they stand comes from Questie.
 ---@param skillLine integer
----@param cap number
+---@param cap number?
 ---@return integer[]
 function C.Trainers(skillLine, cap)
 	local trainers = {}
 	for _, row in ipairs(ns.ProfessionTrainers[skillLine] or {}) do
-		if row[2] >= cap then
+		if cap == nil or Teaching(row[2], cap) then
 			trainers[#trainers + 1] = row[1]
 		end
 	end
@@ -463,7 +473,7 @@ function C.EnsureProfession(skillLine)
 				end
 			end)
 		end
-		ReadNPCs(C.Trainers(skillLine, 0))
+		ReadNPCs(C.Trainers(skillLine))
 		ReadRecipeTrainers(skillLine)
 		-- The recipes queue their NPCs and quests behind this, so the snapshot is published behind those.
 		Enqueue(function()
