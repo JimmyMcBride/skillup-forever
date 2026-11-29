@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.15.6] - 2026-11-29
+
+### Fixed
+
+- **A profession rank step names the trainer who teaches that rank.** Leatherworking Expert could send you to the Artisan trainers in the Hinterlands and Feralas instead of the ones in Darnassus and Thunder Bluff, and the same held for every profession's Journeyman, Expert and Artisan steps. Thanks to GoinBallistic for the report.
+
 ## [1.15.5] - 2026-11-29
 
 <!-- forever-core-sync -->

@@ -279,8 +279,8 @@ L["What's new after an update"] = "Nouveautés après une mise à jour"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"Où l'infobulle s'affiche quand vous survolez une recette. À côté de la fenêtre, elle ne cache pas les composants." -- mt
 L["Window scale"] = "Échelle de la fenêtre" -- mt
-L["Price, bag and zone changes no longer plan routes through Shortest Path."] =
-	"Les changements de prix, de sacs et de zone ne calculent plus d’itinéraires avec Shortest Path." -- mt
+L["A profession rank step names the trainer who teaches that rank."] =
+	"Une étape de rang de métier indique le maître qui enseigne ce rang." -- mt
 L["World drop"] = "Butin mondial" -- mt
 L["Wrist"] = "Poignets" -- mt
 L["You have it"] = "Vous l'avez"

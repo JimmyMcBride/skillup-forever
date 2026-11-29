@@ -294,8 +294,8 @@ L["What's new after an update"] = "Что нового после обновле
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"Где появляется подсказка при наведении на рецепт. Рядом с окном она не закрывает реагенты."
 L["Window scale"] = "Масштаб окна" -- mt
-L["Price, bag and zone changes no longer plan routes through Shortest Path."] =
-	"Изменения цен, сумок и зоны больше не запускают расчет маршрутов через Shortest Path." -- mt
+L["A profession rank step names the trainer who teaches that rank."] =
+	"Шаг повышения ранга профессии указывает наставника, который обучает этому рангу." -- mt
 L["World drop"] = "Случайная добыча"
 L["Wrist"] = "Запястья"
 L["You have it"] = "У вас есть"
