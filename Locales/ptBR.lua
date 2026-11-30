@@ -274,7 +274,8 @@ L["What's new after an update"] = "Novidades após uma atualização"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"Onde a dica aparece ao passar o cursor sobre uma receita. Ao lado da janela, ela não cobre os reagentes."
 L["Window scale"] = "Escala da janela" -- mt
-L["Track works without Auctionator."] = "Rastrear funciona sem o Auctionator." -- mt
+L["The route no longer sends you to a trainer for Troll's Blood Elixir."] =
+	"A rota não envia mais você a um instrutor pelo Elixir de Sangue de Troll." -- mt
 L["World drop"] = "Espólio do Mundo"
 L["Wrist"] = "Pulsos"
 L["You have it"] = "Você tem"

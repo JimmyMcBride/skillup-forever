@@ -274,7 +274,8 @@ L["What's new after an update"] = "更新後的新內容"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"滑鼠指向配方時提示顯示的位置。放在視窗旁邊就不會擋住材料。"
 L["Window scale"] = "視窗縮放" -- mt
-L["Track works without Auctionator."] = "沒有 Auctionator 也能追蹤。" -- mt
+L["The route no longer sends you to a trainer for Troll's Blood Elixir."] =
+	"路線不再為巨魔之血藥劑把你送到訓練師那裡。" -- mt
 L["World drop"] = "世界掉落"
 L["Wrist"] = "手腕"
 L["You have it"] = "已擁有"

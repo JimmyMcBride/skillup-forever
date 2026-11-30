@@ -294,7 +294,8 @@ L["What's new after an update"] = "Что нового после обновле
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"Где появляется подсказка при наведении на рецепт. Рядом с окном она не закрывает реагенты."
 L["Window scale"] = "Масштаб окна" -- mt
-L["Track works without Auctionator."] = "Отслеживание работает без Auctionator." -- mt
+L["The route no longer sends you to a trainer for Troll's Blood Elixir."] =
+	"Маршрут больше не отправляет вас к учителю за Эликсиром крови тролля." -- mt
 L["World drop"] = "Случайная добыча"
 L["Wrist"] = "Запястья"
 L["You have it"] = "У вас есть"

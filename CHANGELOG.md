@@ -10,6 +10,13 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.15.8] - 2026-11-30
+
+### Fixed
+
+- **The route no longer sends you to a trainer for Troll's Blood Elixir.** That recipe is learned from a dropped recipe item only, so the route names the item. Thanks to the CurseForge reporter.
+- **Refined Deeprock Salt is no longer priced as a vendor item.** The bundled vendor list now keeps only items a vendor actually sells, so it drops Deeprock Salt and Refined Deeprock Salt. Thanks to _sidu for the report.
+
 ## [1.15.7] - 2026-11-30
 
 ### Fixed
