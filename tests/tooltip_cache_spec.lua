@@ -28,7 +28,7 @@ local c = Client.load({
 		GatheredBy = {},
 		VendorPrices = { [LINEN] = 10 },
 		ProfessionTrainers = {},
-		NodeSkills = { ["Copper Vein"] = { MINING, COPPER } },
+		NodeSkills = { enUS = { ["Copper Vein"] = { MINING, COPPER } } },
 	},
 })
 local G, ns = c.G, c.ns

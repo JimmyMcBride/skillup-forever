@@ -7,7 +7,7 @@ local equal = Client.equal
 local c = Client.load({
 	saved = { gatherTooltip = true },
 	data = {
-		NodeSkills = { ["Copper Vein"] = { 186, 1 }, ["Iron Deposit"] = { 186, 125 } },
+		NodeSkills = { enUS = { ["Copper Vein"] = { 186, 1 }, ["Iron Deposit"] = { 186, 125 } } },
 		NodeEntrySkills = { [1731] = { 186, 1 }, [1735] = { 186, 125 } },
 	},
 })
@@ -59,14 +59,12 @@ c.Fire("SKILL_LINES_CHANGED")
 equal(Show(OBJECT, { "Iron Deposit" })[1].right, "yellow until 175", "yellow from 25 past it")
 equal(#Show(OBJECT, { "Mailbox" }), 0, "an object that is no node gets nothing")
 
--- Issue #826: the GUID names the node's entry in every language, so a German Iron Deposit gets its line; the
--- English name is only the fallback for a tooltip without a GUID.
+-- Issue #826: the GUID names the node's entry in every language.
 local IRON = "GameObject-0-5250-0-1234-1735-0000A1B2C3"
 c.locale = "deDE"
 local german = Show(OBJECT, { "Eisenvorkommen", "Benötigt Bergbau" }, nil, IRON)
 equal(#german, 1, "a German node gets its line from the GUID")
 equal(german[1].left, "Mining 125", "the skill the entry asks")
-equal(#Show(OBJECT, { "Eisenvorkommen" }), 0, "no GUID, a German name matches nothing")
 c.locale = "enUS"
 equal(Show(OBJECT, { "Iron Deposit" }, nil, IRON)[1].left, "Mining 125", "an English node with a GUID")
 equal(
@@ -125,5 +123,10 @@ for _, node in ipairs({
 	end
 	equal(ns.CanGather(node.item), node.profession, node.name .. "'s yield is yours to gather")
 end
+
+-- Issue #1026: the bundled German name resolves when the tooltip has no GUID.
+c.locale = "deDE"
+local localized = Show(OBJECT, { "Eisenvorkommen" })[1]
+equal(localized and localized.left, "Mining 125", "the localized node name resolves without a GUID")
 
 Client.report("gather_spec")

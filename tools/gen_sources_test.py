@@ -42,29 +42,49 @@ class NodeSkillTests(unittest.TestCase):
         ]
         locks = [lock(), lock("8", 175), lock("9", 0)]
         with patch.object(gen_sources, "FOREVER_NODES", {}):
-            return node_skills({"gameobject_template": rows}, locks)
+            return node_skills({"gameobject_template": rows}, locks, {})
 
     def test_a_forever_node_adds_its_own_skill_and_yield(self):
         tables = {name: [] for name in gen_sources.TABLES}
         with patch.object(gen_sources, "FOREVER_NODES", {200: ("Demonsage", 182, 300, 5)}):
-            self.assertEqual(node_skills(tables, []), ({200: (182, 300)}, {"Demonsage": (182, 300)}, []))
+            self.assertEqual(node_skills(tables, [], {}), ({200: (182, 300)}, {"enUS": {"Demonsage": (182, 300)}}, []))
             self.assertEqual(gathered(tables, [], {5}), {5: 182})
             self.assertEqual(gathered(tables, [], set()), {})
             for entry, name in ((200, "Weed"), (201, "Demonsage")):
                 tables["gameobject_template"] = [{"type": CHEST, "data0": MINE, "name": name, "entry": str(entry)}]
                 with self.assertRaisesRegex(ValueError, "FOREVER_NODES"):
-                    node_skills(tables, [])
+                    node_skills(tables, [], {})
 
     def test_a_node_asks_its_locks_skill(self):
-        self.assertEqual(self.nodes(("Iron Deposit", MINE)), ({100: (186, 125)}, {"Iron Deposit": (186, 125)}, []))
+        self.assertEqual(
+            self.nodes(("Iron Deposit", MINE)), ({100: (186, 125)}, {"enUS": {"Iron Deposit": (186, 125)}}, [])
+        )
 
     def test_a_lock_asking_no_skill_is_left_out(self):
-        self.assertEqual(self.nodes(("Doom Weed", "9")), ({}, {}, []))
+        self.assertEqual(self.nodes(("Doom Weed", "9")), ({}, {"enUS": {}}, []))
 
     def test_a_name_asking_two_skills_is_left_out_and_reported(self):
         both = self.nodes(("Iron Deposit", MINE), ("Iron Deposit", "8"), ("Mithril Deposit", "8"))
         entries = {100: (186, 125), 101: (186, 175), 102: (186, 175)}
-        self.assertEqual(both, (entries, {"Mithril Deposit": (186, 175)}, ["Iron Deposit"]))
+        self.assertEqual(both, (entries, {"enUS": {"Mithril Deposit": (186, 175)}}, [("enUS", "Iron Deposit")]))
+
+    def test_localized_names_join_by_entry_and_collisions_stay_in_their_locale(self):
+        tables = {
+            "gameobject_template": [
+                {"type": CHEST, "data0": lock_id, "name": name, "entry": entry}
+                for entry, name, lock_id in (("100", "Iron Deposit", MINE), ("101", "Mithril Deposit", "8"))
+            ]
+        }
+        locales = {
+            "deDE": {100: "Eisenvorkommen", 101: "Eisenvorkommen", 102: "Kupferader"},
+            "frFR": {100: "Gisement de fer", 101: "Gisement de mithril"},
+        }
+        with patch.object(gen_sources, "FOREVER_NODES", {}):
+            _, names, shared = node_skills(tables, [lock(), lock("8", 175)], locales)
+        self.assertEqual(names["deDE"], {})
+        self.assertEqual(names["frFR"], {"Gisement de fer": (186, 125), "Gisement de mithril": (186, 175)})
+        self.assertEqual(names["enUS"], {"Iron Deposit": (186, 125), "Mithril Deposit": (186, 175)})
+        self.assertEqual(shared, [("deDE", "Eisenvorkommen")])
 
 
 class LimitedStockTests(unittest.TestCase):
@@ -177,7 +197,7 @@ class GatheredTests(unittest.TestCase):
             patch.object(gen_sources, "reagent_items", return_value=set()),
             patch.object(gen_sources, "trainer_caps", return_value={197: {31: {150}, 30: {150, 300}}}),
         ):
-            data = gen_sources.generate({700}, tables, [], [])
+            data = gen_sources.generate({700}, tables, [], [], {})
         # The three likeliest, likeliest first, whether or not the creature has a spawn or a side.
         self.assertEqual(data["drops"], {500: [(901, 20.0), (900, 5.0), (902, 1.0)]})
         self.assertEqual(data["world"], [])

@@ -1084,14 +1084,15 @@ local function AddNodeSkill(tooltip, data)
 	if not ns.Usable(tooltip) or not ns.db.gatherTooltip then
 		return
 	end
-	-- The object's GUID carries its gameobject entry in every client language (#826); the bundled names are
-	-- English, so the name is only the fallback for a tooltip without a GUID on an English client.
+	-- The object's GUID carries its gameobject entry in every client language (#826).
+	-- A tooltip without an entry uses the bundled names for the client's locale.
 	local guid = data and ns.Readable(data.guid)
 	local entry = type(guid) == "string" and tonumber(guid:match("^GameObject%-%d+%-%d+%-%d+%-%d+%-(%d+)"))
 	local node = entry and ns.NodeEntrySkills[entry]
-	if not node and not entry and GetLocale() == "enUS" then
+	if not entry then
+		local names = ns.NodeSkills[GetLocale()]
 		local name = FirstLine(data)
-		node = name and ns.NodeSkills[name]
+		node = names and name and names[name]
 	end
 	if node then
 		AddGatherLine(tooltip, node[1], node[2])

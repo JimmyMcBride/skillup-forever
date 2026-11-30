@@ -226,14 +226,25 @@ for _, id in ipairs(ids(ns.LimitedStock or {})) do
 	add({ kind = "vendor_stock", id = id, stock = stock })
 end
 
--- node: the gathering skill and rank a node asks for, keyed by its enUS name
+-- Older snapshots store the enUS lookup directly. Preserve its keys across the locale table migration.
 local nodes = {}
-for name in pairs(ns.NodeSkills or {}) do
-	nodes[#nodes + 1] = name
+for localeOrName, rows in pairs(ns.NodeSkills or {}) do
+	if type(rows[1]) == "number" then
+		nodes[localeOrName] = rows
+	else
+		for name, row in pairs(rows) do
+			nodes[localeOrName == "enUS" and name or (localeOrName .. ": " .. name)] = row
+		end
+	end
 end
-table.sort(nodes)
-for _, name in ipairs(nodes) do
-	local row = ns.NodeSkills[name]
+
+local names = {}
+for name in pairs(nodes) do
+	names[#names + 1] = name
+end
+table.sort(names)
+for _, name in ipairs(names) do
+	local row = nodes[name]
 	add({ kind = "node", name = name, skill = row[1], req = row[2] })
 end
 

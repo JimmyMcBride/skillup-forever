@@ -201,8 +201,10 @@ bought at once.
 `ns.NodeEntrySkills` maps a herb or ore node's gameobject entry to the gathering skill and rank it asks for: the
 node's `gameobject_template` lock (`data0`) joined to the client's `Lock` DB2, or its `FOREVER_NODES` row (WFA-28
 waivers in `AGENTS.md`). The tooltip reads the entry from the object's GUID, which every client language carries.
-`ns.NodeSkills` keys the same by enUS name, the fallback for a tooltip without a GUID on an English client. A lock
-asking no skill (quest plants) is left out, and so is a name that nodes asking different skills share.
+`ns.NodeSkills` keys the same by locale and exact name for tooltips without a GUID. Localized names join
+CMaNGOS tbc-db `locales_gameobject` to those same entries. Its locale dump has no ptBR names or entries
+for the two Forever-only nodes. A lock asking no skill (quest plants) is left out, as is a name shared
+by nodes asking different skills within one locale.
 
 The recipe generator joins `SkillLineAbility` to `SpellReagents` and base-difficulty
 `SpellEffect` rows. Reagents are sorted by item ID and repeated slots combined.

@@ -240,7 +240,7 @@ class DumpTest(unittest.TestCase):
                 b"ns.GatheredBy = { [765] = 182 }\n"
                 b"ns.LootedFrom = { [723] = true }\n"
                 b"ns.LimitedStock = { [765] = { [1313] = 3 } }\n"
-                b"ns.NodeSkills = { ['Copper Vein'] = { 186, 1 } }\n"
+                b"ns.NodeSkills = { enUS = { ['Copper Vein'] = { 186, 1 } }, deDE = { Kupferader = { 186, 1 } } }\n"
                 b"ns.NodeEntrySkills = { [1731] = { 186, 1 } }\n"
             )
             (data / "Vendor.lua").write_bytes(b"local _, ns = ...\nns.VendorPrices = { [765] = 50 }\n")
@@ -281,6 +281,9 @@ class DumpTest(unittest.TestCase):
         )
         self.assertEqual(
             dumped[("node", "Copper Vein")], {"kind": "node", "name": "Copper Vein", "skill": 186, "req": 1}
+        )
+        self.assertEqual(
+            dumped[("node", "deDE: Kupferader")], {"kind": "node", "name": "deDE: Kupferader", "skill": 186, "req": 1}
         )
         self.assertEqual(dumped[("node_entry", 1731)], {"kind": "node_entry", "id": 1731, "skill": 186, "req": 1})
         self.assertEqual(

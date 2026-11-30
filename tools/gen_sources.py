@@ -11,13 +11,15 @@ import sys
 import urllib.error
 from collections import defaultdict
 
+from forever_tools import wago
 from gen_recipes import lua_string, threshold_ids
-from gen_thresholds import BUILD, ROOT, db2
+from gen_thresholds import BUILD, CACHE, ROOT, USER_AGENT, db2
 from gen_trainer import (
     CLASSICDB_COMMIT,
     TEACH_BUILD,
     classicdb,
     dump_tables,
+    parse_rows,
     spell_maps,
     teach_effects,
     trainable_rows,
@@ -25,6 +27,10 @@ from gen_trainer import (
 
 OUTPUT = ROOT / "Data" / "Sources.lua"
 RECIPE_DATA = ROOT / "Data" / "Recipes.lua"
+TBCDB_COMMIT = "479882c899387322c007bd34aa2c3adfb713785c"
+OBJECT_LOCALES_URL = f"https://raw.githubusercontent.com/cmangos/tbc-db/{TBCDB_COMMIT}/locales/OtherLocales.sql"
+# CMaNGOS locale indices 1 through 8 in locales_gameobject. The dump predates ptBR.
+OBJECT_LOCALES = ("koKR", "frFR", "deDE", "zhCN", "zhTW", "esES", "esMX", "ruRU")
 REAGENT = re.compile(r"itemID = (\d+), quantity")
 # Lock rows of type LOCK_KEY_SKILL name the gathering skill: 2 Herbalism, 3 Mining.
 LOCK_KEY_SKILL = "2"
@@ -162,16 +168,53 @@ def limited_stock(rows):
     return dict(sorted(counts.items()))
 
 
-def node_skills(tables, locks):
-    """What a herb or ore node asks, (gathering skill line, required skill), by its gameobject entry and by its enUS
-    name. classic-db ties a node to its lock (`data0`), the client's Lock DB2 gives that lock's skill and rank
-    (#122); FOREVER_NODES state their own. The tooltip's GUID carries the entry in every client language (#826); the
-    name is the fallback for a tooltip without one. A name two nodes share with different requirements is left out of
-    the names: the tooltip can't tell them apart; the third value lists those names, for the run's output. A
-    FOREVER_NODES entry or name that classic-db also has stops the run, so neither source silently wins."""
+def parse_object_names(data):
+    """Localized gameobject names from the pinned CMaNGOS locale dump, keyed by locale and entry."""
+    prefix = "INSERT INTO `locales_gameobject` "
+    names = {locale: {} for locale in OBJECT_LOCALES}
+    for line in data.decode("utf-8-sig").splitlines():
+        if not line.startswith(prefix):
+            continue
+        columns = line[len(prefix) : line.index(" VALUES ")].strip("()").replace("`", "").split(",")
+        expected = ["entry", *(f"name_loc{i}" for i in range(1, len(OBJECT_LOCALES) + 1))]
+        if columns[: len(expected)] != expected:
+            raise ValueError("Unexpected locales_gameobject columns")
+        for row in parse_rows(line):
+            if len(row) != len(columns):
+                raise ValueError("Unexpected locales_gameobject row width")
+            for locale, name in zip(OBJECT_LOCALES, row[1 : len(expected)], strict=True):
+                if name:
+                    entry = int(row[0])
+                    if entry in names[locale]:
+                        raise ValueError(f"Duplicate object {entry} in {locale}")
+                    names[locale][entry] = name
+    if not all(names.values()):
+        raise ValueError("Missing locales_gameobject names")
+    return names
+
+
+def object_names(**options):
+    """Read the locale dump through the same pinned source cache as the other generation inputs."""
+    data = wago.fetch(
+        OBJECT_LOCALES_URL,
+        CACHE / f"tbc-object-locales-{TBCDB_COMMIT[:7]}.sql",
+        user_agent=USER_AGENT,
+        timeout=120,
+        validate=parse_object_names,
+        **options,
+    )
+    return parse_object_names(data)
+
+
+def node_skills(tables, locks, localized_names):
+    """Gathering requirements by gameobject entry (GUID) and by exact name in each locale.
+
+    The name is the fallback when the tooltip has no entry. Omit names shared by nodes asking different
+    skills within a locale. A FOREVER_NODES entry or name that classic-db also has stops the run.
+    """
     lock_rank = lock_requirements(locks)
     by_entry = {}
-    found = defaultdict(set)
+    english_names = {}
     nodes = [
         (int(node["entry"]), node["name"], lock_rank.get(int(node["data0"])))
         for node in tables["gameobject_template"]
@@ -186,11 +229,17 @@ def node_skills(tables, locks):
         # A lock asking no skill (quest plants, bushes) gives no skill-up to colour.
         if need and need[1] > 0:
             by_entry[entry] = need
-            if name:
+            english_names[entry] = name
+
+    by_name, shared = {}, []
+    for locale, names in {"enUS": english_names, **localized_names}.items():
+        found = defaultdict(set)
+        for entry, need in by_entry.items():
+            if name := names.get(entry):
                 found[name].add(need)
-    shared = sorted(name for name, needs in found.items() if len(needs) > 1)
-    by_name = {name: needs.pop() for name, needs in found.items() if len(needs) == 1}
-    return dict(sorted(by_entry.items())), by_name, shared
+        by_name[locale] = {name: next(iter(needs)) for name, needs in found.items() if len(needs) == 1}
+        shared.extend((locale, name) for name, needs in found.items() if len(needs) > 1)
+    return dict(sorted(by_entry.items())), by_name, sorted(shared)
 
 
 def trainer_caps(trainer, teaches, rank_of):
@@ -291,7 +340,7 @@ def scroll_items(ids, rows, teaches):
     return scrolls
 
 
-def generate(ids, tables, effect_rows, locks):
+def generate(ids, tables, effect_rows, locks, localized_names):
     teaches, rank_of = spell_maps(effect_rows)
     drops, world = scroll_drops(tables, scroll_items(ids, tables["item_template"], teaches))
     items = reagent_items()
@@ -307,18 +356,21 @@ def generate(ids, tables, effect_rows, locks):
         "gathered": gathered_items,
         "looted": sorted(looted_from(tables, items, node_gathered)),
         "limited": limited_stock(tables["npc_vendor"]),
-        **dict(zip(("node_entries", "nodes", "shared_nodes"), node_skills(tables, locks), strict=True)),
+        **dict(
+            zip(("node_entries", "nodes", "shared_nodes"), node_skills(tables, locks, localized_names), strict=True)
+        ),
     }
 
 
 def render(data):
     lines = [
-        "-- Generated by tools/gen_sources.py — do not edit.",
+        "-- Generated by tools/gen_sources.py. Do not edit.",
         f"-- Source: CMaNGOS classic-db {CLASSICDB_COMMIT} (GPL-3.0): item_template, creature_loot_template,",
         "-- reference_loot_template, npc_trainer, npc_vendor, gameobject(_loot)_template, skinning_loot_template,",
         "-- fishing_loot_template. Which item is a recipe scroll and which spell is a rank: wago.tools SpellEffect,",
         f"-- wow_classic_era {TEACH_BUILD}; gathering locks: wago.tools Lock, wow_classic_beta {BUILD}.",
         "-- Nodes new in WoW: Forever: FOREVER_NODES in tools/gen_sources.py (Wowhead tooltips, Warcraft Wiki).",
+        f"-- Localized node names: CMaNGOS tbc-db {TBCDB_COMMIT}, locales_gameobject.",
         "-- Neither QuestieDB nor AtlasLoot holds these; all else about a recipe's sources is read from them.",
         f"-- scrolls with named drops={len(data['drops'])}, world drops={len(data['world'])}.",
         f"-- limited vendor rows={sum(len(vendors) for vendors in data['limited'].values())}.",
@@ -385,14 +437,17 @@ def render(data):
     lines += [
         "}",
         "",
-        "-- [node name, enUS] = { gathering skill line, required skill }, from the same sources by name. A name shared",
-        "-- by nodes asking different skills is left out.",
+        "-- [locale][node name] = { gathering skill line, required skill }, for tooltips without an object GUID.",
+        "-- A name shared by nodes asking different skills in the same locale is left out.",
         "-- stylua: ignore",
         "ns.NodeSkills = {",
     ]
-    lines += [
-        f"\t[{lua_string(name)}] = {{ {skill}, {rank} }}," for name, (skill, rank) in sorted(data["nodes"].items())
-    ]
+    for locale, names in sorted(data["nodes"].items()):
+        lines.append(f"\t{locale} = {{")
+        lines.extend(
+            f"\t\t[{lua_string(name)}] = {{ {skill}, {rank} }}," for name, (skill, rank) in sorted(names.items())
+        )
+        lines.append("\t},")
     lines.append("}")
     return "\n".join(lines) + "\n"
 
@@ -409,6 +464,7 @@ def main():
         dump_tables(classicdb(**options), TABLES),
         teach_effects(**options),
         db2("Lock", ["ID"] + [f"{c}_{i}" for c in ("Type", "_Index", "Skill") for i in range(8)], **options),
+        object_names(**options),
     )
     OUTPUT.write_text(render(data), encoding="utf-8")
     print(
@@ -416,7 +472,7 @@ def main():
         f"{len(data['world'])} world drops, {sum(map(len, data['trainers'].values()))} trainers, "
         f"{len(data['gathered'])} gathered reagents, {len(data['looted'])} lootable reagents, "
         f"{sum(len(vendors) for vendors in data['limited'].values())} limited vendor rows, "
-        f"{len(data['node_entries'])} gathering node entries, {len(data['nodes'])} node names "
+        f"{len(data['node_entries'])} gathering node entries, {sum(map(len, data['nodes'].values()))} node names "
         f"(left out, shared by nodes asking different skills: {data['shared_nodes']})"
     )
 

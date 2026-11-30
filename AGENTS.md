@@ -56,8 +56,9 @@ A change's player-facing notes go in `changes/<issue>.md`; only the release comm
   and the tracker are checked in game; the PR lists what was checked.
 - A recipe colour always comes from the game; bundled thresholds only fill in what it does not show. Missing data
   renders `?`, never a guess. A gathering node has no colour in the game: its tooltip colours your live skill against
-  the node's waivered requirement with Classic's gathering bands (orange to 25 past it, yellow 50, green 100), matched
-  by enUS name, so other locales show nothing. A corpse shows `?` until `CORPSE_RULE_CONFIRMED` in `Core/Model.lua`.
+  the node's waivered requirement with Classic's gathering bands (orange to 25 past it, yellow 50, green 100).
+  Match the object GUID when present and the client's localized node name otherwise. A corpse shows `?` until
+  `CORPSE_RULE_CONFIRMED` in `Core/Model.lua`.
 - Keep tracker sections in the shared column: build one with `ForeverCore.TrackerSection.Create`, give its lines
   `TrackerLine.SetInteractive` and its menu `AddHeaderMenuEntries`; never create the frame, attach it or read an
   anchor by hand, and never register with Blizzard's tracker manager. Render only after `PLAYER_ENTERING_WORLD` and
@@ -81,7 +82,8 @@ the client shows at a window wins over the bundled value:
   rate replaces the bundled one where it has one.
 - Which gathering skill yields a reagent (`ns.GatheredBy`) and a node's required skill (`ns.NodeSkills`, the
   `gameobject_template` lock with the client's `Lock` DB2). Nodes new in Forever come from Wowhead's tooltips and the
-  Warcraft Wiki (`FOREVER_NODES` in `tools/gen_sources.py`).
+  Warcraft Wiki (`FOREVER_NODES` in `tools/gen_sources.py`). Localized fallback names for Classic nodes come
+  from CMaNGOS tbc-db `locales_gameobject` by object entry. The dump has no ptBR names or Forever-only nodes.
 - Reagents a creature drops often enough to loot (`ns.LootedFrom`, `creature_loot_template`).
 - The quest that teaches a profession rank (`ns.RankQuests`, `quest_template` RewSpell); title and giver are QuestieDB's.
 - Which reagents a vendor sells (`Data/Vendor.lua`): an item counts only with a classic-db `npc_vendor` or
