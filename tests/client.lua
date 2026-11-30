@@ -1424,6 +1424,7 @@ function Client.load(options)
 		end,
 	}
 	if options.auctionator ~= false then
+		G.AUCTIONATOR_L_TEMPORARY_LOWER_CASE = "temporary"
 		G.Auctionator = {
 			API = {
 				v1 = {
@@ -1440,12 +1441,16 @@ function Client.load(options)
 						scanned[#scanned + 1] = fn
 					end,
 					CreateShoppingList = function(_, name, searches)
-						c.shoppingLists[name] = searches
+						c.shoppingLists[name] = { unpack(searches) }
+					end,
+					GetShoppingListItems = function(_, name)
+						local list = assert(c.shoppingLists[name], "List does not exist: " .. name)
+						return { unpack(list) }
 					end,
 					ConvertToSearchString = function(_, request)
 						return string.format("%sx%d", request.searchString, request.quantity)
 					end,
-					MultiSearchAdvanced = function(_, searches)
+					MultiSearchAdvanced = function(caller, searches)
 						local formatted = {}
 						for index, request in ipairs(searches) do
 							assert(type(request) == "table", "Auctionator advanced search requires records")
@@ -1453,6 +1458,7 @@ function Client.load(options)
 							assert(request.isExact == true, "reagent searches must be exact")
 							formatted[index] = string.format("%sx%d", request.searchString, request.quantity)
 						end
+						c.shoppingLists[caller .. " (" .. G.AUCTIONATOR_L_TEMPORARY_LOWER_CASE .. ")"] = formatted
 						c.auctionSearches[#c.auctionSearches + 1] = formatted
 					end,
 				},

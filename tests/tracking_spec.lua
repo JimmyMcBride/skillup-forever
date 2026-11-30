@@ -3,19 +3,22 @@
 local Client = dofile("tests/client.lua")
 local equal = Client.equal
 
-local BANDAGE, LATER = 1, 2
+local BANDAGE, LATER, CLOTH = 1, 2, 999
 local TAILORING = 197
 local c = Client.load({
+	auctionator = false,
+	saved = { showTracker = false },
 	data = {
 		Thresholds = { [BANDAGE] = { 1, 30, 45, 60 }, [LATER] = { 65, 80, 90, 100 } },
 		RecipeData = {
-			[BANDAGE] = { skillLine = 129, reagents = {} },
-			[LATER] = { skillLine = 129, reagents = { { itemID = 999, quantity = 1 } } },
+			[BANDAGE] = { skillLine = 129, reagents = { { itemID = CLOTH, quantity = 1 } } },
+			[LATER] = { skillLine = 129, reagents = { { itemID = CLOTH, quantity = 1 } } },
 		},
 		TrainerFees = { [LATER] = { 10, 65 } },
 		TrainerRanks = {},
 		ItemSellPrices = {},
 		GatheredBy = {},
+		LootedFrom = { [CLOTH] = { 123 } },
 		VendorPrices = {},
 		ProfessionTrainers = {},
 	},
@@ -23,6 +26,7 @@ local c = Client.load({
 local ns = c.ns
 c.known[BANDAGE] = true
 c.spells[BANDAGE] = "Linen Bandage"
+c.items[CLOTH] = { name = "Linen Cloth" }
 c.professions = {
 	-- First Aid has a route ahead, Tailoring is capped with nothing to craft, Herbalism gathers.
 	{ name = "First Aid", rank = 40, max = 75, id = 129 },
@@ -56,7 +60,15 @@ ns.SetTracked(129, false)
 equal(ns.db.trackedProfessions[129], false, "stopping by hand is kept, not dropped")
 equal(ns.AutoTrack(129), false, "so the next open leaves it stopped")
 equal(ns.IsTracked(129), false, "and it stays untracked")
-ns.SetTracked(129, true)
+c.EnterWorld()
+c.Advance(0)
+equal(#c.Tracker(), 0, "the tracker is hidden before the player asks to track")
+equal(c.G.Auctionator, nil, "Auctionator is absent")
+ns.SetTrackedByPlayer(129, true)
+c.Advance(0)
+local blocks = c.Tracker()
+equal(blocks[1] and blocks[1].id, 129, "Track shows the route without Auctionator")
+equal(blocks[1].lines[1].key, CLOTH, "the route's unpriced reagent appears in the tracker")
 equal(ns.db.trackedProfessions[129], true, "tracking by hand clears the stop")
 equal(ns.AutoTrack(129), false, "and nothing overrides a decision already made")
 

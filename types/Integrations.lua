@@ -17,6 +17,10 @@
 ---@type {API: {v1: SkillUpAuctionatorAPI}, Config?: {Options: {AUTO_LIST_SEARCH: string}, Get: fun(name: string): any}}?
 Auctionator = nil
 
+-- Auctionator appends this localized name when it creates a temporary MultiSearch list.
+---@type string?
+AUCTIONATOR_L_TEMPORARY_LOWER_CASE = nil
+
 -- TradeSkillMaster's public API: the price is in copper, nil with a message when it has none.
 ---@class SkillUpTSMAPI
 ---@field GetCustomPriceValue fun(customPrice: string, itemString: string): number?, string?

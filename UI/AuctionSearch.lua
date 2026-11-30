@@ -69,53 +69,12 @@ end
 -- still short, so buying one starts the round again rather than skipping the next.
 local nextIndex, nextKey = 1, nil
 
--- Searches the auction house for what `count` crafts of the recipe still lack. With Auctionator, one shopping
--- list of exact names with quantities, searched at once; without it, the game's own search box gets the next
--- missing reagent's name on each call. Returns how it searched: "auctionator", "game" with the reagent it put in
--- the box, "loading" with a reagent whose name the client is still loading, "unfilled" with the reagent the
--- auction house declined (closed, or not on its Buy tab), "elsewhere" when only vendor or gathered reagents are
--- short, or "none".
 ---@param recipeID integer
 ---@param count integer
----@return 'auctionator'|'game'|'loading'|'unfilled'|'elsewhere'|'none'
----@return SkillUpShoppingItem?
-function ns.SearchReagents(recipeID, count)
-	local short, elsewhere = ns.ReagentShortfall(recipeID, count)
-	if #short == 0 then
-		return elsewhere > 0 and "elsewhere" or "none"
-	end
-	if ns.HasAuctionator() then
-		local api = Auctionator.API.v1
-		ns.WithItemNames(short, function()
-			-- Names can arrive after the auction house has closed; Auctionator searches only while it is open.
-			if not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then
-				return
-			end
-			ns.core.SafeCall("auction house reagent search", function()
-				local searches, names, advanced = {}, {}, {}
-				local listName = ns.db.auctionShoppingLists ~= false and ns.AuctionListName("crafting") or nil
-				for _, item in ipairs(short) do
-					local name = assert(C_Item.GetItemNameByID(item.itemID))
-					names[#names + 1] = name
-					local request = { searchString = name, isExact = true, quantity = item.count }
-					advanced[#advanced + 1] = request
-					if listName then
-						searches[#searches + 1] = api.ConvertToSearchString(CALLER, request)
-					end
-				end
-				if listName then
-					api.CreateShoppingList(CALLER, listName, searches)
-				end
-				-- MultiSearchAdvanced keeps the quantities; an older Auctionator searches the exact names.
-				if api.MultiSearchAdvanced then
-					api.MultiSearchAdvanced(CALLER, advanced)
-				elseif api.MultiSearchExact then
-					api.MultiSearchExact(CALLER, names)
-				end
-			end)
-		end)
-		return "auctionator"
-	end
+---@param short SkillUpShoppingItem[]
+---@return 'game'|'loading'|'unfilled'
+---@return SkillUpShoppingItem
+local function SearchGame(recipeID, count, short)
 	local parts = { tostring(recipeID), tostring(count) } ---@type string[]
 	for _, item in ipairs(short) do
 		parts[#parts + 1] = item.itemID .. ":" .. item.count
@@ -142,6 +101,76 @@ function ns.SearchReagents(recipeID, count)
 	end
 	nextIndex = nextIndex + 1
 	return "game", item
+end
+
+-- Search the shortfall in Auctionator or fill the game's search box one reagent at a time.
+-- "pending" means the Auctionator request is waiting for item names.
+---@param recipeID integer
+---@param count integer
+---@return 'auctionator'|'pending'|'game'|'loading'|'unfilled'|'elsewhere'|'none'
+---@return SkillUpShoppingItem?
+function ns.SearchReagents(recipeID, count)
+	local short, elsewhere = ns.ReagentShortfall(recipeID, count)
+	if #short == 0 then
+		return elsewhere > 0 and "elsewhere" or "none"
+	end
+	local api = ns.HasAuctionator() and Auctionator.API.v1
+	if
+		not (
+			api
+			and api.GetShoppingListItems
+			and (api.MultiSearchAdvanced or api.MultiSearchExact)
+			and _G.AUCTIONATOR_L_TEMPORARY_LOWER_CASE
+		)
+	then
+		return SearchGame(recipeID, count, short)
+	end
+	if not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then
+		return "unfilled", short[1]
+	end
+
+	---@type 'auctionator'|'pending'|'game'|'loading'|'unfilled'
+	local how = "pending"
+	---@type SkillUpShoppingItem?
+	local reagent
+	ns.WithItemNames(short, function()
+		if not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then
+			how, reagent = "unfilled", short[1]
+			return
+		end
+		local ok, submitted = ns.core.SafeCall("auction house reagent search", function()
+			local searches, names, advanced, exact = {}, {}, {}, {}
+			local listName = ns.db.auctionShoppingLists ~= false and ns.AuctionListName("crafting") or nil
+			for index, item in ipairs(short) do
+				local name = assert(C_Item.GetItemNameByID(item.itemID))
+				local request = { searchString = name, isExact = true, quantity = item.count }
+				names[index], advanced[index] = name, request
+				if listName or api.MultiSearchAdvanced then
+					searches[index] = api.ConvertToSearchString(CALLER, request)
+				end
+				if not api.MultiSearchAdvanced then
+					-- MultiSearchExact stores each name wrapped in quotes, without a quantity.
+					exact[index] = '"' .. name .. '"'
+				end
+			end
+			return ns.SearchAuctionator(api.MultiSearchAdvanced and searches or exact, function(caller)
+				if listName then
+					ns.WriteOwnedAuctionList(listName, searches)
+				end
+				if api.MultiSearchAdvanced then
+					api.MultiSearchAdvanced(caller, advanced)
+				elseif api.MultiSearchExact then
+					api.MultiSearchExact(caller, names)
+				end
+			end)
+		end)
+		if ok and submitted then
+			how = "auctionator"
+		else
+			how, reagent = SearchGame(recipeID, count, short)
+		end
+	end)
+	return how, reagent
 end
 
 -- A closed auction house starts the next visit's round from the first reagent.
@@ -186,9 +215,9 @@ local function ShowSearchTooltip(button)
 	elseif #short > 0 then
 		local recipe = ns.RecipeData[recipeID]
 		local profession = recipe and ns.RouteProfessions()[recipe.skillLine]
-		-- The route's list when SkillUp keeps one, else the list this click writes.
+		-- The route's list when SkillUp keeps one, else the crafting list it previously created.
 		local listName = profession and ns.KeptAuctionList(recipe.skillLine, profession.name)
-			or ns.AuctionListName("crafting")
+			or ns.OwnedAuctionListName("crafting")
 		local note = ns.AuctionListNote(listName and { listName } or nil)
 		if note then
 			GameTooltip_AddNormalLine(GameTooltip, note)

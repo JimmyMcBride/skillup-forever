@@ -4,6 +4,8 @@ local _, ns = ...
 
 ns.Credits = {
 	players = {
+		{ name = "xh43k", what = "Track works without Auctionator" },
+		{ name = "user_u14t41nfioo0lomr", what = "Auctionator lists left alone" },
 		{ name = "ZMasterKing", what = "No freeze naming vendor places or planning routes to them" },
 		{ name = "sirbobbydanger", what = "No freeze naming vendor places" },
 		{ name = "alexaroth", what = "No freeze from route planning on bag, price and zone changes" },

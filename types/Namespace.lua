@@ -172,7 +172,7 @@
 ---@field WithItemNames fun(items: SkillUpShoppingItem[], callback: fun())
 ---@field PlannedCrafts fun(recipeID: integer): integer
 ---@field ReagentShortfall fun(recipeID: integer, count: integer): SkillUpShoppingItem[], integer
----@field SearchReagents fun(recipeID: integer, count: integer): 'auctionator'|'game'|'loading'|'unfilled'|'elsewhere'|'none', SkillUpShoppingItem?
+---@field SearchReagents fun(recipeID: integer, count: integer): 'auctionator'|'pending'|'game'|'loading'|'unfilled'|'elsewhere'|'none', SkillUpShoppingItem?
 ---@field AttachAuctionSearch fun()
 ---@field AttachDetailsBar fun() the recipe tooltip's bar under the selected recipe, on the crafting page
 ---@field CreateSkillBar fun(): SkillUpBar
@@ -183,6 +183,9 @@
 ---@field DetailsBarRoom fun(form: SkillUpSchematicForm, anchor: FontString, height: number): boolean? whether the pane leaves the bar its room, nil before it is laid out
 ---@field AuctionatorAutoscan fun(): boolean?
 ---@field SyncAuctionShoppingLists fun()
+---@field SearchAuctionator fun(searches: string[], search: fun(caller: string)): boolean
+---@field WriteOwnedAuctionList fun(base: string, searches: string[], signature?: string)
+---@field OwnedAuctionListName fun(profession: string): string?
 ---@field AuctionListName fun(profession: string): string?
 ---@field AuctionListNote fun(names: string[]?): string? what the Shopping list and the Search tooltip say about the list
 ---@field KeptAuctionList fun(skillLine: integer?, profession: string): string? the list SkillUp keeps for a route
@@ -362,7 +365,8 @@
 
 ---@class SkillUpDB : SkillUpDefaults
 ---@field trackerHost? ForeverTrackerLegacySettings the addon's old tracker table, offered to ForeverCore once
----@field auctionListSignatures? table<string, string> The need SkillUp last wrote for each Auctionator list name
+---@field auctionTemporarySearch? {caller: string, searches: string[]} The temporary list SkillUp submitted to Auctionator
+---@field auctionListSignatures? table<string, string|SkillUpOwnedAuctionList> Lists SkillUp created, or legacy demand signatures
 ---@field showTooltips? boolean Legacy migration only.
 ---@field showCost? boolean Legacy migration only.
 ---@field showReagentTooltip? boolean Legacy migration only.
@@ -1101,3 +1105,8 @@ SkillUpForeverDB = nil
 ---@field stockSource? 'C_MerchantFrame.GetItemInfo.numAvailable' Provenance for the raw stock count.
 ---@field stock? integer|'unlimited' Legacy normalized API count, never a replenishment promise or verified item quantity.
 ---@field observedAt number Server Unix seconds.
+
+---@class SkillUpOwnedAuctionList
+---@field name string
+---@field searches string[]
+---@field signature? string

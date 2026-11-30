@@ -9,7 +9,7 @@ local function Load(options)
 	local c = Client.load({
 		auctionator = options.auctionator,
 		tsm = options.tsm,
-		saved = { routeTargets = { [129] = 60 }, trackedProfessions = { [129] = true } },
+		saved = options.saved or { routeTargets = { [129] = 60 }, trackedProfessions = { [129] = true } },
 		data = {
 			Thresholds = { [BANDAGE] = { 1, 30, 45, 60 }, [HEAVY] = { 40, 50, 75, 100 } },
 			RecipeData = {
@@ -96,22 +96,28 @@ equal(#ns.ReagentShortfall(HEAVY, 4), 1, "thread you already hold is not searche
 -- With Auctionator: one list of exact names with quantities, searched at once.
 local personalList = { "Personal supplies" }
 c.shoppingLists["SkillUp: crafting"] = personalList
+local temporaryName = "SkillUp Forever (temporary)"
+c.shoppingLists[temporaryName] = personalList
 c.player.name = nil
 equal((ns.SearchReagents(HEAVY, 4)), "auctionator", "an unknown character can still search without saving a list")
 equal(#c.auctionSearches, 1, "the search needs no persistent list")
+equal(c.shoppingLists[temporaryName], personalList, "search preserves a player's list at the temporary name")
+local temporarySearchName = "SkillUp Forever 2 (temporary)"
+equal(c.shoppingLists[temporarySearchName][1], "Linen Clothx3", "Auctionator searches under a free temporary name")
 equal(c.shoppingLists["SkillUp: crafting"], personalList, "an unknown character cannot replace the old list")
 c.auctionSearches = {}
 c.player.name = "Tester"
+local preferredCraftingName = ns.AuctionListName("crafting")
+c.shoppingLists[preferredCraftingName] = personalList
 local how = ns.SearchReagents(HEAVY, 4)
 equal(how, "auctionator", "Auctionator does the search")
 equal(c.shoppingLists["SkillUp: crafting"], personalList, "the old crafting list remains untouched")
-equal(
-	c.shoppingLists["SkillUp: Tester Surname-6941: crafting"][1],
-	"Linen Clothx3",
-	"the list asks for what is missing"
-)
-equal(#c.shoppingLists["SkillUp: Tester Surname-6941: crafting"], 1, "and nothing you have")
+equal(c.shoppingLists[preferredCraftingName], personalList, "search preserves the player's crafting-named list")
+local ownedCraftingName = assert(ns.OwnedAuctionListName("crafting"))
+equal(c.shoppingLists[ownedCraftingName][1], "Linen Clothx3", "the list asks for what is missing")
+equal(#c.shoppingLists[ownedCraftingName], 1, "and nothing you have")
 equal(c.auctionSearches[1] and c.auctionSearches[1][1], "Linen Clothx3", "and is searched with its quantities")
+equal(c.shoppingLists[temporarySearchName], c.auctionSearches[1], "the next search reuses the owned temporary list")
 c.bags[LINEN] = 8
 equal((ns.SearchReagents(HEAVY, 4)), "elsewhere", "with only the vendor's salt short, nothing is searched")
 c.bags[SALT] = 10
@@ -120,8 +126,54 @@ equal(#c.auctionSearches, 1, "so Auctionator is not asked again")
 equal(ns.db.auctionSearch, true, "the search is on by default")
 c.bags[LINEN], c.bags[SALT] = 0, 0
 c.CloseAuctionHouse()
-ns.SearchReagents(HEAVY, 4)
+equal((ns.SearchReagents(HEAVY, 4)), "unfilled", "a closed auction house cannot start the search")
 equal(#c.auctionSearches, 1, "Auctionator is not asked once the auction house has closed")
+
+-- The temporary search survives a reload even when its preferred name belongs to the player.
+local reloaded = Load({ saved = ns.db })
+reloaded.shoppingLists[temporaryName] = personalList
+reloaded.shoppingLists[temporarySearchName] = c.shoppingLists[temporarySearchName]
+equal((reloaded.ns.SearchReagents(BANDAGE, 2)), "auctionator", "a new session can search again")
+equal(reloaded.shoppingLists[temporaryName], personalList, "reload still preserves the player's list")
+equal(reloaded.shoppingLists[temporarySearchName][1], "Linen Clothx2", "reload replaces the owned list")
+equal(reloaded.shoppingLists["SkillUp Forever 3 (temporary)"], nil, "reload creates no additional temporary list")
+
+local delayed = Load({})
+delayed.ns.db.auctionShoppingLists = false
+local delayedAPI = delayed.G.Auctionator.API.v1
+local runSearch = delayedAPI.MultiSearchAdvanced
+local finishSearch
+delayedAPI.MultiSearchAdvanced = function(caller, requests)
+	finishSearch = function()
+		runSearch(caller, requests)
+	end
+end
+equal((delayed.ns.SearchReagents(BANDAGE, 1)), "auctionator", "Auctionator accepted the search")
+equal(delayed.shoppingLists[temporaryName], nil, "Auctionator has yet to create its list")
+finishSearch()
+delayed.ns.SearchReagents(BANDAGE, 2)
+finishSearch()
+equal(delayed.shoppingLists[temporaryName][1], "Linen Clothx2", "a delayed list is still recognized and reused")
+equal(delayed.shoppingLists[temporarySearchName], nil, "delayed creation needs no extra list")
+
+local exact = Load({})
+local exactAPI = exact.G.Auctionator.API.v1
+exactAPI.MultiSearchAdvanced = nil
+exactAPI.MultiSearchExact = function(caller, names)
+	exact.shoppingLists[caller .. " (temporary)"] = { '"' .. names[1] .. '"' }
+end
+equal((exact.ns.SearchReagents(BANDAGE, 1)), "auctionator", "the exact-name API still submits a search")
+exact.ns.SearchReagents(BANDAGE, 2)
+equal(exact.shoppingLists[temporaryName][1], '"Linen Cloth"', "exact-name ownership matches Auctionator's format")
+equal(exact.shoppingLists[temporarySearchName], nil, "exact-name searches reuse the list")
+
+local unreadable = Load({})
+unreadable.G.Auctionator.API.v1.GetShoppingListItems = function()
+	error("Shopping lists unavailable")
+end
+equal((unreadable.ns.SearchReagents(BANDAGE, 1)), "game", "an unreadable list falls back to the game's search")
+equal(#unreadable.auctionSearches, 0, "no Auctionator search was submitted")
+equal(unreadable.G.AuctionHouseFrame.searched[1], "Linen Cloth", "the fallback fills the game's search box")
 
 -- Without Auctionator: the game's own search box gets the next missing reagent on each click, and nothing more.
 c = Load({ auctionator = false })

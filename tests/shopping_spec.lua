@@ -27,38 +27,15 @@ local function Fixture()
 	}
 end
 
--- Auctionator's list API as its v1 ShoppingLists.lua behaves: GetShoppingListItems hands back a copy of the search
--- strings a list holds and raises for a name no list has (ComposeError), and CreateShoppingList replaces a
--- same-named list. The writes are counted, so a spec can say Auctionator was never asked to create one.
+-- Count writes to Auctionator, including an identical replacement of a list.
 local function AuctionatorLists(client)
 	local api = client.G.Auctionator.API.v1
-	local lists = client.shoppingLists
 	client.listWrites = 0
 	local create = api.CreateShoppingList
 	api.CreateShoppingList = function(caller, name, searches)
 		client.listWrites = client.listWrites + 1
-		return create(caller, name, searches)
+		create(caller, name, searches)
 	end
-	api.GetShoppingListItems = function(caller, name)
-		if type(caller) ~= "string" or caller == "" then
-			error("Invalid callerID. Use the name of your add-on.")
-		end
-		local list = lists[name]
-		if not list then
-			error(
-				"Contact the maintainer of "
-					.. caller
-					.. " to resolve this problem. Details: List does not exist: "
-					.. tostring(name)
-			)
-		end
-		local held = {}
-		for index, search in ipairs(list) do
-			held[index] = search
-		end
-		return held
-	end
-	return api
 end
 
 local c = Client.load({
@@ -409,21 +386,75 @@ local function AuctionClient(saved, past)
 	return client
 end
 
--- The searches the route's one reagent needs, as Auctionator's ConvertToSearchString writes them.
-local function RouteSearches(client)
-	local item = client.ns.TrackedNeeds()[1].items[1]
-	return { string.format("Linen Clothx%d", item.need - client.ns.Have(item.itemID)) }
+-- A reload can have a player's list under the generated route name, even when an old
+-- SkillUp version recorded a demand signature for that name.
+local collision = AuctionClient()
+local collisionName = collision.ns.AuctionListName("First Aid")
+collision.ns.db.auctionListSignatures = { [collisionName] = "3x5" }
+local playerSearches = { "Personal supplies" }
+collision.shoppingLists[collisionName] = playerSearches
+collision.EnterWorld()
+collision.Advance(0)
+equal(collision.shoppingLists[collisionName], playerSearches, "reload preserves an unowned list at the route name")
+local ownedName = collision.ns.KeptAuctionList(FIRST_AID, "First Aid")
+assert(ownedName and ownedName ~= collisionName, "the route still gets a list")
+local craftingName = collision.ns.AuctionListName("crafting")
+collision.shoppingLists[craftingName] = playerSearches
+collision.G.Auctionator.API.v1.DeleteShoppingList = function(_, name)
+	collision.shoppingLists[name] = nil
+end
+collision.SetSetting("auctionShoppingLists", false)
+equal(collision.shoppingLists[ownedName], nil, "opting out removes the list SkillUp created")
+equal(collision.shoppingLists[collisionName], playerSearches, "opting out preserves the player's route-named list")
+equal(collision.shoppingLists[craftingName], playerSearches, "opting out preserves the player's crafting-named list")
+
+-- A host that lays out on invalidation can already see the first tracked route's list.
+local newlyTracked = AuctionClient({ routeTargets = { [FIRST_AID] = 80 } })
+newlyTracked.EnterWorld()
+newlyTracked.Advance(0)
+local tracker = newlyTracked.G.SkillUpForeverObjectiveTracker
+local markDirty = tracker.MarkDirty
+local listAtLayout
+tracker.MarkDirty = function(self)
+	listAtLayout = newlyTracked.ns.KeptAuctionList(FIRST_AID, "First Aid")
+	markDirty(self)
+end
+newlyTracked.ns.SetTracked(FIRST_AID, true)
+equal(listAtLayout, newlyTracked.ns.AuctionListName("First Aid"), "the first tracker invalidation sees the list")
+
+-- Start with ownership recorded by a real sync, then relaunch with its saved variables and list.
+local firstRun = AuctionClient()
+local firstName = firstRun.ns.AuctionListName("First Aid")
+firstRun.EnterWorld()
+firstRun.Advance(0)
+equal(firstRun.listWrites, 1, "the first visit writes the list the route needs")
+local written = firstRun.ns.db.auctionListSignatures[firstName]
+equal(type(written), "table", "and records the list it created")
+local firstList = firstRun.shoppingLists[firstName]
+
+local function ReloadOwnedList(searches)
+	local client = AuctionClient({
+		routeTargets = { [FIRST_AID] = 80 },
+		trackedProfessions = { [FIRST_AID] = true },
+		auctionListSignatures = { [firstName] = written },
+	})
+	client.shoppingLists[firstName] = searches
+	return client
 end
 
--- #714: a login or reload leaves Auctionator's Shopping tab alone when the list already holds what the route
--- needs: the list is read, found to match, and not written again.
-local matched = AuctionClient()
-local matchedName = matched.ns.AuctionListName("First Aid")
-matched.shoppingLists[matchedName] = RouteSearches(matched)
+-- #714: a matching owned list stays in place on reload without moving the Shopping tab.
+local matched = ReloadOwnedList(firstList)
 matched.EnterWorld()
 matched.Advance(0)
 equal(matched.listWrites, 0, "a list that already holds the route's need is not written again")
-equal(#matched.shoppingLists[matchedName], 1, "and is left as it is")
+equal(matched.shoppingLists[firstName], firstList, "and is left as it is")
+
+-- If the saved name is reused by the player, its contents belong to the player.
+local reused = ReloadOwnedList(playerSearches)
+reused.EnterWorld()
+reused.Advance(0)
+equal(reused.shoppingLists[firstName], playerSearches, "reload leaves a reused name alone")
+equal(reused.ns.KeptAuctionList(FIRST_AID, "First Aid") == firstName, false, "the route no longer points to it")
 
 -- #714: a route with nothing left to buy never creates a list, and one that is there is emptied once.
 local covered = AuctionClient()
@@ -435,9 +466,8 @@ equal(covered.listWrites, 0, "a route with nothing left to buy asks Auctionator 
 equal(covered.shoppingLists[coveredName], nil, "and none is made")
 equal(covered.ns.KeptAuctionList(FIRST_AID, "First Aid"), nil, "so no page names one (#860)")
 
-local emptied = AuctionClient()
-local emptiedName = emptied.ns.AuctionListName("First Aid")
-emptied.shoppingLists[emptiedName] = { "Linen Clothx5" }
+local emptied = ReloadOwnedList(firstList)
+local emptiedName = firstName
 emptied.bags[SILK] = emptied.ns.TrackedNeeds()[1].items[1].need
 emptied.EnterWorld()
 emptied.Advance(0)
@@ -457,20 +487,8 @@ equal(#late.shoppingLists[late.ns.AuctionListName("First Aid")], 1, "holding the
 
 -- #714: a list the player deleted stays deleted across a login while the route's need has not moved, and comes
 -- back once it does.
-local firstRun = AuctionClient()
-local deletedName = firstRun.ns.AuctionListName("First Aid")
-firstRun.EnterWorld()
-firstRun.Advance(0)
-equal(firstRun.listWrites, 1, "the first visit writes the list the route needs")
-local written = (firstRun.ns.db.auctionListSignatures or {})[deletedName]
-equal(type(written), "string", "and saves what the route needed when it wrote it")
-firstRun.shoppingLists[deletedName] = nil
-
-local reloaded = AuctionClient({
-	routeTargets = { [FIRST_AID] = 80 },
-	trackedProfessions = { [FIRST_AID] = true },
-	auctionListSignatures = { [deletedName] = written },
-})
+local deletedName = firstName
+local reloaded = ReloadOwnedList(nil)
 reloaded.EnterWorld()
 reloaded.Advance(0)
 equal(reloaded.listWrites, 0, "a deleted list is not recreated while the need is unchanged")
@@ -487,9 +505,15 @@ equal(
 )
 
 -- A direct recipe search can run independently of list maintenance.
-c.ns.db.auctionSearch = false
+ns.db.auctionShoppingLists = false
 c.bags[SILK] = 0
+c.G.AuctionHouseFrame = {
+	IsShown = function()
+		return true
+	end,
+}
 equal(ns.SearchReagents(HEAVY, 1), "auctionator", "a direct search works with list maintenance off")
+c.G.AuctionHouseFrame = nil
 
 -- The section hangs on the shared host, never on Blizzard's tracker manager: a client without the manager
 -- still gets it once the world loads.
