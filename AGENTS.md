@@ -84,6 +84,9 @@ the client shows at a window wins over the bundled value:
   Warcraft Wiki (`FOREVER_NODES` in `tools/gen_sources.py`).
 - Reagents a creature drops often enough to loot (`ns.LootedFrom`, `creature_loot_template`).
 - The quest that teaches a profession rank (`ns.RankQuests`, `quest_template` RewSpell); title and giver are QuestieDB's.
+- Which reagents a vendor sells (`Data/Vendor.lua`): an item counts only with a classic-db `npc_vendor` or
+  `npc_vendor_template` row (#1070); prices come from the client. `ITEM_ONLY` in `tools/gen_trainer.py` lists recipes
+  classic-db gives a trainer but only a dropped item teaches.
 - Limited vendor stock (`ns.LimitedStock` in `Data/Sources.lua`, `npc_vendor.maxcount`). A scroll's vendor price is
   not bundled: it is the one seen at a merchant. `Data/Recipes.lua`, `Thresholds.lua` and `Vendor.lua` come from the
   client's own DB2 tables through wago.tools.

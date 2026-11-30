@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 from gen_trainer import (
+    ITEM_ONLY,
     ROOT,
     SEEN_REQUIREMENTS,
     dump_tables,
@@ -306,3 +307,10 @@ class RankQuestTests(unittest.TestCase):
     def test_a_requirement_at_the_cap_is_refused(self):
         with self.assertRaises(ValueError):
             rank_quests([self.quest(1, 18260, 0, 0, "185", "300")], self.EFFECTS)
+
+
+class ItemOnlyTests(unittest.TestCase):
+    def test_troll_blood_elixir_is_bundled_without_a_trainer(self):
+        data = (ROOT / "Data" / "Trainer.lua").read_text(encoding="utf-8")
+        for recipe in ITEM_ONLY:
+            self.assertNotRegex(data, rf"(?m)^\t\[{recipe}\] = ")

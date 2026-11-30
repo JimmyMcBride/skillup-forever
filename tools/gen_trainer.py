@@ -42,6 +42,9 @@ TRAINER_REQUIREMENTS = {
     2662: 15,  # Copper Chain Pants, saved by the trainer window while checking #1022
     3326: 50,  # Coarse Grinding Stone, saved by the trainer window while checking #1022
 }
+# Recipes classic-db has a trainer row for that Forever players report only a dropped recipe item teaches.
+# Troll's Blood Elixir: Yelmak's row is the lone trainer, and the player who followed it found none (#1021).
+ITEM_ONLY = {3451}
 # Forever's client leaves out the trainers' teaching spells; Classic Era (TEACH_BUILD, pinned in
 # gen_thresholds.py) keeps them, with the same recipe spell IDs.
 
@@ -464,16 +467,19 @@ def main():
             )
         ),
     )
+    if stale := ITEM_ONLY - ids:
+        raise SystemExit(f"ITEM_ONLY lists recipes the client no longer has: {sorted(stale)}; delete them")
+    trained = ids - ITEM_ONLY
     fees, conflicts, ranks, inferred = generate(
-        ids,
+        trained,
         tables["npc_trainer"],
         effects,
         moved,
         SEEN_REQUIREMENTS,
         TRAINER_REQUIREMENTS,
     )
-    levels = recipe_levels(ids, tables["npc_trainer"], effects)
-    trainers = recipe_trainers(ids, tables["npc_trainer"], effects)
+    levels = recipe_levels(trained, tables["npc_trainer"], effects)
+    trainers = recipe_trainers(trained, tables["npc_trainer"], effects)
     abilities = trainer_abilities(
         tables,
         {npc for group in trainers[1] for npc in group},
