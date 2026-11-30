@@ -10,6 +10,13 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.15.7] - 2026-11-30
+
+### Fixed
+
+- **Track works without Auctionator.** The Track button now shows the profession route in SkillUp's own objective tracker whether or not Auctionator is installed. Thanks to xh43k for the report.
+- **SkillUp no longer overwrites your Auctionator shopping lists.** It only writes the lists it created itself, and picks a free name when one of yours already uses the name it wants. Thanks to user_u14t41nfioo0lomr for the report.
+
 ## [1.15.6] - 2026-11-29
 
 ### Fixed

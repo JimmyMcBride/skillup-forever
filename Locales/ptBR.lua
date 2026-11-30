@@ -274,8 +274,7 @@ L["What's new after an update"] = "Novidades após uma atualização"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"Onde a dica aparece ao passar o cursor sobre uma receita. Ao lado da janela, ela não cobre os reagentes."
 L["Window scale"] = "Escala da janela" -- mt
-L["A profession rank step names the trainer who teaches that rank."] =
-	"Uma etapa de grau de profissão indica o treinador que ensina esse grau." -- mt
+L["Track works without Auctionator."] = "Rastrear funciona sem o Auctionator." -- mt
 L["World drop"] = "Espólio do Mundo"
 L["Wrist"] = "Pulsos"
 L["You have it"] = "Você tem"

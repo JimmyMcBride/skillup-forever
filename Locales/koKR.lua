@@ -279,8 +279,7 @@ L["What's new after an update"] = "업데이트 후 새로운 점"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"제조법에 마우스를 올렸을 때 툴팁이 나타나는 위치입니다. 창 옆에 두면 재료를 가리지 않습니다."
 L["Window scale"] = "창 배율" -- mt
-L["A profession rank step names the trainer who teaches that rank."] =
-	"전문 기술 등급 단계에 해당 등급을 가르치는 훈련사가 표시됩니다." -- mt
+L["Track works without Auctionator."] = "Auctionator 없이도 추적이 작동합니다." -- mt
 L["World drop"] = "무작위 전리품"
 L["Wrist"] = "손목"
 L["You have it"] = "보유 중"
