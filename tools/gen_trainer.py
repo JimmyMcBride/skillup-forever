@@ -36,11 +36,13 @@ PROFESSION_SKILLS = {40, 129, 164, 165, 171, 182, 185, 186, 197, 202, 333, 356, 
 SEEN_REQUIREMENTS = {
     9985: 110,  # Bronze Warhammer: made at 110 (kopuliak, CurseForge 2026-10-08; #123)
 }
-# The trainer window gives the exact skill, even when it is above the classic-db requirement.
+# Exact Forever trainer requirements take precedence over classic-db and inferred ranks.
 TRAINER_REQUIREMENTS = {
     2167: 35,  # Gray Leather Boots (#124)
     2662: 15,  # Copper Chain Pants, saved by the trainer window while checking #1022
     3326: 50,  # Coarse Grinding Stone, saved by the trainer window while checking #1022
+    3759: 50,  # Embossed Leather Pants, confirmed by a Forever trainer window (#1022)
+    12072: 200,  # Black Mageweave Headband, skill 200 supplied by the maintainer for this audit
 }
 # Recipes classic-db has a trainer row for that Forever players report only a dropped recipe item teaches.
 # Troll's Blood Elixir: Yelmak's row is the lone trainer, and the player who followed it found none (#1021).
@@ -200,7 +202,7 @@ def rank_quests(quests, effect_rows):
 def generate(ids, trainer, effect_rows, moved=None, seen_at=None, trainer_requirements=None):
     """moved: [recipe] = how far Forever moved its yellow and grey from Classic Era's (gen_thresholds.shifts).
     seen_at: [recipe] = the skill a player crafted it at (SEEN_REQUIREMENTS).
-    trainer_requirements: [recipe] = exact skill shown at a Forever trainer (TRAINER_REQUIREMENTS).
+    trainer_requirements: [recipe] = exact Forever trainer requirement (TRAINER_REQUIREMENTS).
 
     classic-db's required skill is Classic's. Where Forever moved a recipe's range, it moved the skill its
     pattern asks for by as much (all but a few of the patterns both clients have), so the trainer's moves too.
@@ -342,7 +344,7 @@ def render(fees, conflicts, ranks, inferred, quests=None, trainers=None, levels=
         "-- Fees seen at a trainer win; each recipe names the trainers it has.",
         f"-- A required skill moves as far as Forever {BUILD} moved the recipe's yellow and grey from",
         f"-- Classic Era {TEACH_BUILD}'s (SkillLineAbility).",
-        f"-- Exact requirements from trainer windows: {sorted(TRAINER_REQUIREMENTS.keys() & fees.keys())}.",
+        f"-- Exact Forever trainer requirements: {sorted(TRAINER_REQUIREMENTS.keys() & fees.keys())}.",
         *(
             [f"-- No higher than the skill players made it at for {capped} (SEEN_REQUIREMENTS)."]
             if (capped := capped_by_players(fees, inferred))

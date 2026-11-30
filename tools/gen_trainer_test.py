@@ -149,6 +149,13 @@ class RequirementTests(unittest.TestCase):
         self.assertRegex(text, r"\n\t\[2662\] = \{ 50, 15 \},")
         self.assertRegex(text, r"\n\t\[3326\] = \{ 225, 50 \},")
 
+    def test_headband_and_pants_have_exact_requirements(self):
+        text = (ROOT / "Data" / "Trainer.lua").read_text(encoding="utf-8")
+        self.assertRegex(text, r"\n\t\[12072\] = \{ 6000, 200 \},")
+        self.assertRegex(text, r"\n\t\[3759\] = \{ 500, 50 \},")
+        self.assertNotIn(12072, entries(table(text, "TrainerInferred")))
+        self.assertNotIn(3759, entries(table(text, "TrainerInferred")))
+
     def test_unmoved_zero_requirement_is_not_inferred(self):
         effects = [
             {"SpellID": str(teach), "DifficultyID": "0", "Effect": "36", "EffectTriggerSpell": str(taught)}

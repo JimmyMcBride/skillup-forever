@@ -5,7 +5,7 @@
 -- Fees seen at a trainer win; each recipe names the trainers it has.
 -- A required skill moves as far as Forever 1.60.1.71139 moved the recipe's yellow and grey from
 -- Classic Era 1.15.9.70576's (SkillLineAbility).
--- Exact requirements from trainer windows: [2167, 2662, 3326].
+-- Exact Forever trainer requirements: [2167, 2662, 3326, 3759, 12072].
 -- No higher than the skill players made it at for [9985] (SEEN_REQUIREMENTS).
 -- recipes=439; conflicts resolved to the most common: [10621, 10647, 13622].
 ---@type string, SkillUpNamespace
@@ -320,7 +320,7 @@ ns.TrainerFees = {
 	[12069] = { 4500, 190 },
 	[12070] = { 4500, 190 },
 	[12071] = { 5400, 190 },
-	[12072] = { 6000, 190 },
+	[12072] = { 6000, 200 },
 	[12073] = { 5400, 190 },
 	[12074] = { 2400, 190 },
 	[12076] = { 5850, 195 },
@@ -1051,7 +1051,6 @@ ns.TrainerInferred = {
 	[3755] = 45,
 	[3756] = 55,
 	[3757] = 80,
-	[3759] = 75,
 	[3760] = 150,
 	[3761] = 85,
 	[3763] = 80,
@@ -1177,7 +1176,6 @@ ns.TrainerInferred = {
 	[12069] = 225,
 	[12070] = 225,
 	[12071] = 225,
-	[12072] = 230,
 	[12073] = 230,
 	[12074] = 230,
 	[12076] = 235,

@@ -151,9 +151,9 @@ is a rank spell or learns one (Triage, Clamlette Surprise), with the quest's req
 requirement for each one the range rule moved, so `/skillup trainers` can show which a trainer confirmed (#124).
 `SEEN_REQUIREMENTS` caps a requirement at the skill a player crafted the recipe at, such as 110 for Bronze Warhammer
 (#123). A lowered requirement remains in `ns.TrainerInferred` for trainer verification.
-`TRAINER_REQUIREMENTS` holds exact skills a trainer window showed (`/skillup trainers` lists the misses, `/skillup
-export trainers` prints them), each added with its source and a test. An exact value can raise or lower the bundled
-requirement and is not listed in `ns.TrainerInferred`.
+`TRAINER_REQUIREMENTS` holds exact skill requirements, each added with its source and a test. A trainer
+window can confirm a requirement. `/skillup trainers` lists the misses and `/skillup export trainers` prints them.
+An exact value can raise or lower the bundled requirement and is excluded from `ns.TrainerInferred`.
 
 `gen_sources.py` writes `Data/Sources.lua`: what neither QuestieDB nor AtlasLoot holds about
 where recipes come from, from the same classic-db dump. Who sells a scroll or a reagent, the

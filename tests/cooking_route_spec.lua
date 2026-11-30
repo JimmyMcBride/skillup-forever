@@ -9,6 +9,7 @@ local MACKEREL, WOLF, BOAR, EGG = 7752, 2538, 2540, 8604
 local RAW_MACKEREL, WOLF_MEAT, BOAR_MEAT, SMALL_EGG = 6303, 2672, 769, 6889
 local VENDOR_SCROLL, VENDOR_RECIPE = 6329, 7754
 local MILD_SPICES, LOCH_FRENZY = 2678, 6317
+local BOAR_RIBS = 2677
 
 local c = Client.load({
 	auctionator = false,
@@ -93,6 +94,35 @@ equal(plan.reached, 150, "the route reaches it")
 equal(plan.stopReason, nil, "without running out of recipes")
 equal(plan.unpriced, 0, "with every known recipe planned")
 equal(plan.ranks[1] and plan.ranks[1].name, "Journeyman", "and trains the next rank on the way")
+
+-- #558: the first scan prices the meats without moving the committed 1 to 150 route.
+local buyer = Client.load({ saved = { routeTargets = { [COOKING] = 150 } } })
+buyer.level = 60
+buyer.player.faction = "Alliance"
+buyer.professions = { { name = "Cooking", id = COOKING, rank = 1, max = 75 } }
+buyer.known[BOAR] = true
+local bns = buyer.ns
+local beforeScan = bns.PlanRoute(Cooking())
+equal(beforeScan.reached, 150, "the unpriced route reaches 150")
+equal(bns.PlanMoney(beforeScan).unknown, 2, "both meats start without a price")
+buyer.auction[BOAR_MEAT] = 50
+buyer.auction[BOAR_RIBS] = 75
+-- A fresh plan can switch to Crab Cake with Crawler Meat this cheap.
+buyer.auction[2674] = 1
+buyer.AuctionatorScan()
+local afterScan = bns.PlanRoute(Cooking())
+equal(afterScan.reached, 150, "the priced route still reaches 150")
+equal(#afterScan.crafts, #beforeScan.crafts, "the scan retains the number of craft legs")
+for index, craft in ipairs(beforeScan.crafts) do
+	equal(afterScan.crafts[index].recipeID, craft.recipeID, "the scan retains the committed recipe")
+	equal(afterScan.crafts[index].to, craft.to, "the scan retains the committed leg endpoint")
+end
+local demand = bns.RouteReagents(afterScan)
+local afterMoney = bns.PlanMoney(afterScan)
+local spiceCost = Reagent(demand, MILD_SPICES).need * bns.Price(MILD_SPICES).copper
+local meatCost = Reagent(demand, BOAR_MEAT).need * 50 + Reagent(demand, BOAR_RIBS).need * 75
+equal(afterMoney.buy, spiceCost + meatCost, "the purchase total includes spices and both meat quotes")
+equal(afterMoney.unknown, 0, "both meats are priced after the scan")
 
 -- Part 1: a recipe sold as a scroll at a vendor is planned like training. Its scroll's vendor price is the
 -- fee and the scroll's required skill is where it is learned. The trainer's own recipes are skipped here so
