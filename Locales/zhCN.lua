@@ -269,8 +269,7 @@ L["What's new after an update"] = "更新后的新内容"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"鼠标指向配方时提示显示的位置。放在窗口旁边就不会挡住材料。"
 L["Window scale"] = "窗口缩放" -- mt
-L["The route no longer sends you to a trainer for Troll's Blood Elixir."] =
-	"路线不再为巨魔之血药剂把你送到训练师那里。" -- mt
+L["Use bag items after hovering SkillUp."] = "鼠标悬停 SkillUp 后可以正常使用背包物品。" -- mt
 L["World drop"] = "世界掉落"
 L["Wrist"] = "手腕"
 L["You have it"] = "已拥有"

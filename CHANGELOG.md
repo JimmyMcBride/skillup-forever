@@ -10,6 +10,23 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.16.0] - 2026-12-01
+
+<!-- discord-image: docs/screenshots/window.png -->
+
+### Fixed
+
+- **Use bag items after hovering SkillUp.** Right-clicking a recipe, potion, food or quest item in your bags could be blocked after one of SkillUp's tooltips was shown. SkillUp now shows its tooltips on its own frame.
+- **Open the bank after using SkillUp.** Opening the bank and other actions could be blocked after using SkillUp's recipe sorting or browsing its unlearned recipes.
+- **Professions keeps the game's recipe order.** You can preview unlearned recipes that your route names in the SkillUp tab.
+- **Trainer labels stay separate from the trainer's controls.** Chance and cost still appear beside each recipe.
+- Corrected Black Mageweave Headband's training requirement to Tailoring 200.
+- **Gathering tooltips recognize localized herb and ore names.** Classic nodes show their skill requirements without an object ID in eight additional client languages.
+
+### Removed
+
+- **Four recipe list options.** Only buffs for your level, List unlearned recipes, Sort recipes, and Unlearned recipe order.
+
 ## [1.15.8] - 2026-11-30
 
 ### Fixed
