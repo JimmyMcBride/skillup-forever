@@ -57,9 +57,9 @@ ns.WhenStale("tooltip", Stale)
 ---@param row SkillUpListRow
 local function ShowTooltip(row)
 	staleTooltip = false
-	GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-	row.tooltip(GameTooltip)
-	GameTooltip:Show()
+	local tooltip = ns.OwnTooltip(row, "ANCHOR_RIGHT")
+	row.tooltip(tooltip)
+	tooltip:Show()
 end
 
 ---@param row SkillUpListRow
@@ -90,12 +90,12 @@ local function Wire(frame)
 	frame:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
 	frame.UpdateTooltip = UpdateTooltip
 	frame:SetScript("OnEnter", OnEnter)
-	frame:SetScript("OnLeave", GameTooltip_Hide)
+	frame:SetScript("OnLeave", ns.HideOwnedTooltip)
 	frame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	frame:SetScript("OnClick", function(_, button)
 		if button == "RightButton" then
 			if frame.menu then
-				GameTooltip_Hide()
+				ns.HideOwnedTooltip(frame)
 				ForeverCore.ContextMenu(frame, frame.menu)
 			end
 		elseif frame.click then

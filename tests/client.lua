@@ -750,7 +750,20 @@ function Client.load(options)
 			frame.DecrementButton = NewFrame(nil, frame)
 			frame.MouseWheelCatcher = NewFrame(nil, frame)
 		end
-		if stock == "ObjectiveTrackerModuleTemplate" then
+		if stock == "GameTooltipTemplate" then
+			function frame:SetOwner(owner)
+				self.tooltipOwner = owner
+			end
+			function frame:GetOwner()
+				return self.tooltipOwner
+			end
+			function frame:IsOwned(owner)
+				return self.tooltipOwner == owner
+			end
+			frame.ClearHandlerInfo, frame.ClearPadding = noop, noop
+			frame.SetItemByID, frame.SetMerchantItem = noop, noop
+			frame.SetMinimumWidth, frame.AddLine, frame.AddDoubleLine = noop, noop, noop
+		elseif stock == "ObjectiveTrackerModuleTemplate" then
 			for key, method in pairs(TrackerModule) do
 				frame[key] = method
 			end
@@ -1714,7 +1727,7 @@ function Client.load(options)
 	G.HIGHLIGHT_FONT_COLOR = G.CreateColor(1, 1, 1)
 	G.NORMAL_FONT_COLOR = G.CreateColor(1, 0.82, 0)
 	-- The client's tooltip helpers; a spec that checks a tooltip's lines replaces the ones it reads.
-	G.GameTooltip_Hide = noop
+	G.GameTooltip_OnUpdate = noop
 	G.GameTooltip_AddColoredLine = noop
 	G.GameTooltip_AddColoredDoubleLine = noop
 	G.GameTooltip_AddNormalLine = noop

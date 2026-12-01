@@ -1,7 +1,8 @@
 -- luacheck: read globals scenario ADDON
+local guarded = dofile("tests/sim/guarded_scenario.lua")(scenario, ADDON)
 local ForeverCore = dofile("tests/forever_core.lua")
 
-scenario("the reagent tracker shares its show switch and opens the target profession", {
+guarded("the reagent tracker shares its show switch and opens the target profession", {
 	addons = ForeverCore.addons(),
 }, function(sim)
 	sim.world.professions = {

@@ -56,7 +56,7 @@ Recurring judgment defects; check new code for them.
   `route_spec` checks every bucket gets a Source label; Core/API.lua's `ReagentSource` maps buckets onto the public
   API's own sources on purpose.
 - **Unvalidated saved setting**: a saved choice read without checking it against its options
-  (`silent-fallbacks`). `LoadDB` resets `craftValue`, `sortMode` and `reagentTooltip` to their defaults when the
+  (`silent-fallbacks`). `LoadDB` resets `craftValue` and `reagentTooltip` to their defaults when the
   saved value isn't one of `ns.*_OPTIONS`; a new dropdown setting joins that loop.
 - **View left out of a change**: a `STALE` row in `Core/Changes.lua` drops a cache but not the views that show
   what it holds (`silent-fallbacks`), e.g. `fees` and `level` rebuild the plan or the API while the route page

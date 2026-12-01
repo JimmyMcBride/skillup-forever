@@ -58,8 +58,10 @@ local lines, hooks = {}, {}
 local doubleLines = {}
 local minimumWidth, owner, points
 local tooltip = setmetatable({
+	SetScript = function() end,
+	ClearHandlerInfo = function() end,
 	GetName = function()
-		return "GameTooltip"
+		return "SkillUpForeverTooltip"
 	end,
 	SetOwner = function(self, frame, anchor)
 		owner, points, lines, doubleLines = { frame, anchor }, {}, {}, {}
@@ -69,7 +71,8 @@ local tooltip = setmetatable({
 	end,
 	AddLine = function(_, text)
 		lines[#lines + 1] = text
-		G["GameTooltipTextLeft" .. #lines] = rawget(G, "GameTooltipTextLeft" .. #lines) or { line = #lines }
+		G["SkillUpForeverTooltipTextLeft" .. #lines] = rawget(G, "SkillUpForeverTooltipTextLeft" .. #lines)
+			or { line = #lines }
 	end,
 	AddDoubleLine = function(self, left, right)
 		doubleLines[#doubleLines + 1] = { left, right }
@@ -94,7 +97,13 @@ local tooltip = setmetatable({
 		error("the recipe tooltip read the tooltip's " .. key)
 	end,
 })
-G.GameTooltip = tooltip
+local createFrame = G.CreateFrame
+G.CreateFrame = function(kind, name, ...)
+	if name == "SkillUpForeverTooltip" then
+		return tooltip
+	end
+	return createFrame(kind, name, ...)
+end
 G.GameTooltip_InsertFrame = function()
 	error("GameTooltip_InsertFrame measures the tooltip, and its sizes can be secret")
 end
@@ -279,7 +288,7 @@ ns.ShowRecipeTooltip(ns, row, { recipeInfo = recipe })
 equal(parent, tooltip, "the bar is put into the tooltip")
 equal(#anchors, 1, "the bar has one anchor")
 equal(anchors[1][1], "TOPLEFT", "at its top left")
-equal(anchors[1][2], G.GameTooltipTextLeft3, "on the first blank line, after the title and the line above")
+equal(anchors[1][2], G.SkillUpForeverTooltipTextLeft3, "on the first blank line, after the title and the line above")
 equal(anchors[1][5], -4, "four below its top")
 equal(#hooks.OnTooltipCleared, 1, "the tooltip's clearing is hooked once, however often it shows")
 
@@ -386,11 +395,17 @@ ns.ShowRecipeTooltip(ns, row, { recipeInfo = recipe })
 equal(owner[2], "ANCHOR_CURSOR", "at the cursor")
 equal(#points, 0, "with no point of its own")
 c.SetSetting("recipeTooltip", "row")
+G.GameTooltip = G.CreateFrame("GameTooltip", nil, nil, "GameTooltipTemplate")
 ns.ShowRecipeTooltip(ns, row, { recipeInfo = recipe })
 equal(owner[1] == row and owner[2], "ANCHOR_RIGHT", "or next to the recipe row")
+row.Label = G.CreateFrame("Frame"):CreateFontString()
+G.GameTooltip:SetOwner(row.Label, "ANCHOR_RIGHT")
+ns.ShowRecipeTooltip(ns, row, { recipeInfo = recipe })
+equal(owner[2], "ANCHOR_NONE", "place the detail tooltip below Blizzard's truncated label")
+equal(points[1][2], G.GameTooltip, "anchor to Blizzard's label tooltip")
+equal(points[1][3], "BOTTOMLEFT", "leave room for the label above the recipe details")
 
--- An unlearned recipe the addon added gets the same tooltip, with where it is learned as well: its row
--- already carries the source, so the hover never rebuilds the unlearned list, the route or the prices.
+-- The tooltip finds where a native unlearned recipe is taught without rebuilding the route or the prices.
 local function HasLine(text)
 	for _, line in ipairs(lines) do
 		if line == text then
@@ -406,24 +421,14 @@ end
 ns.InitPrices = function()
 	rebuilt = "prices"
 end
-ns.UnlearnedRecipes = function()
-	rebuilt = "unlearned list"
-end
 ns.ShowRecipeTooltip(ns, row, {
 	recipeInfo = {
 		recipeID = TRAINED,
 		name = "Unlearned Trainer",
 		learned = false,
-		skillUpUnlearned = {
-			recipeID = TRAINED,
-			name = "Unlearned Trainer",
-			kind = "trainer",
-			skill = 40,
-			thresholds = { 1, 45, 60, 80 },
-		},
 	},
 })
-equal(lines[1], "Unlearned Trainer", "the added row keeps its title")
+equal(lines[1], "Unlearned Trainer", "the unlearned recipe keeps its title")
 equal(HasLine("Skill range starts at 40"), true, "and its range starts where the trainer teaches it")
 equal(HasLine("Skill-up chance: 100%"), false, "a recipe above your skill claims no chance yet")
 equal(HasLine("Not learned · Trainer 40"), true, "the tooltip says where it is learned and at what skill")
@@ -435,7 +440,7 @@ for _, pair in ipairs(doubleLines) do
 	end
 end
 equal(total, "20", "one craft's reagents are priced from the addon's sources")
-equal(rebuilt, nil, "hovering rebuilds neither the route, the prices nor the unlearned list")
+equal(rebuilt, nil, "hovering does not rebuild the route or the prices")
 
 -- A recipe the client lists unlearned and the bundle places by a recipe item reads the same tables.
 ns.ShowRecipeTooltip(ns, row, { recipeInfo = { recipeID = SCROLLED, name = "Unlearned Recipe Item", learned = false } })
@@ -494,18 +499,11 @@ ns.ShowRecipeTooltip(ns, row, {
 		recipeID = TRAINED,
 		name = "Unlearned Trainer",
 		learned = false,
-		skillUpUnlearned = {
-			recipeID = TRAINED,
-			name = "Unlearned Trainer",
-			kind = "trainer",
-			skill = 40,
-			thresholds = { 1, 45, 60, 80 },
-		},
 	},
 })
 equal(RecipeItemPrice(), nil, "a trainer-only recipe adds no recipe item price")
 
-equal(TrainerFee(), "10", "the bundled trainer fee appears on the added recipe row")
+equal(TrainerFee(), "10", "the bundled trainer fee appears for the unlearned recipe")
 local trainerRow = { recipeInfo = { recipeID = TRAINED, name = "Trainer recipe", learned = false } }
 local recorded = { [TRAINED] = { 65, 40 } }
 ns.db.trainer[129] = recorded

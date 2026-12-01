@@ -325,6 +325,7 @@ local env = setmetatable({
 	end,
 })
 
+setfenv(assert(loadfile("UI/Tooltip.lua")), env)("SkillUpForever", ns)
 setfenv(assert(loadfile("UI/Pages.lua")), env)("SkillUpForever", ns)
 
 local prepared = {}

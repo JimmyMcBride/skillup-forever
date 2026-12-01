@@ -264,6 +264,7 @@ local function CreateBottomTab(spec)
 	button:SetText(spec.title)
 	PanelTemplates_TabResize(button, 0)
 	PanelTemplates_DeselectTab(button)
+	ns.WireTabTooltip(button)
 	button:SetScript("OnClick", function()
 		ns.Pages.Select(spec.id)
 	end)
@@ -285,6 +286,14 @@ local function CreateFrames()
 		onSelect = Selected,
 		safeCall = ns.core and ns.core.SafeCall,
 	})
+	-- This addon-owned tab uses the stock side-tab art, whose hover would open the shared tooltip.
+	tab:SetScript("OnEnter", function(self)
+		local tooltip = ns.OwnTooltip(self, "ANCHOR_RIGHT")
+		tooltip:SetText(L["SkillUp"])
+		tooltip:Show()
+	end)
+	tab:SetScript("OnLeave", ns.HideOwnedTooltip)
+	tab:HookScript("OnHide", ns.HideOwnedTooltip)
 	-- Closing the window hands it back, as the client's own tabs do, so the tab is unchecked and the bottom
 	-- tabs are gone the next time the window opens.
 	ProfessionsFrame:HookScript("OnHide", function()

@@ -86,8 +86,10 @@ c.maps = {
 -- sizes come back secret from the recipe list (#161).
 local lines, hooks = {}, {}
 local tooltip = setmetatable({
+	SetScript = function() end,
+	ClearHandlerInfo = function() end,
 	GetName = function()
-		return "GameTooltip"
+		return "SkillUpForeverTooltip"
 	end,
 	SetOwner = function(self)
 		lines = {}
@@ -97,7 +99,8 @@ local tooltip = setmetatable({
 	end,
 	AddLine = function(_, text)
 		lines[#lines + 1] = text
-		G["GameTooltipTextLeft" .. #lines] = rawget(G, "GameTooltipTextLeft" .. #lines) or { line = #lines }
+		G["SkillUpForeverTooltipTextLeft" .. #lines] = rawget(G, "SkillUpForeverTooltipTextLeft" .. #lines)
+			or { line = #lines }
 	end,
 	AddDoubleLine = function(self, left)
 		self:AddLine(left)
@@ -117,7 +120,13 @@ local tooltip = setmetatable({
 		error("the recipe tooltip read the tooltip's " .. key)
 	end,
 })
-G.GameTooltip = tooltip
+local createFrame = G.CreateFrame
+G.CreateFrame = function(kind, name, ...)
+	if name == "SkillUpForeverTooltip" then
+		return tooltip
+	end
+	return createFrame(kind, name, ...)
+end
 G.GameTooltip_InsertFrame = function()
 	error("GameTooltip_InsertFrame measures the tooltip, and its sizes can be secret")
 end

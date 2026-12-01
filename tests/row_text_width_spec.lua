@@ -64,9 +64,6 @@ local ns = {
 	Print = function(message)
 		error(message)
 	end,
-	SetSortMode = function()
-		error("unexpected sort failure")
-	end,
 }
 
 local env = setmetatable({
@@ -100,7 +97,7 @@ assert(rowCallback, "the row callback must be registered")
 
 -- One recipe row, with a value FontString whose natural (drawn) width is what the spec sets.
 local function Row(valueWidth)
-	local row = { valueWidth = valueWidth }
+	local row = { valueWidth = valueWidth, HookScript = noop }
 	function row.GetWidth()
 		return 304
 	end

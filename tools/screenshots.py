@@ -5,12 +5,9 @@
 Needs Pillow and the wowmock library (env FOREVER_CORE, default sibling forever-core checkout). Assets
 are fetched from wago.tools once and cached under ~/.cache/wowmock/<build>/.
 
-Every number drawn comes from this repository: thresholds, reagents, sell prices, vendor prices and
-what each gathering profession covers from Data/*.lua. The window, tooltip and demo push them through a
-Python port of Core/Model.lua, Integrations/Prices.lua, UI/RecipeList.lua's sort and width and the formatting in
-Core/Core.lua and UI/Tooltip.lua; the route, tracker, trainer and reagent scenes run the addon's own Lua under
-luajit (lua_scene) and only draw its output.
-Only the scene's state (professions, skill, bags, auction prices) is chosen here.
+The window, tooltip and demo use the addon's bundled data and Python ports of its model, prices and text
+formatting. The recipe list uses Blizzard's category and recipe order, with SkillUp's text fitted to each row.
+The route, tracker, trainer and reagent scenes run the addon's own Lua under luajit (lua_scene).
 """
 
 import argparse
@@ -217,41 +214,35 @@ COLORS = {  # Core/Core.lua ns.COLORS: the client's GlobalColor rows it names
 # scraps Skinning covers cost nothing, so only the vendor thread is paid for. The recipes are the trainer's
 # first ones.
 SKILL, MAX_SKILL = 48, 75
-LEARNED = [2152, 2149, 9058, 9059, 7126, 2153, 3753, 3816, 9060, 9062, 2881, 1229432]
-UNLEARNED = [8322]  # Moonglow Vest: taught by a quest
-# What the new unlearned setting adds at this skill: a trainer and a recipe item available now, then one of
-# each still ahead. Their rows say where and at what skill, as UI/RecipeList.lua draws them.
-ADDED_UNLEARNED = [2160, 5244, 2161, 2164]
+# Learned recipes, with no favorites and Camelot's default Show Unlearned off. In
+# Blizzard_ProfessionsTemplates/Blizzard_Professions.lua, Professions.GenerateCraftingDataProvider
+# strips the empty profession root. SortRootData orders these categories by uiOrder
+# (TradeSkillCategory.OrderIndex joined through SkillLineAbility.TradeSkillCategoryID).
+# SortCategoryData puts Cured Light Hide ahead of Light Leather, as seen in the in-game
+# capture at 7678158e:docs/screenshots/window.png. Every other category has one recipe.
+LEATHERWORKING_CATEGORIES = (
+    ("Camping", (1229432,)),
+    ("Reagents", (3816, 2881)),
+    ("Cloaks", (9058,)),
+    ("Leather Chestguards", (7126,)),
+    ("Leather Bracers", (9059,)),
+    ("Leather Belts", (3753,)),
+    ("Leather Legguards", (2153,)),
+    ("Leather Boots", (2149,)),
+    ("Armor Kits", (2152,)),
+    ("Quivers", (9060,)),
+    ("Ammo Pouches", (9062,)),
+)
+LEARNED = [recipe_id for _, recipes in LEATHERWORKING_CATEGORIES for recipe_id in recipes]
 
 
-def unlearned_source(recipe_id):
-    """Core/Plan.lua ns.LearnSource: a trainer's requirement, else a recipe item's, in effective skill."""
-    trainer = NS["TrainerFees"].get(recipe_id)
-    if trainer:
-        return "Trainer", trainer[1]
-    scroll = NS["RecipeScrolls"].get(recipe_id)
-    if scroll:
-        return "Recipe item", scroll[1]
-    return None
-
-
-def range_thresholds(recipe_id, t=None):
-    """Core/Plan.lua ns.RangeThresholds: the range starts where the recipe can first be learned, not at the
-    client's placeholder first threshold (#519)."""
-    t = NS["Thresholds"].get(recipe_id) if t is None else t
-    if not t:
-        return None
-    source = unlearned_source(recipe_id)
+def range_thresholds(recipe_id, t):
+    """Core/Plan.lua ns.RangeThresholds replaces the placeholder start with the skill needed to learn."""
+    source = NS["TrainerFees"].get(recipe_id) or NS["RecipeScrolls"].get(recipe_id)
     learn_at = source[1] if source else 0
     if learn_at <= t[0]:
         return t
     return [learn_at, t[1], t[2], t[3]]
-
-
-def unlearned_text(recipe_id):
-    """UI/RecipeList.lua UnlearnedText: the grey marker on a recipe the addon added."""
-    source = unlearned_source(recipe_id)
-    return None if source is None else f"{source[0]} {source[1]}"
 
 
 BAGS = {2318: 23}  # Light Leather
@@ -362,22 +353,6 @@ def row_color(d):
 
 def recipe_name(recipe_id):
     return NS["RecipeName"][recipe_id]
-
-
-def sorted_recipes(unlearned=None):
-    """RecipeList.lua's list: learned recipes sorted as BuildSorted does, then unlearned ones by the skill
-    they are learned at, as ns.UnlearnedRecipes sorts the added ones."""
-
-    def key(recipe_id):
-        per = describe(recipe_id)["perSkillUp"]
-        return (math.inf if per is None else per, recipe_name(recipe_id).lower())
-
-    def unlearned_key(recipe_id):
-        source = unlearned_source(recipe_id)
-        return (math.inf if source is None else source[1], recipe_name(recipe_id).lower())
-
-    ids = UNLEARNED if unlearned is None else unlearned
-    return sorted(LEARNED, key=key), sorted(ids, key=unlearned_key)
 
 
 def craftable_count(recipe_id, bags=BAGS):
@@ -602,7 +577,7 @@ env = setmetatable({
 	SOUNDKIT = {},
 	SlashCmdList = {},
 	issecretvalue = false,
-	GameTooltip_Hide = function() end,
+	GameTooltip_OnUpdate = function() end,
 	CreateFrame = function(_, name, _, template)
 		local frame = Stub()
 		created[#created + 1] = frame
@@ -1334,6 +1309,11 @@ local buttons = {}
 for index, service in ipairs(STATE.services) do
 	-- ClassTrainerSkillButtonTemplate, with the "Requires:" line as wide as the renderer measures it.
 	local button, subText = Stub(), Stub()
+	button.CreateFontString = function()
+		local overlay = Stub()
+		rawset(button, "capturedOverlay", overlay)
+		return overlay
+	end
 	subText.GetStringWidth = function()
 		return STATE.requirementWidths[service.req + 1]
 	end
@@ -1360,7 +1340,7 @@ hooks.ClassTrainerFrame_Update()
 local trainer = {}
 for index, button in ipairs(buttons) do
 	local service = STATE.services[index]
-	local text = rawget(button, "SkillUpText")
+	local text = rawget(button, "capturedOverlay")
 	trainer[index] = {
 		recipeID = service.recipeID,
 		name = spellNames[service.recipeID],
@@ -1680,7 +1660,7 @@ FRIZ = "fonts/frizqt__.ttf"
 ARIAL = "fonts/arialn.ttf"
 UI_ART_BUILD = "1.60.1.70124"
 F_ROW = Font(FRIZ, 12, WHITE)  # GameFontHighlight_NoShadow
-F_DIVIDER = Font(FRIZ, 12, NORMAL)  # GameFontNormal_NoShadow
+F_CATEGORY = Font(FRIZ, 15, NORMAL, (1, -1))  # Game15Font_Shadow
 F_NORMAL = FONTS["GameFontNormal"]
 F_SMALL = FONTS["GameFontHighlightSmall"]
 F_NORMAL_SMALL = FONTS["GameFontNormalSmall"]
@@ -1693,18 +1673,13 @@ DISABLED_FONT_COLOR = (0.5, 0.5, 0.5)
 FRAME_W, FRAME_H = 673, 594  # Camelot ProfessionsFrame (the width its condensed crafting page sits in)
 LIST_X, LIST_Y, LIST_W = 5, 72, 304  # CraftingPage.RecipeList (OverrideArt width)
 LIST_H = FRAME_H - LIST_Y - 5
-# UI/RecipeList.lua: the list's own chrome (its insets, tree padding and the SkillUps button), the gap FitLabel
-# keeps before SkillUp's row text, and the room the list has beside the client's schematic inside the window.
-LIST_CHROME = 59
-TEXT_GAP = 14
-TREE_INDENT = 10  # a recipe sits under a category
-ROW_H, ROW_GAP, ROW_PAD = 20, 1, 5  # recipe rows; the tree view's spacing and top padding
-DIVIDER_H = 70  # RecipeList.lua: the "Unlearned" divider after learned recipes
+# ProfessionsRecipeListMixin:OnLoad configures the tree view's indent, padding, spacing and row heights.
+TREE_INDENT, ROW_PAD, ROW_GAP = 10, 5, 1
+CATEGORY_H, ROW_H = 25, 20
+CATEGORY_TOP_PAD, CATEGORY_BOTTOM_PAD = 1, 10
+SKILL_UP_WIDTH = 26
 SCHEMATIC_W, SCHEMATIC_H = 360, 484
 SCHEMATIC_GAP = 2
-WINDOW_RIGHT_INSET = 2
-SCREEN_W, SCREEN_MARGIN = 1920, 32  # UI/RecipeList.lua's cap: the window stays clear of the screen's edges
-LIST_MAX = LIST_W + SCREEN_W - 2 * SCREEN_MARGIN - FRAME_W
 SKILL_UP_ICONS = {
     "orange": "Professions-Icon-Skill-High",
     "yellow": "Professions-Icon-Skill-Medium",
@@ -1880,105 +1855,67 @@ def recipe_tooltip(ui, recipe_id):
     return canvas
 
 
-def list_rows(unlearned=None):
-    """The recipe list's rows top to bottom: ("recipe", id, learned) and ("divider", None, False)."""
-    learned, unlearned_ids = sorted_recipes(unlearned)
-    rows = [("recipe", rid, True) for rid in learned]
-    if unlearned_ids:
-        rows.append(("divider", None, False))
-        rows += [("recipe", rid, False) for rid in unlearned_ids]
-    return rows
-
-
-def craft_list_width(ui, bags=BAGS, unlearned=None, marked=False):
-    """UI/RecipeList.lua: the list as wide as its widest name, count and SkillUp row text, up to the screen
-    cap the one window width stops at."""
-    measure = ui.canvas(1, 1)
-    widest = LIST_W
-    learned_ids, unlearned_ids = sorted_recipes(unlearned)
-    for learned, ids in ((True, learned_ids), (False, unlearned_ids)):
-        for recipe_id in ids:
-            width = measure.text_width(recipe_name(recipe_id), F_ROW) + LIST_CHROME
-            if learned:
-                width += TREE_INDENT
-            count = craftable_count(recipe_id, bags) if learned else 0
-            if count > 0:
-                width += measure.text_width(f" ({count}) ", F_ROW)
-            # The row text is on by default: its width and the gap FitLabel keeps clear of it.
-            text = unlearned_text(recipe_id) if marked and not learned else format_row(describe(recipe_id))
-            width += measure.text_width(text, F_ROW) + TEXT_GAP
-            widest = max(widest, width)
-    return max(LIST_W, min(widest, LIST_MAX))
-
-
-def recipe_row(canvas, x, y, w, recipe_id, learned, selected, hovered, bags=BAGS, marked=False):
-    """ProfessionsRecipeListRecipeTemplate (20 high) at (x, y, w) with SkillUp's text on its right."""
+def recipe_row(canvas, x, y, w, recipe_id, bags):
+    """ProfessionsRecipeListRecipeTemplate with SkillUp's text on its right."""
     ui = canvas.ui
     d = describe(recipe_id)
     icon_atlas = SKILL_UP_ICONS.get(d["color"])
     skill_ups_y = y + (ROW_H - 15) / 2 - (1 if d["color"] == "orange" else 0)
-    if not (marked and not learned) and icon_atlas:
+    if icon_atlas:
         icon = ui.atlas(icon_atlas)
         # SkillUps (26x15) at LEFT (-9, yOfs); its icon at RIGHT (0, -1), atlas size.
-        canvas.draw(icon, x - 9 + 26 - icon.width, skill_ups_y + (15 - icon.height) / 2 + 1)
-    label_x = x - 9 + 26 + 4
-    color = WHITE if hovered else (PROFESSION_RECIPE_COLOR if learned else DISABLED_FONT_COLOR)
-    label_w = canvas.text(label_x, y, recipe_name(recipe_id), F_ROW, color, box_height=ROW_H)
-    count = craftable_count(recipe_id, bags) if learned else 0
+        canvas.draw(icon, x - 9 + SKILL_UP_WIDTH - icon.width, skill_ups_y + (15 - icon.height) / 2 + 1)
+    label_x = x - 9 + SKILL_UP_WIDTH + 4
+    color = WHITE if recipe_id == HOVERED else PROFESSION_RECIPE_COLOR
+    count = craftable_count(recipe_id, bags)
+    count_text = f" ({count}) " if count > 0 else ""
+    text = format_row(d)
+    # FitLabel in UI/RecipeList.lua keeps 14 units clear in addition to the arrow, count and SkillUp value.
+    label_space = w - SKILL_UP_WIDTH - canvas.text_width(count_text, F_ROW) - canvas.text_width(text, F_ROW) - 14
+    label = fit_text(canvas, recipe_name(recipe_id), F_ROW, max(label_space, 40))
+    label_w = canvas.text(label_x, y, label, F_ROW, color, box_height=ROW_H)
     if count > 0:
-        canvas.text(label_x + label_w, y, f" ({count}) ", F_ROW, color, box_height=ROW_H)
-    text = unlearned_text(recipe_id) if marked and not learned else format_row(d)
-    marker = marked and not learned
-    canvas.text(
-        x,
-        y,
-        text,
-        F_ROW,
-        DISABLED_FONT_COLOR if marker else row_color(d),
-        box_height=ROW_H,
-        justify="RIGHT",
-        width=w - 4,
-    )
-    if selected:
+        canvas.text(label_x + label_w, y, count_text, F_ROW, color, box_height=ROW_H)
+    canvas.text(x, y, text, F_ROW, row_color(d), box_height=ROW_H, justify="RIGHT", width=w - 4)
+    if recipe_id == SELECTED:
         overlay = ui.atlas("Professions_Recipe_Active")
         canvas.draw(overlay, x + (w - overlay.width) / 2, y + (ROW_H - overlay.height) / 2 + 1)
-    if hovered:
+    if recipe_id == HOVERED:
         overlay = ui.atlas("Professions_Recipe_Hover")
         canvas.draw(overlay, x + (w - overlay.width) / 2, y + (ROW_H - overlay.height) / 2 + 1, color=(1, 1, 1, 0.5))
 
 
-def divider_row(canvas, x, y):
-    """ProfessionsRecipeListDividerTemplate at SkillUp's height: "Unlearned" and the gold rule."""
+def recipe_category(canvas, y, w, name):
+    """The expanded ProfessionsRecipeListCategoryTemplate, backed by ListHeaderVisualTemplate."""
     ui = canvas.ui
-    bottom = y + DIVIDER_H
-    canvas.text(x + 10, bottom - 10 - 13, "Unlearned", F_DIVIDER, box_height=13)
-    rule = ui.atlas("Options_HorizontalDivider")
-    canvas.draw(rule, x + 5, bottom - 5 - 2, 250, 2, NORMAL)
-    canvas.draw(rule, x + 5, bottom - 5 - 2, 250, 2, (*NORMAL, 0.5), blend="ADD")
+    canvas.draw(ui.atlas("common-button-list-collapseExpand"), 0, y, w, CATEGORY_H)
+    canvas.text(8, y, name, F_CATEGORY, box_height=CATEGORY_H)
+    minus = ui.atlas("common-button-list-minus")
+    canvas.draw(minus, w - 6 - 10 - minus.width / 2, y + (CATEGORY_H - minus.height) / 2)
 
 
-def recipe_list(canvas, x, y, list_w, bags=BAGS, unlearned=None, marked=False):
-    """CraftingPage.RecipeList at (x, y). Returns the hovered row's rect."""
+def recipe_list(canvas, x, y, bags):
+    """CraftingPage.RecipeList at (x, y), scrolled to the top."""
     ui = canvas.ui
-    canvas.draw(ui.atlas("Professions-background-summarylist"), x, y, list_w, LIST_H)
-    filter_x, _, _, _ = filter_dropdown(canvas, x + list_w - 8, y + 9)
+    canvas.draw(ui.atlas("Professions-background-summarylist"), x, y, LIST_W, LIST_H)
+    filter_x, _, _, _ = filter_dropdown(canvas, x + LIST_W - 8, y + 9)
     search_box(canvas, x + 13, y + 8, filter_x - 4 - (x + 13))
-    box_x, box_y, box_w = x + 8, y + 35, list_w - 8 - 20
-    row_w = box_w - 5  # the tree view's right padding
-    minimal_scrollbar(canvas, box_x + box_w, box_y, LIST_H - 35 - 5)
-    top = box_y + ROW_PAD
-    hovered_rect = None
-    for row in list_rows(unlearned):
-        kind, rid, learned = row
-        if kind == "divider":
-            divider_row(canvas, box_x, top)
-            top += DIVIDER_H + ROW_GAP
-            continue
-        recipe_row(canvas, box_x, top, row_w, rid, learned, rid == SELECTED, rid == HOVERED, bags, marked)
-        if rid == HOVERED:
-            hovered_rect = (box_x, top, row_w, ROW_H)
-        top += ROW_H + ROW_GAP
-    return hovered_rect
+    box_x, box_y, box_w = x + 8, y + 35, LIST_W - 8 - 20
+    box_h = LIST_H - 35 - 5
+    rows = ui.canvas(box_w, box_h)
+    row_w = box_w - ROW_PAD
+    top = ROW_PAD
+    for name, recipes in LEATHERWORKING_CATEGORIES:
+        if top < box_h:
+            recipe_category(rows, top, row_w, name)
+        top += CATEGORY_H + CATEGORY_TOP_PAD + 2 * ROW_GAP
+        for recipe_id in recipes:
+            if top < box_h:
+                recipe_row(rows, TREE_INDENT, top, row_w - TREE_INDENT, recipe_id, bags)
+            top += ROW_H + ROW_GAP
+        top += CATEGORY_BOTTOM_PAD + ROW_GAP
+    canvas.paste(rows, box_x, box_y)
+    minimal_scrollbar(canvas, box_x + box_w, box_y, box_h, visible=box_h / (top + ROW_PAD - ROW_GAP))
 
 
 def rank_bar(canvas, x, y, name, skill, max_skill):
@@ -2067,10 +2004,10 @@ def reagent_slot(canvas, x, y, reagent, bags=BAGS):
         canvas.text(x + 46, top + i * F_ROW.height, line, F_ROW)
 
 
-def create_controls(canvas, fx, fy, count, frame_w=FRAME_W):
+def create_controls(canvas, fx, fy, count):
     """CraftingPage's bottom row, Camelot anchors: Create All, the quantity spinner, Create."""
     ui = canvas.ui
-    right, bottom = fx + frame_w, fy + FRAME_H
+    right, bottom = fx + FRAME_W, fy + FRAME_H
     all_text = f"Create All [{count}]"
     all_w = max(80, canvas.text_width(all_text, F_NORMAL) + 30)
     three_slice_button(canvas, right - 362, bottom - 7 - 28, all_w, 28, all_text)
@@ -2088,10 +2025,10 @@ PAGE_TABS = ("Route", "Crafted gear", "Buffs")
 PAGE_IDS = ("route", "gear", "buffs")
 
 
-def profession_tabs(canvas, fx, fy, selected, frame_w=FRAME_W):
+def profession_tabs(canvas, fx, fy, selected):
     """The side tabs on the frame's right: overview, one per profession, then SkillUp's one side tab. With a
     SkillUp page showing, its bottom tabs hang under the window's bottom-left, as on the character window."""
-    x, y = fx + frame_w, fy + 60
+    x, y = fx + FRAME_W, fy + 60
     y += side_tab(canvas, x, y, OVERVIEW_TAB_ICON) + 2
     for name, icon, *_ in PROFESSIONS:
         y += side_tab(canvas, x, y, icon, selected=name == selected) + 2
@@ -2144,59 +2081,39 @@ def extend_art(canvas, atlas_name, x, y, total_w, h, split):
     canvas.draw(art_piece(atlas, right_from - right_extra, atlas.width), x + total_w - right_w, y, right_w, h)
 
 
-def frame_art(canvas, fx, fy, frame_w):
-    """The frame's Bg and the crafting page's Template2 at the one width the window keeps."""
-    extend_art(canvas, "Profession-Background-Overview", fx + 2, fy + 21, frame_w - 4, FRAME_H - 23, BACKGROUND_ART)
-    extend_art(canvas, "Profession-Background-Template2", fx + 3, fy + 21, frame_w - 8, 570, TEMPLATE_ART)
+def frame_art(canvas, fx, fy):
+    """The frame's Bg and the crafting page's Template2."""
+    extend_art(canvas, "Profession-Background-Overview", fx + 2, fy + 21, FRAME_W - 4, FRAME_H - 23, BACKGROUND_ART)
+    extend_art(canvas, "Profession-Background-Template2", fx + 3, fy + 21, FRAME_W - 8, 570, TEMPLATE_ART)
 
 
-def professions_frame(ui, bags=BAGS, unlearned=None, marked=False):
-    """The Leatherworking window at SKILL with SELECTED selected and HOVERED under the cursor. Returns the
-    canvas, the hovered row's rect and the window's width."""
+def professions_frame(ui, bags=BAGS):
+    """The Leatherworking window at SKILL with SELECTED selected and HOVERED under the cursor."""
     m = FRAME_MARGIN
-    list_w = craft_list_width(ui, bags, unlearned, marked)
-    frame_w = FRAME_W + (list_w - LIST_W)
-    canvas = ui.canvas(frame_w + m + TABS_MARGIN, FRAME_H + 2 * m)
+    canvas = ui.canvas(FRAME_W + m + TABS_MARGIN, FRAME_H + 2 * m)
     fx, fy = m, m
-    frame_art(canvas, fx, fy, frame_w)
-    hovered = recipe_list(canvas, fx + LIST_X, fy + LIST_Y, list_w, bags, unlearned, marked)
-    schematic(canvas, fx + LIST_X + list_w + SCHEMATIC_GAP, fy + LIST_Y, SELECTED, bags)
-    create_controls(canvas, fx, fy, craftable_count(SELECTED, bags), frame_w)
-    profession_tabs(canvas, fx, fy, "Leatherworking", frame_w=frame_w)
-    portrait_frame_art(canvas, fx, fy, frame_w, FRAME_H, 136247, "Leatherworking")
+    frame_art(canvas, fx, fy)
+    recipe_list(canvas, fx + LIST_X, fy + LIST_Y, bags)
+    schematic(canvas, fx + LIST_X + LIST_W + SCHEMATIC_GAP, fy + LIST_Y, SELECTED, bags)
+    create_controls(canvas, fx, fy, craftable_count(SELECTED, bags))
+    profession_tabs(canvas, fx, fy, "Leatherworking")
+    portrait_frame_art(canvas, fx, fy, FRAME_W, FRAME_H, 136247, "Leatherworking")
     rank_bar(canvas, fx + 110, fy + 40, "Leatherworking", SKILL, MAX_SKILL)
-    return canvas, hovered, frame_w
+    return canvas
 
 
-def beside_window(ui, frame_w=FRAME_W):
+def beside_window(ui):
     """UI/Tooltip.lua's default recipe tooltip place: its TOPLEFT at the overview side tab's TOPRIGHT, (4, 0)."""
-    return FRAME_MARGIN + frame_w + ui.atlas("common-sidetab").width + 4, FRAME_MARGIN + 60
+    return FRAME_MARGIN + FRAME_W + ui.atlas("common-sidetab").width + 4, FRAME_MARGIN + 60
 
 
-def window_scene(ui, bags=BAGS, unlearned=None, marked=False):
-    frame, _, frame_w = professions_frame(ui, bags, unlearned, marked)
-    tip = recipe_tooltip(ui, HOVERED)
-    return scene(ui, [(frame, 0, 0), (tip, *beside_window(ui, frame_w))])
+def window_layers(ui, bags=BAGS):
+    return [(professions_frame(ui, bags), 0, 0), (recipe_tooltip(ui, HOVERED), *beside_window(ui))]
 
 
-def wide_bags():
-    """Enough of every reagent that every learned recipe shows a count: the longest rows the list can hold."""
-    bags = {}
-    for recipe_id in LEARNED:
-        for reagent in reagents(recipe_id):
-            bags[reagent["itemID"]] = 400
-    return bags
-
-
-def window_wide_scene(ui):
-    """A Leatherworking list with every count craftable: the longest rows, and the window wide enough for them."""
-    return window_scene(ui, wide_bags())
-
-
-def window_unlearned_scene(ui):
-    """The recipe list with the unlearned setting on: the bundle's unlearned recipes under the divider, greyed
-    and marked with their source and skill."""
-    return window_scene(ui, BAGS, ADDED_UNLEARNED, marked=True)
+def full_bags():
+    """Enough of every reagent to show how craftable counts fit alongside the recipe name and SkillUp text."""
+    return {reagent["itemID"]: 400 for recipe_id in LEARNED for reagent in reagents(recipe_id)}
 
 
 # ------------------------------------------------------------------------------- scenes from the Lua's output
@@ -3182,8 +3099,8 @@ def reagent_tooltip(ui, scene_data):
     return scene(ui, [(tooltip(ui, lines), 0, 0)])
 
 
-# The demo levels Leatherworking with the cursor on HOVERED: the rows re-sort by cost per skill-up, their
-# colours and chances move, and the tooltip's marker walks across the bar as yellow turns green at 55.
+# The demo levels Leatherworking with the cursor on HOVERED. The rows' colours and chances change,
+# and the tooltip's marker walks across the bar as yellow turns green at 55.
 DEMO_SKILLS = [48, 50, 52, 54, 55, 57, 60]
 DEMO_HOLD = 12  # each skill's frame lasts 12 x 100 ms, so the whole loop runs 8.4 s
 DEMO_MAX_BYTES = 2_000_000  # the stores' gallery limit
@@ -3195,9 +3112,7 @@ def render_demo():
     states = []
     for skill in DEMO_SKILLS:
         SKILL = skill
-        frame, _, frame_w = professions_frame(ui)
-        tip = recipe_tooltip(ui, HOVERED)
-        states.append([(frame, 0, 0), (tip, *beside_window(ui, frame_w))])
+        states.append(window_layers(ui))
     SKILL = DEMO_SKILLS[0]
     # One frame for every skill: the union of what any state draws, so nothing jumps between states.
     boxes = []
@@ -3240,9 +3155,8 @@ def main():
     scale = float(os.environ.get("SCALE", "2"))
     ui = Ui(build=UI_ART_BUILD, scale=scale)
     OUT.mkdir(parents=True, exist_ok=True)
-    window_scene(ui).save(OUT / "window.png")
-    window_wide_scene(ui).save(OUT / "window-wide.png")
-    window_unlearned_scene(ui).save(OUT / "window-unlearned.png")
+    scene(ui, window_layers(ui)).save(OUT / "window.png")
+    scene(ui, window_layers(ui, full_bags())).save(OUT / "window-wide.png")
     scene(ui, [(recipe_tooltip(ui, HOVERED), 0, 0)]).save(OUT / "tooltip.png")
     data = lua_scene(ui)
     scene(ui, [(route_frame(ui, lua_scene(ui, buy_reagents=True, lose_prices=True)), 0, 0)]).save(

@@ -137,7 +137,6 @@ local ns = {
 	}),
 }
 local env = setmetatable({
-	GameTooltip = Region(),
 	CreateFrame = CreateFrame,
 	CreateScrollBoxListLinearView = CreateView,
 	CreateDataProvider = function(elements)
@@ -149,6 +148,7 @@ local env = setmetatable({
 	GRAY_FONT_COLOR = color,
 	NORMAL_FONT_COLOR = color,
 }, { __index = _G })
+setfenv(assert(loadfile("UI/Tooltip.lua")), env)("SkillUpForever", ns)
 setfenv(assert(loadfile("UI/List.lua")), env)("SkillUpForever", ns)
 
 local list = ns.CreateList(Region())
@@ -271,7 +271,6 @@ equal(later.Current.shown, false, "a row that is not the next step shows no high
 -- A left click is the row's own and a right-click opens its menu, from the row; a row with only a menu still
 -- takes the mouse.
 local menus, clicks = {}, {}
-env.GameTooltip_Hide = function() end
 env.MenuUtil = {
 	CreateContextMenu = function(owner, generator)
 		menus[#menus + 1] = { owner = owner, generator = generator }

@@ -7,6 +7,7 @@ local L = ns.L
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"각 제조법 옆에 금액을 표시합니다. 끄면 가격은 제조법 툴팁에만 표시됩니다." -- mt
 L["Show prices on recipe rows"] = "제조법 줄에 가격 표시" -- mt
+L["Tooltips"] = "툴팁" -- mt
 L["Show recipe tooltip on hover"] = "마우스를 올리면 제조법 툴팁 표시" -- mt
 L["Show the SkillUp tooltip beside the Professions window when hovering a recipe. Turn it off to keep the reagents clear."] =
 	"제조법에 마우스를 올리면 전문 기술 창 옆에 SkillUp 툴팁을 표시합니다. 끄면 재료가 가려지지 않습니다." -- mt
@@ -73,7 +74,6 @@ L["Buy reagents"] = "재료 구매"
 L["Buy reagents at the auction house"] = "경매장에서 재료 구매"
 L["Buy these items on the Merchant tab."] = "상인 탭에서 이 아이템을 구매하세요." -- mt
 L["Can learn it"] = "배울 수 있음"
-L["Cheapest skill-up"] = "가장 저렴한 숙련도 상승"
 L["Chest"] = "가슴"
 L["Click for a waypoint to %s."] = "클릭하면 %s(으)로 웨이포인트를 설정합니다."
 L["Click for a waypoint."] = "클릭하면 웨이포인트를 설정합니다."
@@ -142,7 +142,6 @@ L["Needs %s %d"] = "%s %d 필요"
 L["Needs %s, sells back %s"] = "%s 필요, %s 회수"
 L["Needs %s, sells back %s (incomplete)"] = "%s 필요, %s 회수 (불완전)"
 L["Net per craft"] = "제작당 순비용"
-L["Newest recipes first"] = "최신 제조법 먼저"
 L["Next to the recipe"] = "제조법 옆"
 L["No crafted gear for your level and class yet."] = "아직 레벨과 직업에 맞는 제작 장비가 없습니다."
 L["No crafted gear you can make yet. Tick the box above to see gear you cannot make."] =
@@ -150,6 +149,7 @@ L["No crafted gear you can make yet. Tick the box above to see gear you cannot m
 L["No skill data for this recipe yet."] = "이 제조법의 숙련도 정보가 아직 없습니다."
 L["No trainer teaches this rank: a book does."] = "이 단계는 전문가가 아닌 책으로 배웁니다."
 L["No trainer teaches this rank: a quest does."] = "이 단계는 전문가가 아닌 퀘스트로 배웁니다."
+L["Preview recipe"] = "제조법 미리 보기" -- mt
 L["Not this recipe"] = "이 제조법 제외"
 L["Nothing priced you know skills up past %d."] =
 	"아는 제조법 중 가격이 있는 것으로는 %d 이상 숙련도가 오르지 않습니다."
@@ -227,9 +227,7 @@ L["Show the levelling route tab"] = "숙련도 경로 탭 표시"
 L["Show tracked professions"] = "추적 중인 전문 기술 표시"
 L["Skill  %d/%d     Target"] = "숙련도  %d/%d     목표"
 L["Skill points a craft"] = "제작당 숙련도"
-L["Skill range start"] = "구간 시작점"
 L["Skill range starts at %d"] = "구간 시작: %d"
-L["Skill-up chance"] = "숙련도 상승 확률"
 L["Skill-up chance and cost per skill-up at the right of each recipe."] =
 	"각 제조법 오른쪽에 숙련도 상승 확률과 숙련도 1당 비용을 표시합니다."
 L["Skill-up chance: %d%%"] = "숙련도 상승 확률: %d%%"
@@ -237,8 +235,6 @@ L["SkillUp report"] = "SkillUp 보고서"
 L["Skipped (%d)"] = "건너뜀 (%d)"
 L["Skipped (%d):"] = "건너뜀 (%d):"
 L["Sold by"] = "판매처"
-L["Sort by"] = "정렬 기준"
-L["Sort recipes"] = "제조법 정렬"
 L["Source"] = "출처"
 L["Source unknown"] = "출처 알 수 없음"
 L["Stop tracking"] = "추적 해제"
@@ -253,7 +249,6 @@ L["The route asks for %d to reach %d in 9 runs of 10; a worse run needs more."] 
 L["The source of this recipe isn't known."] = "이 제조법의 출처는 알려지지 않았습니다."
 L["To buy"] = "구매할 금액"
 L["Tool"] = "도구"
-L["Tooltips and sorting"] = "툴팁과 정렬"
 L["Track"] = "추적"
 L["Tracker scale"] = "추적기 크기"
 L["Train %s"] = "%s 배우기"
@@ -321,7 +316,6 @@ L["quest"] = "퀘스트"
 L["recipe %d"] = "제조법 %d"
 L["route set to %s, %s."] = "%s(으)로 경로 설정, %s."
 L["searching for %s: you need %d more."] = "%s 검색 중: %d개 더 필요합니다."
-L["sorting failed and has been turned off: %s"] = "정렬에 실패하여 꺼졌습니다: %s"
 L["the %s book"] = "%s 책"
 L["the %s quest"] = "%s 퀘스트"
 L["the reagent names are still loading; search again in a moment."] =
@@ -406,13 +400,9 @@ L["The newest pin takes priority where skill ranges overlap."] =
 	"숙련도 범위가 겹치면 최근 고정한 제조법이 우선합니다." -- mt
 L["Pinned (%d)"] = "고정됨 (%d)" -- mt
 L["crafted"] = "제작됨" -- mt
-L["List unlearned recipes"] = "배우지 않은 제조법 표시"
-L["Adds the recipes of the open profession you have not learned under an Unlearned divider, greyed and marked with a trainer or recipe item and the skill it asks. Click a row to preview the recipe."] =
-	"열린 전문 기술에서 배우지 않은 제조법을 '배우지 않음' 구분선 아래에 추가하고, 회색으로 표시하며 교관 또는 제조법과 필요한 숙련도를 함께 보여 줍니다. 항목을 클릭하면 제조법을 미리 볼 수 있습니다."
 L["Not learned · %s"] = "배우지 않음 · %s"
 L["Trainer"] = "전문 기술 교관"
 L["Recipe item"] = "제조법"
-L["listing unlearned recipes failed: %s"] = "배우지 않은 제조법을 표시하지 못했습니다: %s"
 L["Nothing on this route can be gathered, fished or looted by you, so the switch changes nothing for it."] =
 	"이 경로에서는 채집하거나 낚시하거나 몬스터에게서 약탈할 수 있는 것이 없어, 이 스위치는 아무것도 바꾸지 않습니다." -- mt
 L["Loot %d %s from creatures"] = "몬스터에게서 %d개 %s 약탈" -- mt
@@ -433,9 +423,6 @@ L["A reagent you gather, loot or already own costs what selling it would bring -
 	"A reagent you gather, loot or already own costs what selling it would bring - its auction price after the 5% cut, or its vendor sell price if that is more - instead of counting as free. With no market price it stays unpriced rather than free. Auction prices need Auctionator/TradeSkillMaster / AHDB / Naowh Forever / Forever Ledger." -- mt
 
 -- Shared debug log (ForeverCore's Core/Log.lua).
-L["Only buffs for your level"] = "내 레벨에 맞는 버프만"
-L["Lists only the recipes whose product is a buff you can use at your level: elixirs, flasks, Well Fed food, protection potions, stones, oils and armour kits. Highest required level first. Learned recipes come first, then unlearned ones when those are listed."] =
-	"내 레벨에 사용할 수 있는 버프를 만드는 제조법만 표시합니다: 비약, 영약, 잘 먹음 음식, 보호 물약, 연마석, 기름, 방어구 키트. 요구 레벨이 높은 순서입니다. 배운 제조법이 먼저, 배우지 않은 제조법은 해당 목록을 표시할 때 그 뒤에 나옵니다."
 L["%s: %s"] = "%s: %s" -- mt
 L["%s drops in %s"] = "%s: %s에서 드롭됩니다" -- mt
 L["Made by %s %d"] = "%s %d 제작" -- mt
@@ -519,9 +506,6 @@ L["Auctionator"] = "Auctionator"
 L["Skill %d to %d, %s"] = "숙련도 %d~%d, %s" -- mt
 L["Skill %d to %d, %s, at %s"] = "숙련도 %d~%d, %s, %s에서" -- mt
 L["%s, uses materials you have"] = "%s, 보유한 재료를 사용합니다" -- mt
-L["Unlearned recipe order"] = "배우지 않은 제조법 정렬" -- mt
-L["How recipes you have not learned are ordered. Learned recipes keep the selected recipe order."] =
-	"아직 배우지 않은 제조법의 정렬 방식입니다. 배운 제조법은 선택한 정렬 방식을 유지합니다." -- mt
 L["TSM regional sales per day"] = "TSM 지역 일일 판매량" -- mt
 L["Average sold per auction house in your region, reported by TSM."] =
 	"TSM이 보고한 해당 지역 경매장당 평균 판매량입니다." -- mt
@@ -544,8 +528,6 @@ L["Include Working Overtime estimate"] = "Working Overtime 추정치 포함" -- 
 L["No trainer of your faction teaches this recipe."] =
 	"당신의 진영에는 이 제조법을 가르치는 전문 기술 교관이 없습니다." -- mt
 L["%s (level %d)"] = "%s (레벨 %d)" -- mt
-
-L["Highest craft profit"] = "제작당 최고 이익" -- mt
 
 L["AHDB"] = "AHDB" -- mt
 
@@ -574,9 +556,6 @@ L["Run a full scan in Forever Ledger, or visit a vendor, to price reagents."] =
 
 L["Choose Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger. The chosen price wins; the others fill gaps. Tooltips show the observation's age when known."] =
 	"Auctionator, TradeSkillMaster, AHDB, Naowh Forever 또는 Forever Ledger를 선택하세요. 선택한 가격이 우선하며 나머지는 누락된 가격을 채웁니다. 확인된 시점을 알면 툴팁에 표시합니다." -- mt
-
-L["Sort recipes in one list, learned first, then unlearned. Highest craft profit includes grey recipes. Default restores categories."] =
-	"배운 도안, 배우지 않은 도안 순으로 한 목록에 정렬합니다. 제작당 최고 이익에는 회색 도안도 포함됩니다. 기본값은 분류를 복원합니다." -- mt
 
 L["These reagents have no vendor price. Auction prices need Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger."] =
 	"이 재료들은 상점 가격이 없습니다. 경매 가격은 Auctionator/TradeSkillMaster, AHDB, Naowh Forever, Forever Ledger가 필요합니다." -- mt

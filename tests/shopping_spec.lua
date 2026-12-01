@@ -106,8 +106,6 @@ end
 ns.AddNearest = function()
 	hovered[#hovered + 1] = "nearest"
 end
-c.G.GameTooltip = { SetOwner = function() end, Show = function() end }
-c.G.GameTooltip_SetTitle = function() end
 ns.RankQuests = { [129] = { { 150, 9001, 50, 0, "A" }, { 150, 9002, 50, 0, "H" } } }
 ns.Changed("fees")
 lines = c.Tracker()[1].lines
@@ -121,7 +119,6 @@ lines = c.Tracker()[1].lines
 lines[1].frame.scripts.OnEnter(lines[1].frame)
 equal(table.concat(hovered, " "), "nearest", "a book's line names its seller")
 ns.NearestForRank, ns.AddNearest = nearestForRank, addNearest
-c.G.GameTooltip, c.G.GameTooltip_SetTitle = nil, nil
 ns.TrainerRanks[129], ns.RankBooks[129] = trainerRanks, nil
 c.known[HEAVY] = nil
 c.professions[1].rank = 40
@@ -564,7 +561,6 @@ equal(
 	"the suffix counts the other training stops"
 )
 local tooltipLines = {}
-c.G.GameTooltip = { SetOwner = noop, Show = noop }
 c.G.GameTooltip_SetTitle = function(_, text)
 	tooltipLines[#tooltipLines + 1] = text
 end
@@ -572,7 +568,6 @@ c.G.GameTooltip_AddBlankLineToTooltip = noop
 c.G.GameTooltip_AddNormalLine = function(_, text)
 	tooltipLines[#tooltipLines + 1] = text
 end
-c.G.GameTooltip_Hide = noop
 trainingLines[1].frame.scripts.OnEnter(trainingLines[1].frame)
 local joined = table.concat(tooltipLines, "\n")
 equal(joined:find(firstText, 1, true) ~= nil, true, "the tooltip titles the first stop")

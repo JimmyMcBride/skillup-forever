@@ -7,6 +7,7 @@ local L = ns.L
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Mostra o dinheiro ao lado de cada receita. Desligado, os preços continuam na dica da receita." -- mt
 L["Show prices on recipe rows"] = "Mostrar preços nas linhas de receitas" -- mt
+L["Tooltips"] = "Dicas de Interface" -- mt
 L["Show recipe tooltip on hover"] = "Mostrar dica da receita ao passar o mouse" -- mt
 L["Show the SkillUp tooltip beside the Professions window when hovering a recipe. Turn it off to keep the reagents clear."] =
 	"Mostra a dica do SkillUp ao lado da janela de profissões ao passar o mouse sobre uma receita. Desligue para deixar os reagentes visíveis." -- mt
@@ -71,7 +72,6 @@ L["Buy reagents"] = "Comprar reagentes"
 L["Buy reagents at the auction house"] = "Comprar reagentes na casa de leilões"
 L["Buy these items on the Merchant tab."] = "Compre estes itens na aba Mercador." -- mt
 L["Can learn it"] = "Pode aprender"
-L["Cheapest skill-up"] = "Ponto de perícia mais barato"
 L["Chest"] = "Torso"
 L["Click for a waypoint to %s."] = "Clique para um ponto de referência até %s."
 L["Click for a waypoint."] = "Clique para um ponto de referência."
@@ -139,7 +139,6 @@ L["Needs %s %d"] = "Requer %s %d"
 L["Needs %s, sells back %s"] = "Precisa de %s, rende %s"
 L["Needs %s, sells back %s (incomplete)"] = "Precisa de %s, rende %s (incompleto)"
 L["Net per craft"] = "Líquido por criação"
-L["Newest recipes first"] = "Receitas mais recentes primeiro"
 L["Next to the recipe"] = "Ao lado da receita"
 L["No crafted gear for your level and class yet."] = "Ainda não há equipamento criado para seu nível e classe."
 L["No crafted gear you can make yet. Tick the box above to see gear you cannot make."] =
@@ -147,6 +146,7 @@ L["No crafted gear you can make yet. Tick the box above to see gear you cannot m
 L["No skill data for this recipe yet."] = "Ainda não há dados de perícia para esta receita."
 L["No trainer teaches this rank: a book does."] = "Nenhum instrutor ensina este nível: um livro ensina."
 L["No trainer teaches this rank: a quest does."] = "Nenhum instrutor ensina este nível: uma missão ensina."
+L["Preview recipe"] = "Prévia da receita" -- mt
 L["Not this recipe"] = "Esta receita não"
 L["Nothing priced you know skills up past %d."] = "Nada com preço que você conhece sobe a perícia além de %d."
 L["Nothing to buy for this route."] = "Nada a comprar para esta rota."
@@ -223,9 +223,7 @@ L["Show the levelling route tab"] = "Mostrar a aba da rota de evolução"
 L["Show tracked professions"] = "Mostrar profissões rastreadas"
 L["Skill  %d/%d     Target"] = "Perícia  %d/%d     Meta"
 L["Skill points a craft"] = "Pontos de perícia por criação"
-L["Skill range start"] = "Início da faixa"
 L["Skill range starts at %d"] = "A faixa começa em %d"
-L["Skill-up chance"] = "Chance de ponto de perícia"
 L["Skill-up chance and cost per skill-up at the right of each recipe."] =
 	"Chance de ponto de perícia e custo por ponto à direita de cada receita."
 L["Skill-up chance: %d%%"] = "Chance de ponto de perícia: %d%%"
@@ -233,8 +231,6 @@ L["SkillUp report"] = "Relatório do SkillUp"
 L["Skipped (%d)"] = "Puladas (%d)"
 L["Skipped (%d):"] = "Puladas (%d):"
 L["Sold by"] = "Vendido por"
-L["Sort by"] = "Classificar por"
-L["Sort recipes"] = "Classificar receitas"
 L["Source"] = "Origem"
 L["Source unknown"] = "Origem desconhecida"
 L["Stop tracking"] = "Não rastrear"
@@ -248,7 +244,6 @@ L["The route asks for %d to reach %d in 9 runs of 10; a worse run needs more."] 
 L["The source of this recipe isn't known."] = "A origem desta receita é desconhecida."
 L["To buy"] = "A comprar"
 L["Tool"] = "Ferramenta"
-L["Tooltips and sorting"] = "Dicas e classificação"
 L["Track"] = "Rastrear"
 L["Tracker scale"] = "Tamanho do rastreador"
 L["Train %s"] = "Treinar %s"
@@ -316,7 +311,6 @@ L["quest"] = "missão"
 L["recipe %d"] = "receita %d"
 L["route set to %s, %s."] = "rota definida até %s, %s."
 L["searching for %s: you need %d more."] = "procurando %s: faltam %d."
-L["sorting failed and has been turned off: %s"] = "a classificação falhou e foi desligada: %s"
 L["the %s book"] = "o livro %s"
 L["the %s quest"] = "a missão %s"
 L["the reagent names are still loading; search again in a moment."] =
@@ -400,13 +394,9 @@ L["The newest pin takes priority where skill ranges overlap."] =
 	"A receita fixada mais recentemente tem prioridade quando as faixas se sobrepõem." -- mt
 L["Pinned (%d)"] = "Fixadas (%d)" -- mt
 L["crafted"] = "fabricado" -- mt
-L["List unlearned recipes"] = "Listar receitas não aprendidas"
-L["Adds the recipes of the open profession you have not learned under an Unlearned divider, greyed and marked with a trainer or recipe item and the skill it asks. Click a row to preview the recipe."] =
-	"Adiciona as receitas da profissão aberta que você não aprendeu sob um divisor Não aprendida, em cinza e marcadas com um instrutor ou uma receita e a perícia exigida. Clique em uma linha para ver a prévia da receita."
 L["Not learned · %s"] = "Não aprendida · %s"
 L["Trainer"] = "Instrutor"
 L["Recipe item"] = "Receita"
-L["listing unlearned recipes failed: %s"] = "falha ao listar receitas não aprendidas: %s"
 L["Nothing on this route can be gathered, fished or looted by you, so the switch changes nothing for it."] =
 	"Nesta rota você não pode coletar, pescar nem saquear criaturas, então a opção não muda nada." -- mt
 L["Loot %d %s from creatures"] = "Saquear %d %s de criaturas" -- mt
@@ -427,9 +417,6 @@ L["A reagent you gather, loot or already own costs what selling it would bring -
 	"A reagent you gather, loot or already own costs what selling it would bring - its auction price after the 5% cut, or its vendor sell price if that is more - instead of counting as free. With no market price it stays unpriced rather than free. Auction prices need Auctionator/TradeSkillMaster / AHDB / Naowh Forever / Forever Ledger." -- mt
 
 -- Shared debug log (ForeverCore's Core/Log.lua).
-L["Only buffs for your level"] = "Apenas melhorias para o seu nível"
-L["Lists only the recipes whose product is a buff you can use at your level: elixirs, flasks, Well Fed food, protection potions, stones, oils and armour kits. Highest required level first. Learned recipes come first, then unlearned ones when those are listed."] =
-	"Lista apenas as receitas cujo produto é uma melhoria que você pode usar no seu nível: elixires, frascos, comida de Bem Alimentado, poções de proteção, pedras, óleos e kits de armadura. Maior nível exigido primeiro. Receitas aprendidas primeiro, depois as não aprendidas quando elas são listadas."
 L["%s: %s"] = "%s: %s" -- mt
 L["%s drops in %s"] = "%s cai em %s" -- mt
 L["Made by %s %d"] = "Feito por %s %d" -- mt
@@ -509,9 +496,6 @@ L["Auctionator"] = "Auctionator"
 L["Skill %d to %d, %s"] = "Perícia de %d a %d, %s" -- mt
 L["Skill %d to %d, %s, at %s"] = "Perícia de %d a %d, %s, em %s" -- mt
 L["%s, uses materials you have"] = "%s, usa materiais que você já tem" -- mt
-L["Unlearned recipe order"] = "Ordem das receitas não aprendidas" -- mt
-L["How recipes you have not learned are ordered. Learned recipes keep the selected recipe order."] =
-	"Ordem das receitas que você ainda não aprendeu. As receitas aprendidas mantêm a ordem selecionada." -- mt
 L["TSM regional sales per day"] = "Vendas regionais por dia segundo o TSM" -- mt
 L["Average sold per auction house in your region, reported by TSM."] =
 	"Quantidade média vendida por casa de leilões na sua região, informada pelo TSM." -- mt
@@ -533,8 +517,6 @@ L["Include Working Overtime estimate"] = "Incluir estimativa de Working Overtime
 
 L["No trainer of your faction teaches this recipe."] = "Nenhum instrutor da sua facção ensina esta receita." -- mt
 L["%s (level %d)"] = "%s (nível %d)" -- mt
-
-L["Highest craft profit"] = "Maior lucro por criação" -- mt
 
 L["AHDB"] = "AHDB" -- mt
 
@@ -563,9 +545,6 @@ L["Run a full scan in Forever Ledger, or visit a vendor, to price reagents."] =
 
 L["Choose Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger. The chosen price wins; the others fill gaps. Tooltips show the observation's age when known."] =
 	"Escolha Auctionator, TradeSkillMaster, AHDB, Naowh Forever ou Forever Ledger. O preço escolhido tem prioridade; os outros preenchem as lacunas. As dicas mostram a idade da observação quando conhecida." -- mt
-
-L["Sort recipes in one list, learned first, then unlearned. Highest craft profit includes grey recipes. Default restores categories."] =
-	"Ordena receitas em uma lista, aprendidas primeiro, depois não aprendidas. Maior lucro por criação inclui receitas cinzas. Padrão restaura as categorias." -- mt
 
 L["These reagents have no vendor price. Auction prices need Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger."] =
 	"Estes reagentes não têm preço de comerciante. Preços de leilão precisam do Auctionator/TradeSkillMaster, AHDB, Naowh Forever, Forever Ledger." -- mt

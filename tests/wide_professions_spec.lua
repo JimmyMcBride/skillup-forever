@@ -83,8 +83,6 @@ local function Box()
 	end
 	function box:SetDataProvider(provider)
 		self.provider = provider
-		local entry = self.callbacks.OnDataProviderReassigned
-		entry.callback(entry.owner, self)
 	end
 	return box
 end
@@ -122,7 +120,7 @@ local recipes = {}
 local events, stale, decorate = {}, {}, nil
 local ns = {
 	L = {},
-	db = { sortMode = "blizzard", wideRecipeList = true, showRowText = false },
+	db = { wideRecipeList = true, showRowText = false },
 	Readable = function(value)
 		return value
 	end,
@@ -145,9 +143,6 @@ local ns = {
 	ShowRecipeTooltip = noop,
 	Print = function(message)
 		error(message)
-	end,
-	SetSortMode = function()
-		error("unexpected sort failure")
 	end,
 	SkillContext = function()
 		return {}
@@ -300,6 +295,7 @@ assert(frame.widthCalls == 0, "the addon never sets the window's width")
 local count = Font()
 local rowTexts = {}
 local row = {
+	HookScript = function() end,
 	Count = count,
 	Label = Font(),
 	LockedIcon = {

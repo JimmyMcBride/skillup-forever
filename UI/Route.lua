@@ -169,6 +169,11 @@ end
 local function RecipeMenu(recipeID)
 	return function(_, root)
 		root:CreateTitle(RecipeName(recipeID))
+		if not ns.IsLearned(recipeID) and not ns.GamepadUI() and selected == ns.OpenSkillLine() then
+			root:CreateButton(L["Preview recipe"], function()
+				ns.ShowRecipe(recipeID)
+			end)
+		end
 		root:CreateButton(L["Not this recipe"], function()
 			ns.SetSkipped(recipeID, true)
 		end)
@@ -199,8 +204,11 @@ local function CraftTooltip(tooltip, profession, craft)
 	GameTooltip_AddBlankLineToTooltip(tooltip)
 	AddReagentLines(tooltip, recipeID, craft.crafts)
 	AddLine(tooltip, L["Cost"], Money(ns.StepCost(recipeID, craft.crafts, craft)))
-	if ns.IsLearned(recipeID) and profession.skillLine == ns.OpenSkillLine() then
-		GameTooltip_AddInstructionLine(tooltip, L["Click to open the recipe."])
+	if profession.skillLine == ns.OpenSkillLine() then
+		local info = C_TradeSkillUI.GetRecipeInfo(recipeID)
+		if (info and info.learned) or not ns.GamepadUI() then
+			GameTooltip_AddInstructionLine(tooltip, L["Click to open the recipe."])
+		end
 	end
 	AddSkipHint(tooltip)
 end
@@ -420,7 +428,7 @@ local function RenderSkipped(list, profession)
 			GameTooltip_AddInstructionLine(tooltip, L["Click to show a recipe again."])
 		end,
 		click = function(row)
-			GameTooltip_Hide()
+			ns.HideOwnedTooltip(row)
 			ForeverCore.ContextMenu(row, Menu)
 		end,
 		menu = Menu,
@@ -1234,23 +1242,20 @@ local function CreateHeader()
 	local moneyText = money:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	moneyText:SetPoint("LEFT")
 	money:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip_SetTitle(GameTooltip, L["Cost"])
+		local tooltip = ns.OwnTooltip(self, "ANCHOR_TOP")
+		GameTooltip_SetTitle(tooltip, L["Cost"])
 		if self.money then
-			AddLine(GameTooltip, L["Reagents"], Money(self.money.buy))
-			AddLine(GameTooltip, L["Fees"], Money(self.money.fees))
+			AddLine(tooltip, L["Reagents"], Money(self.money.buy))
+			AddLine(tooltip, L["Fees"], Money(self.money.fees))
 			if self.money.sells > 0 then
-				AddLine(GameTooltip, L["Sales"], Money(self.money.sells))
+				AddLine(tooltip, L["Sales"], Money(self.money.sells))
 			end
 			if self.money.unknown > 0 then
-				GameTooltip_AddNormalLine(
-					GameTooltip,
-					string.format(L["%d reagents have no price"], self.money.unknown)
-				)
+				GameTooltip_AddNormalLine(tooltip, string.format(L["%d reagents have no price"], self.money.unknown))
 			end
 			if (self.unpriced or 0) > 0 then
 				GameTooltip_AddNormalLine(
-					GameTooltip,
+					tooltip,
 					string.format(
 						L["Route incomplete: %d recipes left out because their costs or sale values are unknown."],
 						self.unpriced
@@ -1258,9 +1263,9 @@ local function CreateHeader()
 				)
 			end
 		end
-		GameTooltip:Show()
+		tooltip:Show()
 	end)
-	money:SetScript("OnLeave", GameTooltip_Hide)
+	money:SetScript("OnLeave", ns.HideOwnedTooltip)
 	page.Money = money
 	page.MoneyText = moneyText
 end
@@ -1308,36 +1313,33 @@ local function CreateButtons()
 	end)
 	craft:SetMotionScriptsWhileDisabled(true)
 	craft:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		local tooltip = ns.OwnTooltip(self, "ANCHOR_TOP")
 		if self.reason then
-			GameTooltip_SetTitle(GameTooltip, self.reason)
+			GameTooltip_SetTitle(tooltip, self.reason)
 		elseif self.planned then
-			GameTooltip_SetTitle(GameTooltip, self.title)
+			GameTooltip_SetTitle(tooltip, self.title)
 			if self.count < self.planned then
 				GameTooltip_AddNormalLine(
-					GameTooltip,
+					tooltip,
 					string.format(L["Your bags allow %d of the route's %d."], self.count, self.planned)
 				)
 			end
 			GameTooltip_AddNormalLine(
-				GameTooltip,
+				tooltip,
 				string.format(
 					L["The route asks for %d to reach %d in 9 runs of 10; a worse run needs more."],
 					self.planned,
 					self.to
 				)
 			)
-			GameTooltip_AddInstructionLine(GameTooltip, string.format(L["Click to craft %d."], self.clickCount or 1))
+			GameTooltip_AddInstructionLine(tooltip, string.format(L["Click to craft %d."], self.clickCount or 1))
 			if self.shiftCount then
-				GameTooltip_AddInstructionLine(
-					GameTooltip,
-					string.format(L["Shift-click crafts all %d."], self.shiftCount)
-				)
+				GameTooltip_AddInstructionLine(tooltip, string.format(L["Shift-click crafts all %d."], self.shiftCount))
 			end
 		end
-		GameTooltip:Show()
+		tooltip:Show()
 	end)
-	craft:SetScript("OnLeave", GameTooltip_Hide)
+	craft:SetScript("OnLeave", ns.HideOwnedTooltip)
 	craft:SetSize(CRAFT_WIDTH, 22)
 	page.Craft = craft
 
@@ -1364,12 +1366,12 @@ local function CreateButtons()
 		Render()
 	end)
 	collect:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip_SetTitle(GameTooltip, L["Buy reagents at the auction house"])
+		local tooltip = ns.OwnTooltip(self, "ANCHOR_TOP")
+		GameTooltip_SetTitle(tooltip, L["Buy reagents at the auction house"])
 		if page.collectChanges ~= false then
 			-- luacheck: push no max line length
 			GameTooltip_AddNormalLine(
-				GameTooltip,
+				tooltip,
 				(ns.db.valueGathered or ns.db.auctionOnly)
 						and L["On (the default), a reagent you could gather, fish or loot from creatures is bought at a vendor or the auction house. Off, getting it yourself costs what it would sell for."]
 					or L["On (the default), a reagent you could gather, fish or loot from creatures is bought at a vendor or the auction house. Off, getting it yourself costs nothing."]
@@ -1377,13 +1379,13 @@ local function CreateButtons()
 			-- luacheck: pop
 		else
 			GameTooltip_AddDisabledLine(
-				GameTooltip,
+				tooltip,
 				L["Nothing on this route can be gathered, fished or looted by you, so the switch changes nothing for it."]
 			)
 		end
-		GameTooltip:Show()
+		tooltip:Show()
 	end)
-	collect:SetScript("OnLeave", GameTooltip_Hide)
+	collect:SetScript("OnLeave", ns.HideOwnedTooltip)
 	local label = collect:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	label:SetPoint("LEFT", collect, "RIGHT", 4, 0)
 	label:SetText(L["Buy reagents"])
@@ -1402,14 +1404,16 @@ local function CreateButtons()
 		end
 	end)
 	vendor:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip_SetTitle(GameTooltip, L["Vendor reagents"])
-		ns.AddNearest(GameTooltip, L["Nearest vendor"], NearestRouteVendor(page.vendorItems))
-		GameTooltip:Show()
+		local tooltip = ns.OwnTooltip(self, "ANCHOR_TOP")
+		GameTooltip_SetTitle(tooltip, L["Vendor reagents"])
+		ns.AddNearest(tooltip, L["Nearest vendor"], NearestRouteVendor(page.vendorItems))
+		tooltip:Show()
 	end)
-	vendor:SetScript("OnLeave", GameTooltip_Hide)
+	vendor:SetScript("OnLeave", ns.HideOwnedTooltip)
 	page.Vendor = vendor
 	local shoppingList = CreateFrame("Button", nil, page, "SharedButtonSmallTemplate") --[[@as Button]]
+	-- This button has no tooltip. Its inherited leave script still hides GameTooltip.
+	shoppingList:SetScript("OnLeave", nil)
 	shoppingList:SetSize(110, 22)
 	shoppingList:SetText(L["Shopping list"])
 	shoppingList:SetScript("OnClick", function()
@@ -1427,12 +1431,12 @@ local function CreateButtons()
 		ns.Changed("replan")
 	end)
 	replan:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip_SetTitle(GameTooltip, L["Replan"])
-		GameTooltip_AddNormalLine(GameTooltip, L["Plan this route again from today's prices and recipes."])
-		GameTooltip:Show()
+		local tooltip = ns.OwnTooltip(self, "ANCHOR_TOP")
+		GameTooltip_SetTitle(tooltip, L["Replan"])
+		GameTooltip_AddNormalLine(tooltip, L["Plan this route again from today's prices and recipes."])
+		tooltip:Show()
 	end)
-	replan:SetScript("OnLeave", GameTooltip_Hide)
+	replan:SetScript("OnLeave", ns.HideOwnedTooltip)
 	page.Replan = replan
 end
 
@@ -1522,7 +1526,7 @@ end
 ---@param anyProfession? boolean Open it even when the route page shows another profession.
 function ns.ShowRecipe(recipeID, anyProfession)
 	local info = C_TradeSkillUI.GetRecipeInfo(recipeID)
-	if not (info and info.learned and (anyProfession or selected == ns.OpenSkillLine())) then
+	if not (anyProfession or selected == ns.OpenSkillLine()) then
 		return
 	end
 	-- A closed window, or one on another profession, has no row of this recipe to find. The player opens the
@@ -1536,6 +1540,15 @@ function ns.ShowRecipe(recipeID, anyProfession)
 		end
 		return
 	end
+	if not (info and info.learned) then
+		local name = info and info.name or (recipe and C_Spell.GetSpellName(recipeID))
+		if name and not ns.GamepadUI() then
+			ForeverCore.ProfessionTabs.ShowNative()
+			ns.ShowUnlearnedRecipePreview(ProfessionsFrame.CraftingPage --[[@as SkillUpCraftingPage]], recipeID, name)
+		end
+		return
+	end
+
 	-- Hand the window back first: while SkillUp's side tab is selected the client's crafting page is only alpha
 	-- hidden, so showing it raises no OnShow and its own hand-back never runs. The recipe would then be selected
 	-- behind SkillUp's page, where the player cannot see it (#683).

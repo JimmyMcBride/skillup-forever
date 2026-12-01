@@ -344,10 +344,14 @@ end
 -- The row text sits right of it, 8 from the button's right edge, and ends in "..." rather than reach it.
 local REQUIREMENT_LEFT, GAP, RIGHT = 48, 6, 8
 
+-- The overlay belongs to SkillUp and follows the pooled row without writing a field on the client's button.
+---@type table<SkillUpTrainerButton, FontString>
+local rowTexts = setmetatable({}, { __mode = "k" })
+
 ---@param button SkillUpTrainerButton
 ---@param elementData SkillUpTrainerElement
 local function Decorate(button, elementData)
-	local text = button.SkillUpText
+	local text = rowTexts[button]
 	if text then
 		text:Hide()
 	end
@@ -364,7 +368,7 @@ local function Decorate(button, elementData)
 		text:SetPoint("BOTTOMRIGHT", -RIGHT, 6)
 		text:SetJustifyH("RIGHT")
 		text:SetWordWrap(false)
-		button.SkillUpText = text
+		rowTexts[button] = text
 	end
 	local requirement = button.subText
 	local room = button:GetWidth()

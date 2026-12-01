@@ -3,8 +3,8 @@
   "producers": [
     {
       "source": "UI/List.lua",
-      "sha256": "6abc8551b8887c111ab671d9365e9d0af26efe56502d5bc3dd695773453d7ec9",
-      "review": "Reviewed BuildRow, InitializeRow, InitializeHeading, InitializeMessage, BuildBand, InitializeBand, BuildLine and InitializeLine and CreateList callers in Route.lua. Each element kind has its own pool and explicit FontObjects; callbacks change text and colour, never fonts. Range uses GameFontNormalSmall. Pins the row, line and message fonts used by Route.lua bindings. Dynamic entry text, skill numbers and rank names are not covered. Reviewed #869: InitializeMessage anchors its text by the row's top corners and the list redraws on a parent width change; same GameFontNormal message FontString, no font change.",
+      "sha256": "bab439a0b0b2acba8482e52b9d4fcadfed33060a16149d9264521040992f2fd4",
+      "review": "Reviewed BuildRow, InitializeRow, InitializeHeading, InitializeMessage, BuildBand, InitializeBand, BuildLine and InitializeLine and CreateList callers in Route.lua. Each element kind has its own pool and explicit FontObjects; callbacks change text and colour, never fonts. Range uses GameFontNormalSmall. Pins the row, line and message fonts used by Route.lua bindings. Dynamic entry text, skill numbers and rank names are not covered. Reviewed #869: InitializeMessage anchors its text by the row's top corners and the list redraws on a parent width change; same GameFontNormal message FontString, no font change. Reviewed #1061: row tooltips draw on SkillUp's own SkillUpForeverListTooltip (GameTooltipTemplate) instead of GameTooltip, and OnLeave hides only that tooltip when it owns the row. Tooltip fonts stay excluded by policy; row FontStrings and their fonts are unchanged.",
       "bindings": [
         {
           "font": "GameFontNormalSmall",
@@ -21,8 +21,8 @@
     },
     {
       "source": "UI/Route.lua",
-      "sha256": "b3fe1ac7ac9eeb11cd0ddb627db8e7c21776704d6c7d0f6ebf5c0d0220d54c61",
-      "review": "Reviewed CreateInset, CreateHeader, CreateButtons, Render, RenderMoney, RenderRoute, RenderPinned, RenderSkipped, RenderSuggestions, RenderReagents and their List.lua consumers. PageParts.CreateHeader fixes Skill to GameFontNormal. List:Add text/detail use GameFontHighlight/GameFontNormal, List:Line text/detail use GameFontHighlight/GameFontNormalSmall, List:Message uses GameFontNormal. No later font setters. Pinned client Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml: SharedButtonSmallTemplate inherits BigRedThreeSliceButtonTemplate then ThreeSliceButtonTemplate; normal/highlight/disabled fonts are GameFontNormal/GameFontHighlight/GameFontDisable, all bound. SecureActionButtonTemplate adds no font override. Tooltips, menus, chat, numeric edit fields, dynamic names, external helper results and text inserted into format placeholders have no coverage claim. Reviewed the separate recipe view, preview selection refresh and tracker menu contract changes; no bound widget FontObjects or phrase bindings changed. Reviewed #860: the Kept in the Auctionator list message now asks ns.KeptAuctionList; same List:Message widget and phrase, no font change. Reviewed #1051: the reagent tooltip's vendor and limit and the suggestion tooltip and click travel arguments; no widget, FontObject or phrase change.",
+      "sha256": "c056703d35d563364c0d1a286bf842ab02a43308c3347bc5dc63c771089ba886",
+      "review": "Reviewed CreateInset, CreateHeader, CreateButtons, Render, RenderMoney, RenderRoute, RenderPinned, RenderSkipped, RenderSuggestions, RenderReagents and their List.lua consumers. PageParts.CreateHeader fixes Skill to GameFontNormal. List:Add text/detail use GameFontHighlight/GameFontNormal, List:Line text/detail use GameFontHighlight/GameFontNormalSmall, List:Message uses GameFontNormal. No later font setters. Pinned client Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml: SharedButtonSmallTemplate inherits BigRedThreeSliceButtonTemplate then ThreeSliceButtonTemplate; normal/highlight/disabled fonts are GameFontNormal/GameFontHighlight/GameFontDisable, all bound. SecureActionButtonTemplate adds no font override. Tooltips, menus, chat, numeric edit fields, dynamic names, external helper results and text inserted into format placeholders have no coverage claim. Reviewed the separate recipe view, preview selection refresh and tracker menu contract changes; no bound widget FontObjects or phrase bindings changed. Reviewed #860: the Kept in the Auctionator list message now asks ns.KeptAuctionList; same List:Message widget and phrase, no font change. Reviewed #1051: the reagent tooltip's vendor and limit and the suggestion tooltip and click travel arguments; no widget, FontObject or phrase change. Reviewed #1061: the route menu adds a Preview recipe button through the existing menu, and ShowRecipe opens the unlearned preview for a recipe not learned. No widget, FontObject or phrase binding changes.",
       "bindings": [
         {
           "font": "GameFontNormal",
@@ -318,7 +318,7 @@
     },
     {
       "source": "UI/Gear.lua",
-      "sha256": "86cc86af81a8f5a02a4b0dfcfc5b19dc3e39999ba39e769b57b7e6122f0020ce",
+      "sha256": "2b83752abd105e3e487a616a04a79b24cdf4c778b4e85af9be35f50514a4a6e0",
       "review": "Reviewed CreateRow, FillRow, RenderReagents, RenderOthers, RenderDetail, Requirement, CreateShowAll, CreateDetail and CreatePage. Explicit FontStrings retain their creation fonts; colour changes do not change FontObjects. Bound local phrases reaching these widgets. SharedButtonSmallTemplate action text is produced by PageParts and excluded here; page registration titles, tooltips, game item names and helper output are excluded. No font overrides occur.",
       "bindings": [
         {
@@ -370,7 +370,7 @@
     },
     {
       "source": "UI/Buffs.lua",
-      "sha256": "68dfde94c04b1154c64b55eb68038075948864a3ba91050df4c25602f795c5c1",
+      "sha256": "e4b05dfa35c0273eafe260c7fd0b72b33657cf346a5b44eef43c7227a4af43fa",
       "review": "Reviewed CreateFurniture, CreateLevelCheck, CreatePage, Render, RenderDetail, LearnLine, RenderDivider and row initialization. Title and Learn use GameFontNormal; legend, LevelLabel and DividerLabel use GameFontNormalSmall; Empty uses GameFontHighlight. No later font overrides occur. PageParts.CreateHeader fixes Skill to GameFontNormal. Bound local phrases only. Dynamic buff descriptions, row names, rank names, helper results, menu text, tooltips and inserted game text are excluded. Action button helper phrases are reviewed with PageParts.lua.",
       "bindings": [
         {
@@ -559,7 +559,7 @@
     },
     {
       "source": "UI/AuctionSearch.lua",
-      "sha256": "5a17cb8b19307f4c4a14d374e21a52327703179a722c1248a61d276c4c0bd9cc",
+      "sha256": "6187a61de1a4879c3a466f3e65ce2b1bdaffb9fde4f356256f02f433ba1d0d62",
       "review": "Read AttachAuctionSearch, Refresh, OnRecipeSelected and search callbacks. bar.Label and bar.Crafts explicitly use GameFontNormal with no override. bar.Search uses SharedButtonSmallTemplate: pinned ThreeSliceButtonTemplate.xml supplies normal/highlight/disabled GameFontNormal/GameFontHighlight/GameFontDisable, all bound. Count is numeric game state. Tooltips, chat search messages and dynamic reagent names are excluded. Reviewed #860: the Search tooltip names the kept or crafting list and skips a nil note; tooltip text only, no widget font change. Reviewed #880: house events refresh bar visibility and the Search button uses the existing click handler.",
       "bindings": [
         {
@@ -591,7 +591,7 @@
     },
     {
       "source": "UI/ShoppingList.lua",
-      "sha256": "26f76f6a3472d5be27dceb0c6fe8baaaafad9f8778dc46419a812ee7bc523076",
+      "sha256": "324a93a867522278dfa5d9b0a70c69c9742dc2a3ea55371a00dc6a34620ced95",
       "review": "Reviewed Copy, Heading, Note, NewRow, Refresh and Create. hint, pooled name, emptyText and footer have explicit fonts. summary, pooled detail and notes use GameFontHighlightSmall; headings use GameFontNormalLarge. No font changes after construction. copyEdit explicitly uses ChatFontNormal but contains external ShoppingText output, excluded. Copy/trip buttons use pinned SharedButtonSmallTemplate normal/highlight/disabled GameFontNormal/GameFontHighlight/GameFontDisable. Portrait window title inheritance was not established, so window titles are excluded. Helper-generated notes, spares, copy text, inserted item/profession/player names and tooltip text are excluded. Reviewed #860: the auction note hides when AuctionListNote returns nil; same Note FontString, helper text still excluded.",
       "bindings": [
         {
@@ -718,7 +718,7 @@
     },
     {
       "source": "UI/Shopping.lua",
-      "sha256": "2595cc58cafd73fc536d3e4674c95c7a443716d7ee8467cf1ff9df2ccc1cbcf0",
+      "sha256": "869f0185de7fd7b9d688de5d246e68fa2c00b35e4b393edb3487aade1edd0eb7",
       "review": "The Reagents page instruction uses GameFontHighlight. The MerchantItemTemplate owns the item names and count fonts. The tab template owns the tab font. Tracker fonts depend on ForeverCore TrackerSection and its interactive line template.",
       "bindings": [
         {
@@ -730,32 +730,32 @@
     },
     {
       "source": "UI/RecipeList.lua",
-      "sha256": "18f9b500cda32522b7d9e1cda50659567bbb1dde63c89c0560554897b0edee6e",
-      "review": "Reviewed DecorateRow, UnlearnedText, AttachRecipeList and preview callback. rowTexts FontString explicitly uses GameFontHighlight_NoShadow and never changes font. Bound UnlearnedText wording only. ns.FormatRow and ns.LearnSourceText output, recipe names, native Count text, menus and chat are excluded. Preview callback operates its own widgets and does not set this FontString font. Reviewed the separate recipe view, preview selection refresh and tracker menu contract changes; no bound widget FontObjects or phrase bindings changed. Reviewed #854: UnlearnedText now returns only ns.LearnSourceText output on the same rowTexts FontString, so the Not learned binding is dropped; no font change. Reviewed #967: switching the recipe provider reuses the existing row text widgets and font setup. Reviewed #979: FitLabel now bounds the row value FontString's width (SetWidth capped, 0 for auto) so a wide value truncates instead of drawing under the name, and measures with GetUnboundedStringWidth so a capped value is not re-read as short on a recycled row; the FontString keeps GameFontHighlight_NoShadow and no font, binding or phrase changes.",
+      "sha256": "a3d68a7b8452e31156d7a843c56e5da6f00c5e6e16c8a9cbbbf94ebd7ae6d57f",
+      "review": "Reviewed DecorateRow, UnlearnedText, AttachRecipeList and preview callback. rowTexts FontString explicitly uses GameFontHighlight_NoShadow and never changes font. Bound UnlearnedText wording only. ns.FormatRow and ns.LearnSourceText output, recipe names, native Count text, menus and chat are excluded. Preview callback operates its own widgets and does not set this FontString font. Reviewed the separate recipe view, preview selection refresh and tracker menu contract changes; no bound widget FontObjects or phrase bindings changed. Reviewed #854: UnlearnedText now returns only ns.LearnSourceText output on the same rowTexts FontString, so the Not learned binding is dropped; no font change. Reviewed #967: switching the recipe provider reuses the existing row text widgets and font setup. Reviewed #979: FitLabel now bounds the row value FontString's width (SetWidth capped, 0 for auto) so a wide value truncates instead of drawing under the name, and measures with GetUnboundedStringWidth so a capped value is not re-read as short on a recycled row; the FontString keeps GameFontHighlight_NoShadow and no font, binding or phrase changes. Reviewed #1061: sorting, buff filtering, injected unlearned rows, UnlearnedText and the measure FontString are deleted. rowTexts keeps GameFontHighlight_NoShadow; no font, binding or phrase changes.",
       "bindings": []
     },
     {
       "source": "UI/RecipePreview.lua",
-      "sha256": "b700a3cdebb8d37a7ea8d91ebf887aac2bfd5e03aaea46cda77d3c2aa2844453",
-      "review": "Reviewed Label, MatchFont, ItemRow and preview construction/render paths. MatchFont copies both live FontObject and font face from client widgets, including skin overrides; creation templates cannot establish a fixed final font for those labels. Those phrases, dynamic item names, descriptions and helper results are excluded. Close uses SharedButtonSmallTemplate but is passed to the optional EllesmereUI skin.Button callback, so its final font is also uncertain and excluded. Reviewed the separate recipe view, preview selection refresh and tracker menu contract changes; no bound widget FontObjects or phrase bindings changed.",
+      "sha256": "934170d3be31702a68ee24a16aa9a8b2cfba0646a1f8577af2581afc29c1bc1a",
+      "review": "Reviewed Label, MatchFont, ItemRow and preview construction/render paths. MatchFont copies both live FontObject and font face from client widgets, including skin overrides; creation templates cannot establish a fixed final font for those labels. Those phrases, dynamic item names, descriptions and helper results are excluded. Close uses SharedButtonSmallTemplate but is passed to the optional EllesmereUI skin.Button callback, so its final font is also uncertain and excluded. Reviewed the separate recipe view, preview selection refresh and tracker menu contract changes; no bound widget FontObjects or phrase bindings changed. Reviewed #1061: the injected unlearned row path is deleted and OpenPreview reuses the existing preview widgets and MatchFont setup. No font or binding changes.",
       "bindings": []
     },
     {
       "source": "UI/Settings.lua",
-      "sha256": "c931af1737cbdcaa498b5288fabfacaff6ab0c773c67778271e9ad98e3008ac7",
-      "review": "Reviewed Register, Checkbox, Choice, Section and RegisterSettings. Localized labels and descriptions are delegated to Blizzard settings initializers and shared settings/family helpers. No explicit FontString font is established by this file; initializer-owned fonts, menus and tooltip descriptions are excluded. Reviewed #880: the reagent search checkbox passes both revised phrases to the same settings initializer. Reviewed #873: the Route and trainer page's Attach to quest tracker row is ForeverCore.SettingsSections.RegisterTrackerAttach, a core-owned initializer, registered only when the running core has it (an older adopted standalone does not); excluded with the other settings fonts. Reviewed the Forever Ledger price source: four descriptions name it and the price source choice gains an option, passed to the same initializers; no font change. Reviewed #1025: the crafted item price checkbox uses the existing settings initializer and its fonts.",
+      "sha256": "6d2802d873551f99875a74ff23425e8d52d5b9fb3e05da8138aad5e93eebd8e6",
+      "review": "Reviewed Register, Checkbox, Choice, Section and RegisterSettings. Localized labels and descriptions are delegated to Blizzard settings initializers and shared settings/family helpers. No explicit FontString font is established by this file; initializer-owned fonts, menus and tooltip descriptions are excluded. Reviewed #880: the reagent search checkbox passes both revised phrases to the same settings initializer. Reviewed #873: the Route and trainer page's Attach to quest tracker row is ForeverCore.SettingsSections.RegisterTrackerAttach, a core-owned initializer, registered only when the running core has it (an older adopted standalone does not); excluded with the other settings fonts. Reviewed the Forever Ledger price source: four descriptions name it and the price source choice gains an option, passed to the same initializers; no font change. Reviewed #1025: the crafted item price checkbox uses the existing settings initializer and its fonts. Reviewed #1061: the unlearned, buffs-only and sort settings are deleted and the section is renamed Tooltips. Labels stay delegated to Blizzard settings initializers; no binding changes.",
       "bindings": []
     },
     {
       "source": "UI/Pages.lua",
-      "sha256": "fc5c81027513a986280465048bd90bb1db6c01806badd8df0fef1218cff55719",
+      "sha256": "00c0e4f5f447a9c161f3e3c1544039b8714769bfa79352e0763030ab36d35c97",
       "review": "Reviewed CreateBottomTab, Sync, Show, CreateFrames and Register. Bottom tab titles come from page specs and PanelTabButtonTemplate. Pinned SharedUIPanelTemplates.xml supplies GameFontNormalSmall and GameFontHighlightSmall, but PanelTemplates selection changes disabled fonts in SharedUIPanelTemplates.lua. Caller-provided titles and selection-dependent fonts are excluded from this review; side tab wording is a tooltip. Reviewed ProfessionChanged, Show and Hide: only selection state and visibility change; tab titles and native font states remain unchanged.",
       "bindings": []
     },
     {
       "source": "UI/Tooltip.lua",
-      "sha256": "c067644e834692195e6916e00ac794a3bbc3aabe91f06dff47c26e0112296744",
-      "review": "Reviewed CreateSkillBar and LayoutSkillBar, recipe and item tooltip producers. Tooltip phrases and tooltip-owned fonts are excluded by policy. The reusable skill bar explicitly uses GameFontHighlightSmall and is also reparented by DetailsBar.lua, but no tooltip producer is included in this coverage claim. Dynamic threshold values and helper text are excluded. Reviewed the Forever Ledger price source: UnpricedHint and PriceSourceText return two more tooltip and route-message strings; no widget or font setter changed. Reviewed #989: the unlearned recipe tooltip adds a Recipe item price double line from the existing enUS phrase; no widget or font setter changed. Reviewed #990 review finding: the recipe item price line is skipped when the price record is an unknown placeholder; same AddDoubleLine widget and enUS phrase, no widget or font setter changed. Reviewed #995: the known trainer fee uses the existing Trainer phrase and tooltip-owned AddDoubleLine fonts. Reviewed #1025: the crafting cost and Auctionator sale comparison uses tooltip-owned normal line fonts. Reviewed #1026: the localized node name selects the existing gathering line, which uses tooltip-owned fonts.",
+      "sha256": "662716bba2b74169f71fffaa198d7591d6ced5323c3c3d3b5ef9d5ca072d5673",
+      "review": "Reviewed CreateSkillBar and LayoutSkillBar, recipe and item tooltip producers. Tooltip phrases and tooltip-owned fonts are excluded by policy. The reusable skill bar explicitly uses GameFontHighlightSmall and is also reparented by DetailsBar.lua, but no tooltip producer is included in this coverage claim. Dynamic threshold values and helper text are excluded. Reviewed the Forever Ledger price source: UnpricedHint and PriceSourceText return two more tooltip and route-message strings; no widget or font setter changed. Reviewed #989: the unlearned recipe tooltip adds a Recipe item price double line from the existing enUS phrase; no widget or font setter changed. Reviewed #990 review finding: the recipe item price line is skipped when the price record is an unknown placeholder; same AddDoubleLine widget and enUS phrase, no widget or font setter changed. Reviewed #995: the known trainer fee uses the existing Trainer phrase and tooltip-owned AddDoubleLine fonts. Reviewed #1025: the crafting cost and Auctionator sale comparison uses tooltip-owned normal line fonts. Reviewed #1026: the localized node name selects the existing gathering line, which uses tooltip-owned fonts. Reviewed #1061: the learn source comes from ns.LearnSource only. Skill bar fonts unchanged; tooltip phrases excluded by policy.",
       "bindings": []
     },
     {

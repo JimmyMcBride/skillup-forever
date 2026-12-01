@@ -117,19 +117,6 @@ function ns.RegisterSettings()
 			L["Include Working Overtime estimate"],
 			L["Adds an estimated 4 percentage points per Working Overtime rank to yellow and green skill-up chances. Whether the game adds the talent's bonus as points or multiplies the chance by it is not confirmed yet, so this starts off and chances use the base formula."]
 		)
-		Checkbox(
-			rows,
-			"showUnlearned",
-			L["List unlearned recipes"],
-			L["Adds the recipes of the open profession you have not learned under an Unlearned divider, greyed and marked with a trainer or recipe item and the skill it asks. Click a row to preview the recipe."]
-		)
-
-		Checkbox(
-			rows,
-			"buffsOnly",
-			L["Only buffs for your level"],
-			L["Lists only the recipes whose product is a buff you can use at your level: elixirs, flasks, Well Fed food, protection potions, stones, oils and armour kits. Highest required level first. Learned recipes come first, then unlearned ones when those are listed."]
-		)
 
 		Checkbox(
 			rows,
@@ -180,14 +167,6 @@ function ns.RegisterSettings()
 			L["Recipe tooltip position"],
 			ns.RECIPE_TOOLTIP_OPTIONS,
 			L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."]
-		)
-
-		Choice(
-			rows,
-			"unlearnedSortMode",
-			L["Unlearned recipe order"],
-			ns.UNLEARNED_SORT_OPTIONS,
-			L["How recipes you have not learned are ordered. Learned recipes keep the selected recipe order."]
 		)
 	end)
 
@@ -385,7 +364,7 @@ function ns.RegisterSettings()
 		)
 	end)
 
-	Section(L["Tooltips and sorting"], function(rows)
+	Section(L["Tooltips"], function(rows)
 		Choice(
 			rows,
 			"reagentTooltip",
@@ -414,14 +393,6 @@ function ns.RegisterSettings()
 			L["Gathering skill on nodes"],
 			L["Herb and ore node tooltips show the skill they need and its colour at yours. Skinnable corpses show ? until the skinning rule is confirmed on Forever."]
 		)
-
-		Choice(
-			rows,
-			"sortMode",
-			L["Sort recipes"],
-			ns.SORT_OPTIONS,
-			L["Sort recipes in one list, learned first, then unlearned. Highest craft profit includes grey recipes. Default restores categories."]
-		)
 	end)
 
 	Section(L["Addon"], function(rows)
@@ -446,18 +417,6 @@ function ns.RegisterSettings()
 	Settings.RegisterAddOnCategory(category)
 end
 -- luacheck: pop
-
--- Through the setting, so the settings panel and its change callback stay in step.
----@param mode string
-function ns.SetSortMode(mode)
-	Settings.SetValue("SkillUpForever_sortMode", mode)
-end
-
--- Through the setting, so the settings panel and its change callback stay in step.
----@param on boolean
-function ns.SetBuffsOnly(on)
-	Settings.SetValue("SkillUpForever_buffsOnly", on)
-end
 
 function ns.OpenSettings()
 	-- No category when an update's files are missing: Core has already said to restart the game.

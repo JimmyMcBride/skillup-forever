@@ -52,8 +52,6 @@ local preview
 ---@type TradeSkillRecipeInfo?
 local selected
 local requestedItems = {}
----@type GameTooltip?
-local itemTooltip
 ---@type table<Region, number>
 local nativeAlpha = {}
 ---@type table<SkillUpRecipeRow, SkillUpPreviewClick>
@@ -125,9 +123,6 @@ function ns.CloseRecipePreview()
 	-- The list can close us during the window's OnHide, before the preview itself receives OnHide.
 	for widget in pairs(nativeAlpha) do
 		SetMasked(widget, false)
-	end
-	if itemTooltip then
-		itemTooltip:Hide()
 	end
 	preview:Hide()
 	ns.Changed("preview")
@@ -233,24 +228,16 @@ local function ItemRow(parent, output)
 	row.Button = icon
 	row:SetMouseMotionEnabled(true)
 	row:SetScript("OnEnter", function()
-		-- Filling the shared tooltip with client item data would write to state the bag UI reads.
-		if not itemTooltip then
-			local name = "SkillUpForeverRecipePreviewTooltip"
-			itemTooltip = CreateFrame("GameTooltip", name, UIParent, "GameTooltipTemplate") --[[@as GameTooltip]]
-		end
-		itemTooltip:SetOwner(row, "ANCHOR_RIGHT")
+		local tooltip = ns.OwnTooltip(row, "ANCHOR_RIGHT")
 		if row.itemID then
-			itemTooltip:SetItemByID(row.itemID)
+			tooltip:SetItemByID(row.itemID)
 		elseif row.spellID then
-			itemTooltip:SetSpellByID(row.spellID)
+			tooltip:SetSpellByID(row.spellID)
 		end
-		itemTooltip:Show()
+		tooltip:Show()
 	end)
-	row:SetScript("OnLeave", function()
-		if itemTooltip then
-			itemTooltip:Hide()
-		end
-	end)
+	row:SetScript("OnLeave", ns.HideOwnedTooltip)
+	row:SetScript("OnHide", ns.HideOwnedTooltip)
 	return row
 end
 
@@ -314,12 +301,7 @@ local function Refresh()
 		return
 	end
 	local info = selected --[[@as SkillUpRecipeInfo]]
-	local entry = info.skillUpUnlearned
 	local ctx = ns.SkillContext()
-	if entry and not ns.db.showUnlearned then
-		ns.CloseRecipePreview()
-		return
-	end
 	MaskNativeContent(preview.page)
 	local recipeID = info.recipeID
 	local body, outputRow = preview.Content, preview.Output
@@ -386,7 +368,7 @@ local function Refresh()
 	end
 	headerHeight = math.max(OUTPUT_ICON_SIZE, headerHeight)
 
-	local source = (ctx and ns.LearnSource(ctx, recipeID)) or entry
+	local source = ctx and ns.LearnSource(ctx, recipeID)
 	local learn = source and ns.LearnSourceText(source)
 	if not learn and C_TradeSkillUI.GetRecipeSourceText then
 		learn = ns.Readable(C_TradeSkillUI.GetRecipeSourceText(recipeID))
@@ -465,6 +447,7 @@ local function CreatePreview(page)
 	panel.page = page
 
 	local close = CreateFrame("Button", nil, panel, "SharedButtonSmallTemplate") --[[@as Button]]
+	close:SetScript("OnLeave", nil)
 	local create = page.CreateButton
 	if create then
 		close:SetPoint("BOTTOMRIGHT", create, "BOTTOMRIGHT")
@@ -540,25 +523,22 @@ end
 ---@param button SkillUpPreviewClick
 local function OnRowEnter(button)
 	local node = button.data
-	if not node or not node.recipeInfo or not ns.Usable(GameTooltip) then
+	if not node or not node.recipeInfo then
 		return
 	end
 	local row = button:GetParent() --[[@as SkillUpRecipeRow]]
 	if ns.db.showTooltip then
 		ns.ShowRecipeTooltip(ns, row, node)
 	elseif row.Label:IsTruncated() then
-		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-		GameTooltip_AddHighlightLine(GameTooltip, node.recipeInfo.name)
-		GameTooltip:Show()
+		local tooltip = ns.OwnTooltip(row, "ANCHOR_RIGHT")
+		GameTooltip_AddHighlightLine(tooltip, node.recipeInfo.name)
+		tooltip:Show()
 	end
 end
 
 ---@param recipe TradeSkillRecipeInfo
 local function HandleNativeRecipeShortcut(recipe)
 	-- Preserve Blizzard's shortcuts without invoking the row's selection handler.
-	if recipe.skillUpUnlearned then
-		return
-	end
 	local id = recipe.recipeID
 	local link = ns.Readable(C_TradeSkillUI.GetRecipeLink(id))
 	if link and HandleModifiedItemClick(link) then
@@ -571,6 +551,36 @@ local function HandleNativeRecipeShortcut(recipe)
 	if tracked ~= nil then
 		C_TradeSkillUI.SetRecipeTracked(id, not tracked, false)
 	end
+end
+
+---@param page SkillUpCraftingPage
+---@param recipe TradeSkillRecipeInfo
+local function OpenPreview(page, recipe)
+	if not preview then
+		preview = CreatePreview(page)
+	end
+	local wasOpen = selected ~= nil
+	selected = recipe
+	local function UpdateSelection(visibleRow, visibleNode)
+		local visibleData = visibleNode and visibleNode:GetData()
+		UpdateRowSelection(visibleRow, visibleData and visibleData.recipeInfo)
+	end
+	page.RecipeList.ScrollBox:ForEachFrame(UpdateSelection)
+	preview:Show()
+	Refresh()
+	preview.Scroll:SetVerticalScroll(0)
+	if not wasOpen then
+		ns.Changed("preview")
+	end
+end
+
+---@param page SkillUpCraftingPage
+---@param recipeID integer
+---@param name string
+function ns.ShowUnlearnedRecipePreview(page, recipeID, name)
+	---@diagnostic disable-next-line: missing-fields
+	local recipe = C_TradeSkillUI.GetRecipeInfo(recipeID) or { recipeID = recipeID, name = name, learned = false }
+	OpenPreview(page, recipe)
 end
 
 ---@param page SkillUpCraftingPage
@@ -587,25 +597,8 @@ function ns.AttachRecipePreview(page)
 			return
 		end
 		local row = button:GetParent() --[[@as SkillUpRecipeRow]]
-		if ns.Usable(GameTooltip) and GameTooltip:IsOwned(row) then
-			GameTooltip:Hide()
-		end
-		if not preview then
-			preview = CreatePreview(page)
-		end
-		local wasOpen = selected ~= nil
-		selected = recipe
-		local function UpdateSelection(visibleRow, visibleNode)
-			local visibleData = visibleNode and visibleNode:GetData()
-			UpdateRowSelection(visibleRow, visibleData and visibleData.recipeInfo)
-		end
-		page.RecipeList.ScrollBox:ForEachFrame(UpdateSelection)
-		preview:Show()
-		Refresh()
-		preview.Scroll:SetVerticalScroll(0)
-		if not wasOpen then
-			ns.Changed("preview")
-		end
+		ns.HideOwnedTooltip(row)
+		OpenPreview(page, recipe)
 	end
 
 	-- An addon-owned click target sits on unlearned rows. Native scroll rows are pooled, so bind the
@@ -637,7 +630,9 @@ function ns.AttachRecipePreview(page)
 				button.Selection:Hide()
 			end
 			button:SetScript("OnEnter", OnRowEnter)
-			button:SetScript("OnLeave", GameTooltip_Hide)
+			button:SetScript("OnLeave", function(self)
+				ns.HideOwnedTooltip(self:GetParent())
+			end)
 			button:SetScript("OnClick", OnRowClick)
 			clicks[row] = button
 		end

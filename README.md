@@ -26,11 +26,9 @@ SkillUp Forever shows skill-up chances, recipe costs and colour thresholds in th
 
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/demo.gif" width="640" alt="Leatherworking levelling from 48 to 60 in the Professions window"></p>
 
-From 48 to 60 the rows re-sort by cost per skill-up, and Handstitched Leather Bracers turns green at 55.
+<p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/window.png" width="640" alt="The Leatherworking window with SkillUp chances and costs alongside the recipe names, and a bracers tooltip with reagent prices and cost per skill-up"></p>
 
-<p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/window.png" width="640" alt="The Leatherworking window with skill-up chance and cost per skill-up on each recipe row, and a tooltip showing reagent prices and cost per skill-up"></p>
-
-Each row shows its chance and cost; the tooltip prices each reagent. This character skins, so Light Leather is valued at what selling it would bring.
+SkillUp adds chances and costs to the recipe list. The bracers tooltip prices each reagent and values the Light Leather this character skins at its sale price.
 
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/tooltip.png" width="640" alt="A recipe tooltip with the orange, yellow, green and grey thresholds on a bar, your skill marked, and each reagent's price and cost per skill-up"></p>
 
@@ -39,9 +37,7 @@ The tooltip draws the thresholds on the game's bar, then each reagent's price an
 ## Features
 
 - **Recipe rows and tooltips** show skill-up chance, cost, colour thresholds and how many your bags can make.
-- **Sorting** orders recipes by difficulty range start, chance, cheapest skill-ups, highest craft profit or newest learned first; unlearned ones sort separately.
-- **Unlearned recipes** can sit under the learned ones, greyed and marked with their trainer or recipe item, and the search box and *Has skill up* filter narrow them. Click one to preview its read-only details in the crafting pane.
-- **Buffs only** filters the list to the buffs you can use at your level.
+- **Unlearned recipes** appear in your route with their trainer or recipe item. Right-click an unlearned recipe and choose **Preview recipe**.
 - **Levelling routes** list the crafts, trainer visits, skill books and rank quests to your target skill, in order, each with its amount and cost. [Route details](docs/route.md#levelling-route).
 - **Shopping lists** count reagents against bags and bank and keep an Auctionator list current. At the auction house, click *Search* in the Professions window to find the reagents still needed for the crafts you choose. [Shopping details](docs/route.md#shopping-list).
 - **Trainer annotations** show chance and cost, with a green arrow on the best recipe for your route.
@@ -95,9 +91,9 @@ Open a profession and the numbers are already there.
 | `/skillup shopping`, `/skillup shop` | Open the shopping list, copy it, or plan a buy trip with Shortest Path Forever |
 | `/skillup trainers` | List the trainer skill requirements SkillUp guessed, and which ones a trainer confirmed |
 
-Settings cover rows and tooltips, prices, sort order, the tabs and trainer annotations. **Include Working Overtime estimate** starts off, so chances use the base formula. Crafted gear and reagent tooltips start off, each one setting away.
+Settings cover rows and tooltips, prices, the tabs and trainer annotations. **Include Working Overtime estimate** starts off, so chances use the base formula. Crafted gear and reagent tooltips start off, each one setting away.
 
-Enable **Show prices on crafted item tooltips** under **Tooltips and sorting** to compare the lowest known crafting cost per item with its latest Auctionator price after the auction house cut, including on item links in chat.
+Enable **Show prices on crafted item tooltips** under **Tooltips** to compare the lowest known crafting cost per item with its latest Auctionator price after the auction house cut, including on item links in chat.
 
 ## Prices
 

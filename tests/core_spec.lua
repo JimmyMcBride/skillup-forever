@@ -276,20 +276,17 @@ do
 	env.SkillUpForeverDB = {
 		priceSource = "tsn",
 		craftValue = "auctoin",
-		sortMode = "coost",
 		reagentTooltip = "typo",
 		recipeTooltip = "nowhere",
 	}
 	callbacks.SkillUpForever()
 	equal(ns.db.priceSource, "auctionator", "an unknown auction price source resets")
 	equal(ns.db.craftValue, "vendor", "an unknown craft value resets")
-	equal(ns.db.sortMode, "blizzard", "an unknown sort resets")
 	equal(ns.db.reagentTooltip, "off", "an unknown reagent tooltip mode resets")
 	equal(ns.db.recipeTooltip, "window", "an unknown recipe tooltip position resets to beside the window")
 	env.SkillUpForeverDB = {
 		priceSource = "tsm",
 		craftValue = "auction",
-		sortMode = "cost",
 		reagentTooltip = "full",
 		reagentTooltipOffSeen = true,
 		recipeTooltip = "row",
@@ -297,7 +294,6 @@ do
 	callbacks.SkillUpForever()
 	equal(ns.db.priceSource, "tsm", "a valid auction price source stays")
 	equal(ns.db.craftValue, "auction", "a valid craft value stays")
-	equal(ns.db.sortMode, "cost", "a valid sort stays")
 	equal(ns.db.reagentTooltip, "full", "a valid reagent tooltip mode stays")
 	equal(ns.db.recipeTooltip, "row", "a valid recipe tooltip position stays")
 	equal(ns.CRAFT_VALUE_OPTIONS[3][1], "auction", "the auction choice keeps its index")
@@ -305,9 +301,11 @@ do
 	callbacks.SkillUpForever()
 	equal(ns.db.craftValue, "sale", "the regional sale choice survives reload")
 	equal(ns.CRAFT_VALUE_OPTIONS[4][1], "sale", "the regional sale choice is appended")
-	env.SkillUpForeverDB = { sortMode = "newest" }
+	env.SkillUpForeverDB = { sortMode = "newest", unlearnedSortMode = "skill", showUnlearned = true, buffsOnly = true }
 	callbacks.SkillUpForever()
-	equal(ns.db.sortMode, "newest", "the newest-recipe sort stays")
+	for _, key in ipairs({ "sortMode", "unlearnedSortMode", "showUnlearned", "buffsOnly" }) do
+		equal(ns.db[key], nil, "the removed setting is discarded: " .. key)
+	end
 	-- A trainer requirement saved as 0 (an unknown one, before) is dropped; a recorded one stays.
 	env.SkillUpForeverDB = { trainer = { [185] = { [1] = { 40, 0 }, [2] = { 50, 30 }, [3] = { 60 } } } }
 	callbacks.SkillUpForever()

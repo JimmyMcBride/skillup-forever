@@ -86,13 +86,13 @@
 ---@field NetCost fun(recipeID: integer): number?
 ---@field InitPrices fun()
 ---@field AttachRecipeList fun()
----@field AttachRecipePreview fun(page: SkillUpCraftingPage, extraScrollBox?: SkillUpRecipeScrollBox): fun(row: SkillUpRecipeRow, data?: SkillUpRecipeNodeData)
+---@field ShowUnlearnedRecipePreview fun(page: SkillUpCraftingPage, recipeID: integer, name: string)
+---@field AttachRecipePreview fun(page: SkillUpCraftingPage): fun(row: SkillUpRecipeRow, data?: SkillUpRecipeNodeData)
 ---@field IsRecipePreviewShown fun(): boolean
 ---@field CloseRecipePreview fun()
 ---@field RouteProfessions fun(): table<integer, SkillUpProfession>
 ---@field CraftedGear fun(level: number, classID: integer): SkillUpGearSlot[]
 ---@field BuffLevel fun(recipeID: integer): integer? The product's required level when it is a buff, else nil.
----@field UsableBuff fun(recipeID: integer, level: number): boolean Whether the product is a buff this level can use.
 ---@field UsableBuffs fun(level: number): table<integer, true> The recipes whose product is a buff this level can use.
 ---@field BuffText fun(itemID: integer): string? The buff a crafted item leaves, in the game's own words; nil for an item that leaves none.
 ---@field Gear SkillUpGear
@@ -109,10 +109,9 @@
 ---@field RankName fun(cap: number): string?
 ---@field RecipeBands fun(profession: SkillUpContext, recipeID: integer): SkillUpBand[]
 ---@field LearnSource fun(profession: SkillUpContext, recipeID: integer): SkillUpLearnSource?
----@field LearnSourceText fun(source: SkillUpLearnSource|SkillUpUnlearnedRecipe): string
+---@field LearnSourceText fun(source: SkillUpLearnSource): string
 ---@field LearnSkill fun(profession: SkillUpContext, recipeID: integer): number
 ---@field RangeThresholds fun(profession: SkillUpContext?, recipeID: integer, thresholds?: number[]): number[]? The thresholds with the range start at the skill the recipe can be learned at
----@field UnlearnedRecipes fun(profession: SkillUpContext): SkillUpUnlearnedRecipe[]
 ---@field RecipeNPC fun(profession: SkillUpContext, recipeID: integer, byTravel?: boolean): integer?
 ---@field BestTraining fun(profession: SkillUpContext, known: table<integer, boolean>, offers: {recipeID: integer, fee: number}[]): integer?
 ---@field RouteBlocked fun(plan: SkillUpPlan): string?
@@ -158,8 +157,6 @@
 ---@field PageParts SkillUpPageParts
 ---@field Pages SkillUpPages
 ---@field RegisterSettings fun()
----@field SetSortMode fun(mode: string)
----@field SetBuffsOnly fun(on: boolean)
 ---@field SetIncludeWorkingOvertime fun(enabled: boolean)
 ---@field workingOvertimeRank number
 ---@field OpenSettings fun()
@@ -247,10 +244,11 @@
 ---@field PriceSourceText fun(price: SkillUpPrice): string
 ---@field UnpricedHint fun(): string
 ---@field ShowRecipeTooltip fun(_: SkillUpNamespace, row: SkillUpRecipeRow, data: SkillUpRecipeNodeData)
+---@field OwnTooltip fun(owner: Frame, anchor: TooltipAnchor): GameTooltip
+---@field HideOwnedTooltip fun(owner: Frame)
+---@field WireTabTooltip fun(tab: Button)
 ---@field AttachItemTooltips fun()
 ---@field AttachTrainer fun()
----@field SORT_OPTIONS string[][]
----@field UNLEARNED_SORT_OPTIONS string[][]
 ---@field PRICE_SOURCE_OPTIONS string[][]
 ---@field CRAFT_VALUE_OPTIONS string[][]
 ---@field REAGENT_TOOLTIP_OPTIONS string[][]
@@ -301,8 +299,6 @@
 ---@field workingOvertimeOffSeen boolean
 ---@field observedRecipes table<string, {ids: table<integer, true>, eventUnix: number}>
 ---@field showRowText boolean
----@field showUnlearned boolean
----@field buffsOnly boolean
 ---@field showSkill boolean
 ---@field showTooltip boolean
 ---@field recipeTooltip 'window'|'cursor'|'row'
@@ -314,8 +310,6 @@
 ---@field gatheredValueSeen boolean
 ---@field auctionOnly boolean
 ---@field restockCost number Copper for one trip to buy more after a shortfall; 0 counts no trip.
----@field sortMode 'blizzard'|'skill'|'newest'|'chance'|'cost'|'profit'
----@field unlearnedSortMode 'skill'|'newest'
 ---@field showTrainer boolean
 ---@field showProfessionTabs boolean
 ---@field showRouteTab boolean
@@ -575,7 +569,7 @@ SkillUpForeverDB = nil
 ---@field count number
 
 -- What a writer or a game event says changed, and the caches and views Core/Changes.lua keeps fresh.
----@alias SkillUpChange 'recipeFilter'|'preview'|'sourceEvidence'|'recipes'|'window'|'skill'|'talents'|'professions'|'prices'|'bags'|'items'|'trackerNames'|'names'|'level'|'zone'|'merchant'|'fees'|'sources'|'places'|'target'|'tracking'|'settings'|'windowScale'|'replan'
+---@alias SkillUpChange 'preview'|'sourceEvidence'|'recipes'|'window'|'skill'|'talents'|'professions'|'prices'|'bags'|'items'|'trackerNames'|'names'|'level'|'zone'|'merchant'|'fees'|'sources'|'places'|'target'|'tracking'|'settings'|'windowScale'|'replan'
 ---@alias SkillUpStale 'craftCosts'|'sourceEvidence'|'schematics'|'prices'|'plans'|'replan'|'bags'|'trackedNeeds'|'tooltipRoute'|'tooltipRouteTools'|'api'|'route'|'recipeList'|'tracker'|'trainer'|'routeTab'|'pages'|'gear'|'buffs'|'tooltipCache'|'tooltip'|'auctionSearch'|'detailsBar'|'recipePreview'|'shoppingList'|'windowScale'
 ---@alias SkillUpPriceSource 'vendor'|'auctionator'|'tsm'|'ahdb'|'naowh'|'foreverledger'|'gather'|'auction'
 ---@alias SkillUpCollectMode 'gather'|'auction'
@@ -622,7 +616,6 @@ SkillUpForeverDB = nil
 ---@field learned? boolean
 ---@field canSkillUp? boolean
 ---@field relativeDifficulty? number
----@field skillUpUnlearned? SkillUpUnlearnedRecipe The bundle's source when this row is one the addon added.
 
 -- Where the bundle says a recipe is learned, in effective skill (base plus the profession's modifier).
 ---@class SkillUpLearnSource
@@ -630,16 +623,6 @@ SkillUpForeverDB = nil
 ---@field skill number
 ---@field level? integer The character level a trainer asks for it.
 ---@field itemID? integer The pattern or recipe item that teaches it, for a scroll.
-
--- One recipe the character has not learned, with the skill and the bundle's source it takes to learn it.
----@class SkillUpUnlearnedRecipe
----@field recipeID integer
----@field name string
----@field kind 'trainer'|'scroll'
----@field skill number
----@field level? integer The character level a trainer asks for it.
----@field itemID? integer
----@field thresholds number[]
 
 -- What Core/Live.lua records for one recipe from the client's own recipe read.
 ---@class SkillUpLiveRecipe
@@ -685,8 +668,6 @@ SkillUpForeverDB = nil
 ---@field to? number The skill the step reaches.
 ---@field missing? {itemID: integer, count: integer} The first reagent still short, and how many more.
 ---@field reason? string
-
----@alias SkillUpSortKey fun(info: TradeSkillRecipeInfo, ctx: SkillUpContext?): number
 
 ---@class SkillUpListEntry
 ---@field text string The name shown beside the icon.

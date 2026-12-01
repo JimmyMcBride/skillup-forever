@@ -181,14 +181,6 @@ function ns.UsableBuffs(level)
 	return usableBuffs
 end
 
--- Whether the product is a buff this character's level can use.
----@param recipeID integer
----@param level number
----@return boolean
-function ns.UsableBuff(recipeID, level)
-	return ns.UsableBuffs(level)[recipeID] == true
-end
-
 -- [spellID] = true while its description is on the way, so one redraw covers every tooltip that showed its name.
 ---@type table<integer, true>
 local pendingText = {}

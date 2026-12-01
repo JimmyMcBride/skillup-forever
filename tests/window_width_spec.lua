@@ -68,7 +68,7 @@ local stale, events = {}, {}
 
 local ns = {
 	L = {},
-	db = { wideRecipeList = true, showRowText = false, showUnlearned = false, sortMode = "blizzard" },
+	db = { wideRecipeList = true, showRowText = false },
 	Readable = function(value)
 		return value
 	end,
@@ -88,9 +88,6 @@ local ns = {
 	RecipeNames = {},
 	IsLearned = function(recipeID)
 		return learned[recipeID] == true
-	end,
-	UnlearnedRecipes = function()
-		return {}
 	end,
 	Describe = function()
 		return { thresholds = { 1, 2, 3, 4 }, chance = 0.5, perSkillUp = 3 }
@@ -114,9 +111,6 @@ local ns = {
 	end,
 	Print = function(message)
 		error(message)
-	end,
-	SetSortMode = function()
-		error("unexpected sort failure")
 	end,
 }
 ns.Pages = {

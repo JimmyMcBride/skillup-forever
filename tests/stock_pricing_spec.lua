@@ -29,20 +29,17 @@ end
 
 local function tooltipLines(c)
 	local lines = {}
-	c.G.GameTooltip = {
-		SetOwner = function() end,
-		SetPoint = function() end,
-		Show = function() end,
-		AddDoubleLine = function(_, left, right)
-			lines[left] = right
-		end,
-	}
+	local row = {}
+	local tooltip = c.ns.OwnTooltip(row, "ANCHOR_RIGHT")
+	tooltip.AddDoubleLine = function(_, left, right)
+		lines[left] = right
+	end
 	c.G.ProfessionsFrame = {}
 	c.G.Professions = {
 		GetHighestLearnedRecipe = function() end,
 		GetProfessionInfo = function() end,
 	}
-	c.ns.ShowRecipeTooltip(c.ns, {}, { recipeInfo = { recipeID = R, name = "Parent", learned = true } })
+	c.ns.ShowRecipeTooltip(c.ns, row, { recipeInfo = { recipeID = R, name = "Parent", learned = true } })
 	return lines
 end
 

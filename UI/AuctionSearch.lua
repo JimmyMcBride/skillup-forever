@@ -200,18 +200,18 @@ local function ShowSearchTooltip(button)
 	if not recipeID then
 		return
 	end
-	GameTooltip:SetOwner(button, "ANCHOR_TOP")
-	GameTooltip_SetTitle(GameTooltip, L["Reagents still needed"])
+	local tooltip = ns.OwnTooltip(button, "ANCHOR_TOP")
+	GameTooltip_SetTitle(tooltip, L["Reagents still needed"])
 	local short, elsewhere = ns.ReagentShortfall(recipeID, Count())
 	for _, item in ipairs(short) do
 		local name = C_Item.GetItemNameByID(item.itemID) or string.format(L["item %d"], item.itemID)
-		GameTooltip:AddDoubleLine(name, tostring(item.count), 1, 1, 1, 1, 1, 1)
+		tooltip:AddDoubleLine(name, tostring(item.count), 1, 1, 1, 1, 1, 1)
 	end
 	if elsewhere > 0 then
-		GameTooltip_AddNormalLine(GameTooltip, L["The rest comes from a vendor or your gathering."])
+		GameTooltip_AddNormalLine(tooltip, L["The rest comes from a vendor or your gathering."])
 	end
 	if #short == 0 and elsewhere == 0 then
-		GameTooltip_AddNormalLine(GameTooltip, L["Your bags and bank have enough."])
+		GameTooltip_AddNormalLine(tooltip, L["Your bags and bank have enough."])
 	elseif #short > 0 then
 		local recipe = ns.RecipeData[recipeID]
 		local profession = recipe and ns.RouteProfessions()[recipe.skillLine]
@@ -220,10 +220,10 @@ local function ShowSearchTooltip(button)
 			or ns.OwnedAuctionListName("crafting")
 		local note = ns.AuctionListNote(listName and { listName } or nil)
 		if note then
-			GameTooltip_AddNormalLine(GameTooltip, note)
+			GameTooltip_AddNormalLine(tooltip, note)
 		end
 	end
-	GameTooltip:Show()
+	tooltip:Show()
 end
 
 -- The count is filled in from the route when the bar comes into view for a recipe, not on every selection: the
@@ -318,7 +318,7 @@ function ns.AttachAuctionSearch()
 		bar.Label:GetStringWidth() + 10 + 36 + 4 + bar.Crafts:GetStringWidth() + 10 + bar.Search:GetTextWidth() + 32
 	)
 	bar.Search:SetScript("OnEnter", ShowSearchTooltip)
-	bar.Search:SetScript("OnLeave", GameTooltip_Hide)
+	bar.Search:SetScript("OnLeave", ns.HideOwnedTooltip)
 	bar:Hide()
 	EventRegistry:RegisterCallback("ProfessionsRecipeListMixin.Event.OnRecipeSelected", OnRecipeSelected, bar)
 	local info = form.GetRecipeInfo and form:GetRecipeInfo()

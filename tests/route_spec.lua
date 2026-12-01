@@ -17,6 +17,7 @@ end
 -- What a secure frame must not be asked to change while the player is in combat. A redraw that touches one of
 -- these is the ADDON_ACTION_BLOCKED the route's craft button must not cause.
 local inCombat = false
+local gamepadUI = false
 local secureCalls = {}
 local function TouchSecure(frame, method)
 	if inCombat and rawget(frame, "secure") then
@@ -308,6 +309,9 @@ page = {
 	-- The route page hides the gear page when it takes over; this spec loads the route file alone.
 	-- The profession picker's gamepad wrapper comes from Core/Core.lua, which this spec leaves out.
 	StepDropdownUnderGamepad = function() end,
+	GamepadUI = function()
+		return gamepadUI
+	end,
 	-- Recipes this character said Not this recipe to: none until a spec skips one.
 	PinPreference = function(id)
 		return page.pins and page.pins[id] or 0
@@ -416,6 +420,7 @@ local pageEnv = setmetatable({
 		return value
 	end,
 })
+pageEnv.C_CurrencyInfo = { GetCoinTextureString = tostring }
 pageEnv.GameTooltip_AddDisabledLine = function(_, text)
 	disabledLines[#disabledLines + 1] = text
 end
@@ -450,6 +455,7 @@ for _, file in ipairs({
 	"Core/Plan.lua",
 	"Core/RouteDemand.lua",
 	"Core/Gear.lua",
+	"UI/Tooltip.lua",
 	"UI/PageParts.lua",
 	"UI/Route.lua",
 }) do
@@ -1345,8 +1351,32 @@ local instructions = {}
 pageEnv.GameTooltip_AddInstructionLine = function(_, text)
 	instructions[#instructions + 1] = text
 end
+local previousProfessions = pageEnv.Professions
+pageEnv.Professions = {
+	GetProfessionInfo = function()
+		return { professionName = "First Aid", professionID = 129 }
+	end,
+}
 craftRow.tooltip(Stub())
+equal(instructions[1], "Click to open the recipe.", "a learned step can open the recipe")
 equal(instructions[#instructions], "Right-click to pin or skip this recipe.", "a step's tooltip says how to skip it")
+local getRecipeInfo = pageEnv.C_TradeSkillUI.GetRecipeInfo
+pageEnv.C_TradeSkillUI.GetRecipeInfo = function(recipeID)
+	return { learned = false, recipeID = recipeID }
+end
+instructions = {}
+craftRow.tooltip(Stub())
+equal(instructions[1], "Click to open the recipe.", "an unlearned step can open a preview")
+gamepadUI = true
+instructions = {}
+craftRow.tooltip(Stub())
+equal(#instructions, 1, "the unlearned step has no open hint under gamepad")
+pageEnv.C_TradeSkillUI.GetRecipeInfo = getRecipeInfo
+instructions = {}
+craftRow.tooltip(Stub())
+equal(instructions[1], "Click to open the recipe.", "a learned step can still open the recipe under gamepad")
+gamepadUI = false
+pageEnv.Professions = previousProfessions
 local craftMenu = MenuRoot()
 craftRow.menu(nil, craftMenu)
 equal(craftMenu.title, "Spell 3275", "a step's menu is titled with its recipe")

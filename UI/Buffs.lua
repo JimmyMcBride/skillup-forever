@@ -426,12 +426,12 @@ local function Node(row, index)
 	node.Select:SetAllPoints()
 	node:SetScript("OnEnter", function(self)
 		if self.item then
-			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-			Parts.ItemTooltip(self.item, professions)(GameTooltip)
-			GameTooltip:Show()
+			local tooltip = ns.OwnTooltip(self, "ANCHOR_RIGHT")
+			Parts.ItemTooltip(self.item, professions)(tooltip)
+			tooltip:Show()
 		end
 	end)
-	node:SetScript("OnLeave", GameTooltip_Hide)
+	node:SetScript("OnLeave", ns.HideOwnedTooltip)
 	node:SetScript("OnClick", function(self)
 		if self.item then
 			selectedItemID = self.item.itemID
@@ -622,12 +622,12 @@ local function CreateHorizontalBar(inset)
 		SetOffset((percentage or 0) * math.max(contentWidth - viewWidth, 0), true)
 	end, bar)
 	bar:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip_SetTitle(GameTooltip, L["Timeline"])
-		GameTooltip_AddNormalLine(GameTooltip, L["Shift + wheel, or drag, scrolls the timeline sideways."])
-		GameTooltip:Show()
+		local tooltip = ns.OwnTooltip(self, "ANCHOR_TOP")
+		GameTooltip_SetTitle(tooltip, L["Timeline"])
+		GameTooltip_AddNormalLine(tooltip, L["Shift + wheel, or drag, scrolls the timeline sideways."])
+		tooltip:Show()
 	end)
-	bar:SetScript("OnLeave", GameTooltip_Hide)
+	bar:SetScript("OnLeave", ns.HideOwnedTooltip)
 	page.HScroll = bar
 end
 
@@ -745,12 +745,12 @@ local function CreateFurniture(inset)
 	detail.Action:SetMotionScriptsWhileDisabled(true)
 	detail.Action:SetScript("OnEnter", function(self)
 		if self.reason then
-			GameTooltip:SetOwner(self, "ANCHOR_TOP")
-			GameTooltip_SetTitle(GameTooltip, self.reason)
-			GameTooltip:Show()
+			local tooltip = ns.OwnTooltip(self, "ANCHOR_TOP")
+			GameTooltip_SetTitle(tooltip, self.reason)
+			tooltip:Show()
 		end
 	end)
-	detail.Action:SetScript("OnLeave", GameTooltip_Hide)
+	detail.Action:SetScript("OnLeave", ns.HideOwnedTooltip)
 	detail.Name:SetPoint("RIGHT", detail.Action, "LEFT", -8, 0)
 
 	local body = CreateFrame("Frame", nil, detail)

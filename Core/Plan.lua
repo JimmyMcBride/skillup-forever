@@ -575,7 +575,7 @@ function ns.LearnSource(profession, recipeID)
 end
 
 -- "Trainer 60" or "Recipe item 80": where a recipe is learned, as its row and tooltip say it.
----@param source SkillUpLearnSource|SkillUpUnlearnedRecipe
+---@param source SkillUpLearnSource
 ---@return string
 function ns.LearnSourceText(source)
 	local text = source.kind == "trainer" and L["Trainer"] or L["Recipe item"]
@@ -623,49 +623,6 @@ function ns.RangeThresholds(profession, recipeID, thresholds)
 		return t
 	end
 	return { learnAt, t[2], t[3], t[4] }
-end
-
--- The recipes of this profession the character has not learned that the bundle can place: a trainer's
--- or a recipe item's, with the skill each asks. Sorted by that skill, so the ones this character can
--- learn now come first, then what is still ahead; a trainer's before a recipe item's at the same skill.
----@param profession SkillUpContext
----@return SkillUpUnlearnedRecipe[]
-function ns.UnlearnedRecipes(profession)
-	local found = {}
-	for recipeID, recipe in pairs(ns.RecipeData) do
-		if
-			recipe.skillLine == profession.skillLine
-			and not ns.IsLearned(recipeID)
-			and not ns.SpecialisationLocked(recipeID)
-		then
-			local source = ns.LearnSource(profession, recipeID)
-			if source then
-				local name = C_Spell.GetSpellName(recipeID)
-				local thresholds = ns.Model.Get(recipeID)
-				if name and thresholds then
-					found[#found + 1] = {
-						recipeID = recipeID,
-						name = name,
-						kind = source.kind,
-						skill = source.skill,
-						level = source.level,
-						itemID = source.itemID,
-						thresholds = thresholds,
-					}
-				end
-			end
-		end
-	end
-	table.sort(found, function(a, b)
-		if a.skill ~= b.skill then
-			return a.skill < b.skill
-		elseif a.kind ~= b.kind then
-			return a.kind == "trainer"
-		end
-		local order = strcmputf8i(a.name, b.name)
-		return order < 0 or (order == 0 and a.recipeID < b.recipeID)
-	end)
-	return found
 end
 
 -- Each difficulty band a recipe still has and the skill it starts at, from where the recipe can

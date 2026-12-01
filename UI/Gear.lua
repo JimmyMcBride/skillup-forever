@@ -68,9 +68,9 @@ end
 
 ---@param row SkillUpGearRow
 local function ShowRowTooltip(row)
-	GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-	row.tooltip(GameTooltip)
-	GameTooltip:Show()
+	local tooltip = ns.OwnTooltip(row, "ANCHOR_RIGHT")
+	row.tooltip(tooltip)
+	tooltip:Show()
 end
 
 -- A full-size item row: the game's icon in its quality border, a name and a line under it.
@@ -101,7 +101,7 @@ local function CreateRow(parent)
 			ShowRowTooltip(self)
 		end
 	end)
-	row:SetScript("OnLeave", GameTooltip_Hide)
+	row:SetScript("OnLeave", ns.HideOwnedTooltip)
 	row:SetScript("OnClick", function(self)
 		if self.click then
 			self.click()
@@ -440,12 +440,12 @@ local function CreateSlotButton(inset, index)
 	end)
 	button:SetScript("OnEnter", function(self)
 		if self.item then
-			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-			Parts.ItemTooltip(self.item, professions)(GameTooltip)
-			GameTooltip:Show()
+			local tooltip = ns.OwnTooltip(self, "ANCHOR_RIGHT")
+			Parts.ItemTooltip(self.item, professions)(tooltip)
+			tooltip:Show()
 		end
 	end)
-	button:SetScript("OnLeave", GameTooltip_Hide)
+	button:SetScript("OnLeave", ns.HideOwnedTooltip)
 	return button
 end
 
@@ -533,12 +533,12 @@ local function CreateDetail(inset)
 	detail.Action:SetMotionScriptsWhileDisabled(true)
 	detail.Action:SetScript("OnEnter", function(self)
 		if self.reason then
-			GameTooltip:SetOwner(self, "ANCHOR_TOP")
-			GameTooltip_SetTitle(GameTooltip, self.reason)
-			GameTooltip:Show()
+			local tooltip = ns.OwnTooltip(self, "ANCHOR_TOP")
+			GameTooltip_SetTitle(tooltip, self.reason)
+			tooltip:Show()
 		end
 	end)
-	detail.Action:SetScript("OnLeave", GameTooltip_Hide)
+	detail.Action:SetScript("OnLeave", ns.HideOwnedTooltip)
 
 	detail.Also = body:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	detail.Also:SetJustifyH("LEFT")

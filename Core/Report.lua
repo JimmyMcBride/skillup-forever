@@ -40,12 +40,11 @@ end
 function ns.ReportLines()
 	local db = ns.db
 	local lines = {
-		("Settings: crafts count %s, gathered %s, auction only %s, reagent tooltips %s, sort %s"):format(
+		("Settings: crafts count %s, gathered %s, auction only %s, reagent tooltips %s"):format(
 			db.craftValue,
 			db.valueGathered and "valued" or "free",
 			db.auctionOnly and "on" or "off",
-			db.reagentTooltip,
-			db.sortMode
+			db.reagentTooltip
 		),
 		(
 			"Providers: QuestieDB %s, AtlasLoot %s, Auctionator %s, TradeSkillMaster %s, AHDB %s, Naowh Forever %s, "

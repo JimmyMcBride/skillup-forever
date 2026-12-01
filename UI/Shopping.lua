@@ -572,6 +572,7 @@ local function ShowCover(tabID)
 	if not merchantCover then
 		local cover = CreateFrame("Button", "SkillUpForeverMerchantTabCover", MerchantFrame, TAB_TEMPLATE)
 		merchantCover = cover --[[@as Button]]
+		ns.WireTabTooltip(merchantCover)
 		merchantCover:Hide()
 		merchantCover:SetScript("OnClick", function()
 			SelectMerchantTab(false)
@@ -666,11 +667,11 @@ local function CreateMerchantCell(index)
 		if not self.merchantIndex then
 			return
 		end
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:SetMerchantItem(self.merchantIndex)
-		GameTooltip:Show()
+		local tooltip = ns.OwnTooltip(self, "ANCHOR_RIGHT")
+		tooltip:SetMerchantItem(self.merchantIndex)
+		tooltip:Show()
 	end)
-	button:SetScript("OnLeave", GameTooltip_Hide)
+	button:SetScript("OnLeave", ns.HideOwnedTooltip)
 	-- The template's ItemButton is the client's intrinsic ItemButton, whose icon region is `icon` (lowercase, named
 	-- $parentIconTexture), where the older ItemButtonTemplate called it `Icon`. The client's own reader finds either,
 	-- so the cell keeps the region itself instead of a key the template may not have (#447).
@@ -697,6 +698,7 @@ local function EnsureMerchantFrames()
 	end
 	local tab = CreateFrame("Button", "SkillUpForeverMerchantTab", MerchantFrame, TAB_TEMPLATE)
 	merchantTab = tab --[[@as Button]]
+	ns.WireTabTooltip(merchantTab)
 	merchantTab:SetID(3)
 	merchantTab:SetText(L["Reagents"])
 	merchantTab:SetPoint("LEFT", _G["MerchantFrameTab2"], "RIGHT", -16, 0)
@@ -941,19 +943,20 @@ local function Waypointed(line, title, label, nearest, steps)
 			end
 		end,
 		tooltip = function(self)
-			GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-			GameTooltip_SetTitle(GameTooltip, title)
-			ns.AddNearest(GameTooltip, label, nearest())
+			local tooltip = ns.OwnTooltip(self, "ANCHOR_LEFT")
+			GameTooltip_SetTitle(tooltip, title)
+			ns.AddNearest(tooltip, label, nearest())
 			if steps and #steps > 1 then
-				GameTooltip_AddBlankLineToTooltip(GameTooltip)
-				GameTooltip_AddNormalLine(GameTooltip, L["Also train"])
+				GameTooltip_AddBlankLineToTooltip(tooltip)
+				GameTooltip_AddNormalLine(tooltip, L["Also train"])
 				for index = 2, #steps do
-					GameTooltip_AddNormalLine(GameTooltip, steps[index].text)
+					GameTooltip_AddNormalLine(tooltip, steps[index].text)
 				end
 			end
-			GameTooltip:Show()
+			tooltip:Show()
 		end,
 	})
+	line:SetScript("OnLeave", ns.HideOwnedTooltip)
 end
 
 -- The item names the tracker draws. One that has not loaded is asked for and remembered, so item data that names

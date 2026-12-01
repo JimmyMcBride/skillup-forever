@@ -1,7 +1,7 @@
 -- luacheck: read globals scenario ADDON
 local ForeverCore = dofile("tests/forever_core.lua")
 
-for _, mode in ipairs({ "native", "default", "sorted", "unlearned" }) do
+for _, mode in ipairs({ "native", "skillup" }) do
 	scenario("controller navigates visible recipes: " .. mode, {
 		addons = mode ~= "native" and ForeverCore.addons() or nil,
 		addon = mode ~= "native",
@@ -40,14 +40,7 @@ for _, mode in ipairs({ "native", "default", "sorted", "unlearned" }) do
 		end
 
 		sim:setGamepad(true)
-		sim:login({
-			savedVariables = {
-				SkillUpForeverDB = {
-					sortMode = mode == "sorted" and "skill" or "blizzard",
-					showUnlearned = mode == "unlearned",
-				},
-			},
-		})
+		sim:login()
 		sim:openProfessions(185)
 		sim:advance(0.2)
 		local rows = sim:recipeRows()
@@ -80,7 +73,7 @@ for _, mode in ipairs({ "native", "default", "sorted", "unlearned" }) do
 			nav:NavigateUp(false)
 		end)
 		focused(2)
-		if mode == "sorted" then
+		if mode == "skillup" then
 			local list = sim.G.ProfessionsFrame.CraftingPage.RecipeList
 
 			sim:input(function()

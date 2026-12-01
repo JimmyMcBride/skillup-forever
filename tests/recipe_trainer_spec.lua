@@ -144,13 +144,6 @@ local source = ns.LearnSource(leatherworking, GUARDIAN_GLOVES)
 equal(source.level, 45, "and the recipe's source carries it")
 equal(ns.LearnSourceText(source), "Trainer 150 (level 45)", "which the recipe reads out")
 equal(ns.TrainingFor(leatherworking, BARBARIC_SHOULDERS)[4], nil, "no level is invented for a recipe that asks none")
-local found
-for _, entry in ipairs(ns.UnlearnedRecipes(leatherworking)) do
-	if entry.recipeID == GUARDIAN_GLOVES then
-		found = entry
-	end
-end
-equal(found and found.level, 45, "and the recipe stays in the list, with the level it waits for")
 
 -- A trainer's own record of a recipe: the level it showed is used only when it asks one.
 ns.db.trainer[LEATHERWORKING] = { [BARBARIC_SHOULDERS] = { 500, 150, 150, 0 } }

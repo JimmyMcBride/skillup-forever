@@ -1,5 +1,5 @@
 -- Run from the repository root: luajit tests/recipe_list_taint_spec.lua
--- A settings, price or profession change redraws the recipe rows and re-sorts them in place. It must not
+-- A settings, price or profession change redraws the recipe rows in place. It must not
 -- rebuild the crafting page through Blizzard's Init, and the decoration must not write a field on the
 -- client's recipe row: both ran from addon code on a row's click path and tainted the recipe selection the
 -- craft and item-use paths read (#350).
@@ -57,42 +57,13 @@ local function Tree(nodes)
 	}
 end
 
--- The client's tree provider, as CreateTreeDataProvider makes one.
-local function Provider()
-	local nodes = {}
-	return {
-		Insert = function(_, data)
-			nodes[#nodes + 1] = {
-				GetData = function()
-					return data
-				end,
-				GetNodes = function()
-					return {}
-				end,
-			}
-		end,
-		GetRootNode = function()
-			return {
-				GetNodes = function()
-					return nodes
-				end,
-			}
-		end,
-	}
-end
-
 local function Box()
-	local box = { callbacks = {}, frames = {}, Show = function() end, Hide = function() end }
-	function box:RegisterCallback(event, callback, owner)
-		self.callbacks[event] = { callback = callback, owner = owner }
-	end
+	local box = { frames = {} }
 	function box:GetDataProvider()
 		return self.provider
 	end
 	function box:SetDataProvider(provider)
 		self.provider = provider
-		local entry = self.callbacks.OnDataProviderReassigned
-		entry.callback(entry.owner, self)
 	end
 	function box:ForEachFrame(callback)
 		for _, pair in ipairs(self.frames) do
@@ -134,7 +105,7 @@ local stale, decorate = {}, nil
 local craftable = 0
 local ns = {
 	L = {},
-	db = { sortMode = "blizzard", wideRecipeList = false, showRowText = false },
+	db = { wideRecipeList = false, showRowText = false },
 	Model = {
 		Get = function()
 			return { 1 }
@@ -158,11 +129,9 @@ local ns = {
 		return noop
 	end,
 	ShowRecipeTooltip = noop,
+	HideOwnedTooltip = function() end,
 	Print = function(message)
 		error(message)
-	end,
-	SetSortMode = function()
-		error("sorting must not fail here")
 	end,
 	SkillContext = noop,
 	Describe = function()
@@ -175,10 +144,6 @@ local ns = {
 		return { GetRGB = noop }
 	end,
 }
--- The sort's range start: this harness holds no learn source, so the bundle's first threshold is the start (#519).
-function ns.RangeThresholds(_, recipeID)
-	return ns.Model.Get(recipeID)
-end
 local env = setmetatable({
 	ProfessionsFrame = frame,
 	Professions = {
@@ -214,7 +179,6 @@ local env = setmetatable({
 	EventRegistry = { RegisterCallback = noop },
 	Menu = { ModifyMenu = noop },
 	ScrollBoxConstants = { RetainScrollPosition = true },
-	CreateTreeDataProvider = Provider,
 	hooksecurefunc = function()
 		error("native recipe methods must stay unhooked")
 	end,
@@ -225,8 +189,12 @@ ns.AttachRecipeList()
 
 -- Decorating a row draws our text from a weak table, never a field on the client's row: a written field
 -- is the taint the row's own click path carried (#350).
-local created = {}
+local created, scripts = {}, {}
 local row = {
+	HookScript = function(_, name, hook)
+		assert(not scripts[name], "redrawing a row does not hook the same script twice")
+		scripts[name] = hook
+	end,
 	Count = Font(),
 	Label = Font(),
 	LockedIcon = {
@@ -257,7 +225,6 @@ decorate(ns, row, {
 assert(row.SkillUpText == nil, "SkillUp writes no field on the client's recipe row")
 assert(created[#created]:IsShown(), "the row text is drawn")
 
--- A sort replaces the client's provider; Default puts the client's own back in place, with no Init.
 box.frames = {
 	{
 		row,
@@ -279,25 +246,16 @@ local native = Tree({
 		end,
 	},
 })
-ns.db.sortMode = "skill"
 box:SetDataProvider(native)
-assert(box:GetDataProvider() ~= native, "a chosen sort replaces the client's provider")
-local sortedNodes = box:GetDataProvider():GetRootNode():GetNodes()
-assert(sortedNodes[1]:GetData() == clientData, "the sort keeps the client's own node data in the list")
--- A redraw that builds the same rows keeps the shown provider: replacing it clears the client's row selection.
-local shownSorted = box:GetDataProvider()
-stale.recipeList()
-assert(box:GetDataProvider() == shownSorted, "a redraw with the same rows keeps the shown provider")
-ns.db.sortMode = "blizzard"
-stale.recipeList()
-assert(inits == 0, "a settings change never rebuilds Blizzard's crafting page")
-assert(box:GetDataProvider() == native, "Default restores the client's own provider")
-
 -- A row setting change redraws the rows on screen without rebuilding the page either.
 ns.db.showRowText = false
 craftable = 3
 stale.recipeList()
+assert(box:GetDataProvider() == native, "redrawing keeps the native provider")
 assert(inits == 0, "a row setting change never rebuilds Blizzard's crafting page")
 assert(row.Count:IsShown() and row.Count:GetText() == " (3) ", "the rows redraw from what they hold")
 
-print("recipe_list_taint_spec: 9 checks passed")
+assert(scripts.OnLeave == ns.HideOwnedTooltip, "leaving a row dismisses its addon tooltip")
+assert(scripts.OnHide == ns.HideOwnedTooltip, "hiding a row also dismisses its addon tooltip")
+
+print("recipe_list_taint_spec: 11 checks passed")

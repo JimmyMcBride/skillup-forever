@@ -1,18 +1,11 @@
 -- luacheck: read globals scenario ADDON
+local guarded = dofile("tests/sim/guarded_scenario.lua")(scenario, ADDON)
 local ForeverCore = dofile("tests/forever_core.lua")
 
 local function RecipeRow(sim, recipeID)
 	for _, row in ipairs(sim:recipeRows()) do
 		if row.recipeInfo.recipeID == recipeID then
 			return row.frame, row.recipeInfo
-		end
-	end
-end
-
-local function PreviewButton(row)
-	for _, child in ipairs({ row:GetChildren() }) do
-		if child:IsObjectType("Button") and child:IsVisible() and child:IsMouseClickEnabled() then
-			return child
 		end
 	end
 end
@@ -34,7 +27,7 @@ local function FindText(frame, excluded, text)
 	end
 end
 
-scenario("clicking an unlearned recipe previews it without changing the crafting selection", {
+guarded("clicking an unlearned recipe previews it without changing the crafting selection", {
 	addons = ForeverCore.addons(),
 }, function(sim)
 	local learned, unlearned = 2660, 2665
@@ -54,7 +47,7 @@ scenario("clicking an unlearned recipe previews it without changing the crafting
 			},
 		},
 	}
-	-- The client has spell, item and tool data. SkillUp's bundle supplies the unlearned row, its ingredient
+	-- The client has spell, item and tool data. SkillUp's bundle supplies the unlearned recipe, its ingredient
 	-- and the trainer requirement.
 	sim.world.spells[unlearned] = { name = name }
 	sim.items[2863] = { name = name, icon = 135248, sell = 20 }
@@ -95,8 +88,15 @@ scenario("clicking an unlearned recipe previews it without changing the crafting
 			return "eui"
 		end,
 	}
-	sim:login({ savedVariables = { SkillUpForeverDB = { showUnlearned = true, vendor = { [2836] = 45 } } } })
+	sim:login({ savedVariables = { SkillUpForeverDB = { vendor = { [2836] = 45 } } } })
 
+	local ns
+	for _, addon in ipairs(sim.loader.addons) do
+		if addon.name == ADDON then
+			ns = addon.ns
+		end
+	end
+	assert(ns, "SkillUp loaded")
 	local page = sim:openProfessions(164).CraftingPage
 	local list, form = page.RecipeList, page.SchematicForm
 	assert(sim.G.C_TradeSkillUI.GetRecipeInfo(unlearned) == nil, "the preview recipe is absent from the client")
@@ -165,10 +165,10 @@ scenario("clicking an unlearned recipe previews it without changing the crafting
 	end
 
 	local function OpenPreview()
-		local row, info = RecipeRow(sim, unlearned)
-		assert(row and info.skillUpUnlearned, "the bundled recipe is listed")
-		assert(not row:IsMouseClickEnabled(), "the native unlearned row cannot select a crafting recipe")
-		sim:click(assert(PreviewButton(row), "the unlearned row has its own preview click target"))
+		assert(not RecipeRow(sim, unlearned), "the bundled recipe stays out of the native list")
+		sim:input(function()
+			ns.ShowRecipe(unlearned, true)
+		end)
 		sim:expectNoErrors(ADDON)
 		local pane = assert(PreviewPane(), "the preview shows the recipe name in the details area")
 		AssertNativeStyle()
@@ -294,12 +294,6 @@ scenario("clicking an unlearned recipe previews it without changing the crafting
 	assert(requirements:GetText() == metRequirements, "returning to station range clears the missing requirement color")
 	toolMet = false
 	-- The settings page's checkbox writes the saved value and reports a settings change (UI/Settings.lua).
-	local ns
-	for _, entry in ipairs(sim.loader.addons) do
-		if entry.name == ADDON then
-			ns = entry.ns
-		end
-	end
 	sim.G.SkillUpForeverDB.detailsBar = false
 	ns.Changed("settings")
 	assert(not bar:IsShown(), "the preview obeys the thresholds bar setting")
@@ -315,7 +309,7 @@ scenario("clicking an unlearned recipe previews it without changing the crafting
 	assert(reagent.Button.Icon:GetTexture() == 135236, "the native reagent slot shows the reagent icon")
 	assert(not reagent.Button.Count:IsShown(), "the icon has no overlapping count")
 	sim:hover(reagent)
-	local tooltip = assert(sim.G.SkillUpForeverRecipePreviewTooltip, "the preview owns its reagent tooltip")
+	local tooltip = assert(sim.G.SkillUpForeverTooltip, "SkillUp created its tooltip")
 	assert(tooltip:IsShown() and tooltip:IsOwned(reagent), "the reagent shows its item tooltip")
 	for field, slot in pairs(sim.taint.slots[sim.G.GameTooltip] or {}) do
 		assert(slot.addon ~= ADDON, "the preview reagent wrote to Blizzard's tooltip: " .. tostring(field))

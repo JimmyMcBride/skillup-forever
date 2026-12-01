@@ -69,7 +69,6 @@ local function CheckRoute(line, name, recipeID, required, other, skill)
 	addon.Catalogue.EnsureProfession(line)
 	test.Advance(0)
 
-	equal(#addon.UnlearnedRecipes(profession), 0, name .. " hides the locked recipe from its unlearned list")
 	equal(#addon.PlanRoute(profession).training, 0, name .. " does not send the wrong specialist shopping or training")
 	if item then
 		equal(#addon.RecipeSuggestions(profession, skill), 0, name .. " does not suggest the locked pattern")
@@ -77,7 +76,6 @@ local function CheckRoute(line, name, recipeID, required, other, skill)
 
 	test.known[other], test.known[required] = nil, true
 	test.Fire("SPELLS_CHANGED")
-	equal(#addon.UnlearnedRecipes(profession), 1, name .. " lists the recipe after specialising")
 	local learned = addon.PlanRoute(profession)
 	equal(#learned.training, 1, name .. " replans after specialising")
 	equal(learned.training[1].recipeID, recipeID, name .. " recommends the right lesson")
