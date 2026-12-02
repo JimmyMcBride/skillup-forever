@@ -39,6 +39,10 @@ function PanelTemplates_DeselectTab(tab) end
 ---@param absoluteTextSize number?
 function PanelTemplates_TabResize(tab, padding, absoluteSize, minWidth, maxWidth, absoluteTextSize) end
 
+-- The client's heading over unlearned recipes in its list (GlobalStrings).
+---@type string
+PROFESSIONS_CATEGORY_UNLEARNED = ""
+
 -- The client's words for a buff effect's stat, armour, spell and resistance rows (GlobalStrings).
 ---@type string
 STAT_ATTACK_POWER = ""
@@ -547,6 +551,7 @@ function CreateSettingsButtonInitializer(name, buttonText, onClick, tooltip, add
 
 ---@class TradeSkillRecipeInfo
 ---@field favoritesInstance? boolean
+---@field skillUpUnlearned? SkillUpUnlearnedRecipe
 
 -- TooltipData's ID is supplied for item/spell tooltips in Forever, but is absent
 -- from Ketho's hand-written TooltipData structure at the pinned revision.

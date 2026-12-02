@@ -67,6 +67,10 @@ local ns = {
 }
 
 local env = setmetatable({
+	-- The overlay's watcher; these specs never draw the overlay.
+	CreateFrame = function()
+		return { SetScript = function() end }
+	end,
 	ProfessionsFrame = frame,
 	Professions = {
 		GetHighestLearnedRecipe = function(info)

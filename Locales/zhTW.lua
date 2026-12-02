@@ -7,7 +7,6 @@ local L = ns.L
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每個配方旁顯示金錢。關閉後價格仍顯示在配方滑鼠提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行顯示價格" -- mt
-L["Tooltips"] = "提示資訊" -- mt
 L["Show recipe tooltip on hover"] = "滑鼠指向時顯示配方提示" -- mt
 L["Show the SkillUp tooltip beside the Professions window when hovering a recipe. Turn it off to keep the reagents clear."] =
 	"滑鼠指向配方時在專業視窗旁顯示 SkillUp 提示。關閉可避免遮擋材料。" -- mt
@@ -73,6 +72,7 @@ L["Buy reagents"] = "購買材料"
 L["Buy reagents at the auction house"] = "在拍賣場購買材料"
 L["Buy these items on the Merchant tab."] = "在「商人」分頁購買這些物品。" -- mt
 L["Can learn it"] = "可以學習"
+L["Cheapest skill-up"] = "最便宜的技能提升"
 L["Chest"] = "胸部"
 L["Click for a waypoint to %s."] = "點擊設定前往%s的導航點。"
 L["Click for a waypoint."] = "點擊設定導航點。"
@@ -140,14 +140,15 @@ L["Needs %s %d"] = "需要%s %d"
 L["Needs %s, sells back %s"] = "需要 %s，賣出返還 %s"
 L["Needs %s, sells back %s (incomplete)"] = "需要 %s，賣出返還 %s（不完整）"
 L["Net per craft"] = "每次製造淨成本"
+L["Newest recipes first"] = "最新配方優先"
 L["Next to the recipe"] = "配方旁邊"
 L["No crafted gear for your level and class yet."] = "暫無適合你等級和職業的製造裝備。"
 L["No crafted gear you can make yet. Tick the box above to see gear you cannot make."] =
 	"暫無你能製造的裝備。勾選上方的選項以查看你不能製造的裝備。"
 L["No skill data for this recipe yet."] = "此配方暫無技能資料。"
 L["No trainer teaches this rank: a book does."] = "沒有訓練師教授此等級：需要書籍。"
-L["No trainer teaches this rank: a quest does."] = "沒有訓練師教授此等級：需要任務。"
 L["Preview recipe"] = "預覽配方" -- mt
+L["No trainer teaches this rank: a quest does."] = "沒有訓練師教授此等級：需要任務。"
 L["Not this recipe"] = "不要此配方"
 L["Nothing priced you know skills up past %d."] = "你已知且有價格的配方都無法將技能提升到%d以上。"
 L["Nothing to buy for this route."] = "此路線無需購買任何物品。"
@@ -223,7 +224,9 @@ L["Show the levelling route tab"] = "顯示升級路線標籤頁"
 L["Show tracked professions"] = "顯示追蹤的專業技能"
 L["Skill  %d/%d     Target"] = "技能  %d/%d     目標"
 L["Skill points a craft"] = "每次製造技能點"
+L["Skill range start"] = "區間起點"
 L["Skill range starts at %d"] = "區間起點為%d"
+L["Skill-up chance"] = "技能提升機率"
 L["Skill-up chance and cost per skill-up at the right of each recipe."] =
 	"在每個配方右側顯示技能提升機率和每點技能成本。"
 L["Skill-up chance: %d%%"] = "技能提升機率：%d%%"
@@ -231,6 +234,7 @@ L["SkillUp report"] = "SkillUp報告"
 L["Skipped (%d)"] = "已跳過（%d）"
 L["Skipped (%d):"] = "已跳過（%d）："
 L["Sold by"] = "出售者"
+L["Sort recipes"] = "配方排序"
 L["Source"] = "來源"
 L["Source unknown"] = "來源不明"
 L["Stop tracking"] = "停止追蹤"
@@ -244,6 +248,7 @@ L["The route asks for %d to reach %d in 9 runs of 10; a worse run needs more."] 
 L["The source of this recipe isn't known."] = "此配方的來源不明。"
 L["To buy"] = "待購買"
 L["Tool"] = "工具"
+L["Tooltips and sorting"] = "滑鼠提示和排序"
 L["Track"] = "追蹤"
 L["Tracker scale"] = "追蹤器大小"
 L["Train %s"] = "學習%s"
@@ -311,6 +316,7 @@ L["quest"] = "任務"
 L["recipe %d"] = "配方%d"
 L["route set to %s, %s."] = "已設定前往%s的路線，%s。"
 L["searching for %s: you need %d more."] = "正在搜尋%s：你還需要%d個。"
+L["sorting failed and has been turned off: %s"] = "排序失敗，已關閉：%s"
 L["the %s book"] = "書籍%s"
 L["the %s quest"] = "任務%s"
 L["the reagent names are still loading; search again in a moment."] =
@@ -390,9 +396,13 @@ L["The newest pin takes priority where skill ranges overlap."] =
 	"技能範圍重疊時，最近釘選的配方優先。" -- mt
 L["Pinned (%d)"] = "已釘選（%d）" -- mt
 L["crafted"] = "製作" -- mt
+L["List unlearned recipes"] = "列出未學習的配方"
+L["Adds the recipes of the open profession you have not learned under an Unlearned divider, greyed and marked with a trainer or recipe item and the skill it asks. Click a row to preview the recipe."] =
+	"在「未學習」分隔線下列出目前專業中你尚未學習的配方，以灰色顯示，並標明訓練師或配方以及所需技能。點擊項目即可預覽配方。"
 L["Not learned · %s"] = "未學習 · %s"
 L["Trainer"] = "訓練師"
 L["Recipe item"] = "配方"
+L["listing unlearned recipes failed: %s"] = "列出未學習的配方失敗：%s"
 L["Nothing on this route can be gathered, fished or looted by you, so the switch changes nothing for it."] =
 	"這條路線沒有你可以採集、釣魚或從生物身上拾取的東西，所以此開關不會改變什麼。" -- mt
 L["Loot %d %s from creatures"] = "從生物身上拾取 %d 個%s" -- mt
@@ -411,6 +421,9 @@ L["A reagent you gather, loot or already own costs what selling it would bring -
 	"A reagent you gather, loot or already own costs what selling it would bring - its auction price after the 5% cut, or its vendor sell price if that is more - instead of counting as free. With no market price it stays unpriced rather than free. Auction prices need Auctionator/TradeSkillMaster / AHDB / Naowh Forever / Forever Ledger." -- mt
 
 -- Shared debug log (ForeverCore's Core/Log.lua).
+L["Only buffs for your level"] = "僅顯示適合你等級的增益"
+L["Lists only the recipes whose product is a buff you can use at your level: elixirs, flasks, Well Fed food, protection potions, stones, oils and armour kits. Highest required level first. Learned recipes come first, then unlearned ones when those are listed."] =
+	"僅列出產物是你在目前等級可使用的增益的配方：藥劑、精煉藥劑、飽食食物、防護藥水、磨刀石、油和護甲套裝。所需等級最高的排在最前。已學習的配方排在前，未學習的配方在列出時排在後面。"
 L["%s: %s"] = "%s：%s" -- mt
 L["%s drops in %s"] = "%s 在 %s 掉落" -- mt
 L["Made by %s %d"] = "%s %d 製作" -- mt
@@ -490,6 +503,9 @@ L["Auctionator"] = "Auctionator"
 L["Skill %d to %d, %s"] = "技能%d至%d，%s" -- mt
 L["Skill %d to %d, %s, at %s"] = "技能%d至%d，%s，地點：%s" -- mt
 L["%s, uses materials you have"] = "%s，使用你已有的材料" -- mt
+L["Unlearned recipe order"] = "未學配方排序" -- mt
+L["How recipes you have not learned are ordered. Learned recipes keep the selected recipe order."] =
+	"尚未學會的配方的排序方式。已學配方保留所選的排序方式。" -- mt
 L["TSM regional sales per day"] = "TSM地區每日銷量" -- mt
 L["Average sold per auction house in your region, reported by TSM."] =
 	"TSM回報的所在地區每個拍賣行的平均銷量。" -- mt
@@ -511,6 +527,8 @@ L["Include Working Overtime estimate"] = "計入Working Overtime估算" -- mt
 
 L["No trainer of your faction teaches this recipe."] = "你的陣營沒有訓練師教授這個配方。" -- mt
 L["%s (level %d)"] = "%s（等級 %d）" -- mt
+
+L["Highest craft profit"] = "單次製作利潤最高" -- mt
 
 L["AHDB"] = "AHDB" -- mt
 
@@ -539,6 +557,9 @@ L["Run a full scan in Forever Ledger, or visit a vendor, to price reagents."] =
 
 L["Choose Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger. The chosen price wins; the others fill gaps. Tooltips show the observation's age when known."] =
 	"選擇Auctionator、TradeSkillMaster、AHDB、Naowh Forever或Forever Ledger。優先採用所選來源的價格，其他來源補充缺失價格。已知記錄時間時，滑鼠提示會顯示其距今時間。" -- mt
+
+L["Sort recipes in one list, learned first, then unlearned. Highest craft profit includes grey recipes. Default restores categories."] =
+	"將配方排在同一清單中，已學會的在前，未學會的在後。單次製作利潤排序包含灰色配方。預設恢復分類。" -- mt
 
 L["These reagents have no vendor price. Auction prices need Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger."] =
 	"這些材料沒有商人價格。拍賣價需要Auctionator/TradeSkillMaster, AHDB, Naowh Forever, Forever Ledger。" -- mt

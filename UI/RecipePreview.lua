@@ -536,9 +536,9 @@ local function OnRowEnter(button)
 	end
 end
 
+-- A modified click's link or tracking toggle, as the client's recipe row does it, without its selection.
 ---@param recipe TradeSkillRecipeInfo
-local function HandleNativeRecipeShortcut(recipe)
-	-- Preserve Blizzard's shortcuts without invoking the row's selection handler.
+function ns.HandleRecipeShortcut(recipe)
 	local id = recipe.recipeID
 	local link = ns.Readable(C_TradeSkillUI.GetRecipeLink(id))
 	if link and HandleModifiedItemClick(link) then
@@ -593,7 +593,7 @@ function ns.AttachRecipePreview(page)
 			return
 		end
 		if IsModifiedClick() then
-			HandleNativeRecipeShortcut(recipe)
+			ns.HandleRecipeShortcut(recipe)
 			return
 		end
 		local row = button:GetParent() --[[@as SkillUpRecipeRow]]

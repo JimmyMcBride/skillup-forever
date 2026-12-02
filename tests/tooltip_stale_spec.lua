@@ -6,7 +6,8 @@ local equal = Client.equal
 
 local THREAD, SELLER = 2321, 301
 
--- A frame or region that records its anchors, text and visibility; anything else is accepted and ignored.
+-- A frame or region that records its anchors, text and visibility; any other method is accepted and ignored, and an
+-- unset field (a lowercase key) reads as nil, as on a game frame.
 local function Region()
 	local methods = {
 		SetPoint = function(self, ...)
@@ -42,7 +43,7 @@ local function Region()
 	}
 	return setmetatable({ points = {}, scripts = {} }, {
 		__index = function(_, key)
-			return methods[key] or function() end
+			return methods[key] or (key:match("^%u") and function() end or nil)
 		end,
 	})
 end

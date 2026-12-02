@@ -4,6 +4,7 @@ local _, ns = ...
 if ns.broken then
 	return
 end
+local L = ns.L
 ---@type SkillUpRecipeList
 local recipeList
 
@@ -114,6 +115,426 @@ local function Redecorate()
 	end)
 end
 
+---@type table<string, SkillUpSortKey>
+local SORT_KEYS = {
+	skill = function(recipeInfo, ctx)
+		local t = ns.RangeThresholds(ctx, recipeInfo.recipeID)
+		return t and t[1] or math.huge
+	end,
+	-- Trainers teach recipes in the order of the skill they need, so the highest range start is the one
+	-- learned most recently (#486). The start is where a recipe can first be learned, not the client's
+	-- placeholder first threshold (#519).
+	newest = function(recipeInfo, ctx)
+		local t = ns.RangeThresholds(ctx, recipeInfo.recipeID)
+		return t and -t[1] or math.huge
+	end,
+	chance = function(recipeInfo, ctx)
+		local chance = ns.Describe(recipeInfo, ctx).chance
+		return chance and -chance or math.huge
+	end,
+	profit = function(recipeInfo)
+		return ns.NetCost(recipeInfo.recipeID) or math.huge
+	end,
+	cost = function(recipeInfo, ctx)
+		return ns.Describe(recipeInfo, ctx).perSkillUp or math.huge
+	end,
+}
+
+-- The buff filter's default order: highest required level first.
+---@param recipeInfo TradeSkillRecipeInfo
+---@return number
+local function BuffLevelKey(recipeInfo)
+	return -(ns.BuffLevel(recipeInfo.recipeID) or 0)
+end
+
+-- The sorted, buff-filtered or extended list is SkillUp's own frame over the client's recipe rows. It never
+-- writes the client's list: replacing its data provider made Professions refresh its item context from addon
+-- code, and the bank and bag item buttons then read that tainted state and were blocked (#1061, #1062). The
+-- client's list stays underneath, still the one a recipe is selected in.
+---@type Frame?
+local overlay
+---@type SkillUpList
+local overlayList
+-- The client's data provider the overlay last read, and whether something it draws has changed since.
+---@type SkillUpTreeProvider?
+local readProvider
+local dirty = true
+-- Whether the last build succeeded: a failed one leaves the client's own list uncovered until a change builds again.
+local built = false
+-- The recipe name ns.ShowRecipe typed into the client's search box, and the recipe it is finding. The client
+-- keeps its old selection when a search hides it, so the player selects the one row the search leaves: the
+-- overlay steps aside until they have, and keeps the list it drew before the search narrowed the client's.
+---@type string?
+local findName
+---@type integer?
+local findRecipe
+-- What the search box held before, put back once the found row is selected.
+---@type string?
+local priorSearch
+local shownRecipe
+local warned = false
+---@type table<integer, true>
+local pendingLevels = {}
+
+---@return boolean
+local function OverlayWanted()
+	local db = ns.db
+	if not (db.sortMode ~= "blizzard" or db.buffsOnly or db.showUnlearned) then
+		return false
+	end
+	-- A linked or guild window lists someone else's recipes. Gamepad navigation focuses every visible button, the
+	-- client's rows under the overlay included, and keeping them out would write the client's frames (#1083).
+	return not (C_TradeSkillUI.IsTradeSkillLinked() or C_TradeSkillUI.IsTradeSkillGuild() or ns.GamepadUI())
+end
+
+-- The client's recipe search is a case-insensitive name filter it applies to its own rows. A bundled recipe the
+-- client does not list never reaches that filter, so it passes the same test here.
+---@param name string
+---@param search string?
+---@return boolean
+local function MatchesSearch(name, search)
+	if not search or search == "" then
+		return true
+	end
+	return strfind(strlower(name), strlower(search), 1, true) ~= nil
+end
+
+-- Read the output, not the scroll that teaches the recipe. An active level range needs a known output level:
+-- an uncached item cannot match yet, and ITEM_DATA_LOAD_RESULT redraws the list when the client has it.
+---@param recipeID integer
+---@param minimum number
+---@param maximum number
+---@return boolean
+local function MatchesItemLevel(recipeID, minimum, maximum)
+	if minimum == 0 and maximum == 0 then
+		return true
+	end
+	local recipe = ns.RecipeData[recipeID]
+	local output = recipe and recipe.output
+	local level
+	if output then
+		local _, _, _, itemLevel = C_Item.GetItemInfo(output.itemID)
+		level = itemLevel
+		if not level then
+			pendingLevels[output.itemID] = true
+			ns.RequestItemData(output.itemID)
+		end
+	end
+	return level ~= nil and level >= minimum and level <= maximum
+end
+
+---@param entry SkillUpUnlearnedRecipe
+---@param ctx SkillUpContext
+---@return boolean
+local function CanGainSkill(entry, ctx)
+	if ctx.capped then
+		return false
+	end
+	local thresholds = ns.RangeThresholds(ctx, entry.recipeID, entry.thresholds)
+	local chance = ns.Model.Chance(thresholds, ctx.skill)
+	return chance ~= nil and chance > 0
+end
+
+-- The row data for one recipe the bundle knows this character has not learned.
+---@param entry SkillUpUnlearnedRecipe
+---@return TradeSkillRecipeInfo
+local function UnlearnedInfo(entry)
+	-- The overlay and tooltip read only these fields; the client's full record needs data this recipe has
+	-- never loaded.
+	---@diagnostic disable-next-line: missing-fields
+	return {
+		recipeID = entry.recipeID,
+		name = entry.name,
+		learned = false,
+		canSkillUp = false,
+		skillUpUnlearned = entry,
+	} --[[@as TradeSkillRecipeInfo]]
+end
+
+-- The bundled recipes missing from the client's list that pass the client's own filters.
+---@param seen table<integer, boolean>
+---@param ctx SkillUpContext
+---@param search string?
+---@return TradeSkillRecipeInfo[]
+local function UnlearnedMissing(seen, ctx, search)
+	local missing = {}
+	local getOnlySkillUps = C_TradeSkillUI.GetOnlyShowSkillUpRecipes
+	local onlySkillUps = getOnlySkillUps and ns.Readable(getOnlySkillUps())
+	local minimum, maximum = 0, 0
+	if C_TradeSkillUI.GetRecipeItemLevelFilter then
+		local low, high = C_TradeSkillUI.GetRecipeItemLevelFilter()
+		minimum, maximum = low or 0, high or 0
+	end
+	for _, entry in ipairs(ns.UnlearnedRecipes(ctx)) do
+		if
+			not seen[entry.recipeID]
+			and MatchesSearch(entry.name, search)
+			and (not onlySkillUps or CanGainSkill(entry, ctx))
+			and MatchesItemLevel(entry.recipeID, minimum, maximum)
+		then
+			seen[entry.recipeID] = true
+			missing[#missing + 1] = UnlearnedInfo(entry)
+		end
+	end
+	return missing
+end
+
+---@param list TradeSkillRecipeInfo[]
+---@param key SkillUpSortKey
+---@param ctx SkillUpContext?
+local function SortRecipes(list, key, ctx)
+	local keys = {}
+	for _, info in ipairs(list) do
+		keys[info] = key(info, ctx)
+	end
+	table.sort(list, function(a, b)
+		if keys[a] ~= keys[b] then
+			return keys[a] < keys[b]
+		end
+		local order = strcmputf8i(a.name, b.name)
+		return order < 0 or (order == 0 and a.recipeID < b.recipeID)
+	end)
+end
+
+---@param recipeInfo TradeSkillRecipeInfo
+---@return fileID|string
+local function RecipeIcon(recipeInfo)
+	if recipeInfo.icon then
+		return recipeInfo.icon
+	end
+	local recipe = ns.RecipeData[recipeInfo.recipeID]
+	local output = recipe and recipe.output
+	return output and C_Item.GetItemIconByID(output.itemID) or 134400
+end
+
+---@param recipeInfo TradeSkillRecipeInfo
+---@param ctx SkillUpContext?
+---@param selected integer?
+---@return SkillUpListEntry
+local function Entry(recipeInfo, ctx, selected)
+	local info = recipeInfo.learned and Professions.GetHighestLearnedRecipe(recipeInfo) or recipeInfo
+	local unlearned = recipeInfo.skillUpUnlearned
+		or (not recipeInfo.learned and ctx and ns.LearnSource(ctx, recipeInfo.recipeID))
+	---@type SkillUpListEntry
+	local entry = {
+		text = recipeInfo.name,
+		icon = RecipeIcon(recipeInfo),
+		current = recipeInfo.recipeID == selected,
+		enter = function(line)
+			ns.ShowRecipeTooltip(ns, line --[[@as SkillUpRecipeRow]], { recipeInfo = recipeInfo })
+		end,
+		click = function()
+			if IsModifiedClick() then
+				ns.HandleRecipeShortcut(recipeInfo)
+			else
+				ns.ShowRecipe(recipeInfo.recipeID, true)
+			end
+		end,
+	}
+	if not recipeInfo.learned then
+		entry.color = GRAY_FONT_COLOR
+		if unlearned then
+			entry.detail = ns.LearnSourceText(unlearned)
+		end
+		return entry
+	end
+	-- The client's own right-click on a learned row: favourite or unfavourite it.
+	entry.menu = function(_, root)
+		local favorite = C_TradeSkillUI.IsRecipeFavorite(recipeInfo.recipeID)
+		root:CreateButton(favorite and BATTLE_PET_UNFAVORITE or BATTLE_PET_FAVORITE, function()
+			C_TradeSkillUI.SetRecipeFavorite(recipeInfo.recipeID, not favorite)
+		end)
+	end
+	local count = CraftableCount(info.recipeID)
+	if count > 0 then
+		entry.text = string.format("%s (%d)", recipeInfo.name, count)
+	end
+	local d = ns.Describe(info, ctx)
+	entry.color = ns.COLORS[d.color] or HIGHLIGHT_FONT_COLOR
+	if ns.db.showRowText then
+		entry.detail = ns.FormatRow(d)
+		entry.detailColor = ns.RowColor(d)
+	end
+	return entry
+end
+
+-- The client's recipes in its own order, by category, then learned and unlearned apart. A favourite is listed
+-- once, in its own category.
+---@param node SkillUpTreeNode
+---@param out { heading?: string, info?: TradeSkillRecipeInfo }[]
+---@param seen table<integer, boolean>
+local function Collect(node, out, seen)
+	for _, child in ipairs(node:GetNodes()) do
+		local data = child:GetData()
+		local info = data.recipeInfo
+		if info then
+			if not info.favoritesInstance and not seen[info.recipeID] then
+				seen[info.recipeID] = true
+				out[#out + 1] = { info = info }
+			end
+		else
+			if data.categoryInfo and data.categoryInfo.name then
+				out[#out + 1] = { heading = data.categoryInfo.name }
+			end
+			Collect(child, out, seen)
+		end
+	end
+end
+
+-- Fills the overlay from the client's own rows, so every filter the client applies (search, learned,
+-- unlearned, makeable, skill-up, categories) applies here too.
+---@param provider SkillUpTreeProvider
+---@param search string?
+local function Build(provider, search)
+	pendingLevels = {}
+	local ctx = ns.SkillContext()
+	local selected = shownRecipe
+	local level = UnitLevel("player") or 0
+	local items, seen = {}, {}
+	Collect(provider:GetRootNode(), items, seen)
+	local learned, unlearned = {}, {}
+	for _, item in ipairs(items) do
+		local info = item.info
+		if info and (not ns.db.buffsOnly or ns.UsableBuff(info.recipeID, level)) then
+			local list = info.learned and learned or unlearned
+			list[#list + 1] = info
+		end
+	end
+	if ns.db.showUnlearned and ctx then
+		for _, info in ipairs(UnlearnedMissing(seen, ctx, search)) do
+			if not ns.db.buffsOnly or ns.UsableBuff(info.recipeID, level) then
+				unlearned[#unlearned + 1] = info
+			end
+		end
+	end
+	local key = SORT_KEYS[ns.db.sortMode] or (ns.db.buffsOnly and BuffLevelKey or nil)
+	local unlearnedKey = SORT_KEYS[ns.db.unlearnedSortMode] or SORT_KEYS.skill
+	overlayList:Begin()
+	if key then
+		SortRecipes(learned, key, ctx)
+		for _, info in ipairs(learned) do
+			overlayList:Line(Entry(info, ctx, selected))
+		end
+	else
+		-- Default order: the client's categories as it draws them, each heading once it holds a recipe.
+		local heading
+		for _, item in ipairs(items) do
+			if item.heading then
+				heading = item.heading
+			elseif item.info.learned and (not ns.db.buffsOnly or ns.UsableBuff(item.info.recipeID, level)) then
+				if heading then
+					overlayList:Heading(heading)
+					heading = nil
+				end
+				overlayList:Line(Entry(item.info, ctx, selected))
+			end
+		end
+	end
+	if #unlearned > 0 then
+		SortRecipes(unlearned, unlearnedKey, ctx)
+		overlayList:Heading(PROFESSIONS_CATEGORY_UNLEARNED)
+		for _, info in ipairs(unlearned) do
+			overlayList:Line(Entry(info, ctx, selected))
+		end
+	end
+	overlayList:Finish()
+end
+
+-- Over the client's rows and scroll bar, under its search box and filter. Its background is the client's own list
+-- art at the list's full size, clipped to the overlay, so it lines up with what it covers. Built the first time it
+-- is wanted.
+---@return Frame
+local function CreateOverlay()
+	local frame = CreateFrame("Frame", nil, recipeList)
+	frame:SetPoint("TOPLEFT", recipeList.ScrollBox, "TOPLEFT", -4, 0)
+	frame:SetPoint("BOTTOMRIGHT", recipeList, "BOTTOMRIGHT", -6, 4)
+	-- Over the client's scroll box, its scroll target, rows and their children, each a level above the last.
+	frame:SetFrameLevel(recipeList:GetFrameLevel() + 10)
+	frame:SetClipsChildren(true)
+	frame:EnableMouse(true)
+	local background = frame:CreateTexture(nil, "BACKGROUND")
+	background:SetAtlas("Professions-background-summarylist") -- art-ok: the list's own art at the list's own size
+	background:SetAllPoints(recipeList)
+	overlayList = ns.CreateList(frame)
+	return frame
+end
+
+---@param err unknown
+local function ReportBuildFailure(err)
+	if ns.db.sortMode ~= "blizzard" then
+		ns.SetSortMode("blizzard")
+		ns.Print(string.format(L["sorting failed and has been turned off: %s"], tostring(err)))
+	elseif not warned then
+		warned = true
+		ns.Print(string.format(L["listing unlearned recipes failed: %s"], tostring(err)))
+	end
+end
+
+-- Called every frame the client's list is on screen. The client builds a new data provider from several of its
+-- own paths, and its callback registries are off limits (a registration there runs in the client's dispatch as
+-- addon code), so the overlay reads what changed: a few field reads when nothing has.
+local function Sync()
+	if not OverlayWanted() then
+		if overlay then
+			overlay:Hide()
+		end
+		-- Nothing below runs while the overlay is off: start afresh from the client's list when it is next wanted.
+		findName, findRecipe, priorSearch, readProvider, dirty, built = nil, nil, nil, nil, true, false
+		return
+	end
+	local frame = overlay or CreateOverlay()
+	overlay = frame
+	local search = recipeList.SearchBox:GetText()
+	if findName and search ~= findName then
+		findName, findRecipe, priorSearch = nil, nil, nil
+	end
+	local shown = ns.ShownRecipeID()
+	if findRecipe and shown == findRecipe then
+		-- Found: give the player back their own search, and the client rebuilds its full list from it.
+		local prior = priorSearch or ""
+		findName, findRecipe, priorSearch = nil, nil, nil
+		ns.SetRecipeSearch(prior)
+		return
+	end
+	-- Step aside while the client's search has found the recipe and the player has still to select it.
+	if findRecipe then
+		frame:Hide()
+		return
+	end
+	local provider = recipeList.ScrollBox:GetDataProvider()
+	if shown ~= shownRecipe then
+		shownRecipe = shown
+		dirty = true
+	end
+	-- The client's list narrowed to the found recipe: keep drawing the list from before the search.
+	if provider ~= readProvider and not (findName and readProvider) then
+		readProvider = provider
+		dirty = true
+	end
+	if dirty and readProvider and readProvider.GetRootNode then
+		dirty = false
+		-- The client's name filter, not the box: a level search such as "10-20" is an item level range to it.
+		local nameFilter = (not findName) and C_TradeSkillUI.GetRecipeItemNameFilter() or nil
+		local ok, err = pcall(Build, readProvider, nameFilter)
+		built = ok
+		if not ok then
+			ReportBuildFailure(err)
+		end
+	end
+	frame:SetShown(built)
+end
+
+-- ns.ShowRecipe typed this recipe's name into the client's search box to find its row.
+---@param name string
+---@param recipeID integer
+function ns.FindingRecipe(name, recipeID)
+	-- A second find before the first is selected keeps the player's search from before the first.
+	if not findName then
+		priorSearch = recipeList.SearchBox:GetText()
+	end
+	findName, findRecipe = name, recipeID
+end
+
 function ns.AttachRecipeList()
 	local craftingPage = ProfessionsFrame.CraftingPage --[[@as SkillUpCraftingPage]]
 	recipeList = craftingPage.RecipeList
@@ -124,7 +545,16 @@ function ns.AttachRecipeList()
 		DecorateRow(row, elementData)
 	end, ns)
 	EventRegistry:RegisterCallback("Professions.RecipeListOnEnter", ns.ShowRecipeTooltip, ns)
+	-- A plain frame of the addon's own, shown with the client's list, keeps the overlay in step.
+	CreateFrame("Frame", nil, recipeList):SetScript("OnUpdate", Sync)
+	ns.WhenEvent("ITEM_DATA_LOAD_RESULT", function(itemID)
+		if pendingLevels[itemID] then
+			pendingLevels[itemID] = nil
+			return "recipeFilter"
+		end
+	end)
 	ns.WhenStale("recipeList", function()
+		dirty = true
 		if recipeList:IsVisible() and ProfessionsFrame.professionInfo then
 			Redecorate()
 		end

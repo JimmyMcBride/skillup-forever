@@ -64,7 +64,9 @@ end
 
 ---@param row SkillUpListRow
 local function OnEnter(row)
-	if row.tooltip then
+	if row.enter then
+		row.enter(row)
+	elseif row.tooltip then
 		ShowTooltip(row)
 	end
 end
@@ -239,10 +241,11 @@ local function InitializeRow(row, elementData)
 	row.Detail:SetShown(entry.detail ~= nil)
 	row.Detail:SetTextColor((entry.detailColor or GRAY_FONT_COLOR):GetRGB())
 	row.tooltip = entry.tooltip
+	row.enter = entry.enter
 	row.click = entry.click
 	row.menu = entry.menu
 	row.current = entry.current
-	row:EnableMouse(entry.tooltip ~= nil or entry.click ~= nil or entry.menu ~= nil)
+	row:EnableMouse(entry.tooltip ~= nil or entry.enter ~= nil or entry.click ~= nil or entry.menu ~= nil)
 end
 
 ---@param heading SkillUpListHeading
@@ -328,15 +331,22 @@ end
 local function BuildLine(line)
 	line.kind = "line"
 	Wire(line)
+	-- The selected line keeps the same gold bar as a row's current step.
+	line.Current = line:CreateTexture(nil, "BACKGROUND")
+	line.Current:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight") -- art-ok: a highlight bar over the whole line
+	line.Current:SetVertexColor(NORMAL_FONT_COLOR:GetRGB())
+	line.Current:SetAlpha(0.55)
+	line.Current:SetAllPoints(line)
+	line.Current:Hide()
 	line.Icon = line:CreateTexture(nil, "ARTWORK")
 	line.Icon:SetPoint("LEFT", 8, 0)
-	line.Text = line:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	line.Text:SetJustifyH("LEFT")
-	line.Text:SetPoint("LEFT", line.Icon, "RIGHT", 8, 0)
-	line.Text:SetPoint("RIGHT", line, "RIGHT", -8, 0)
 	line.Detail = line:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	line.Detail:SetJustifyH("RIGHT")
 	line.Detail:SetPoint("RIGHT", line, "RIGHT", -8, 0)
+	-- One line high: a long name truncates before the detail instead of running under it.
+	line.Text = line:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	line.Text:SetJustifyH("LEFT")
+	line.Text:SetWordWrap(false)
 end
 
 ---@param line SkillUpListLine
@@ -359,10 +369,19 @@ local function InitializeLine(line, elementData)
 	line.Detail:SetText(entry.detail or "")
 	line.Detail:SetShown(entry.detail ~= nil)
 	line.Detail:SetTextColor((entry.detailColor or GRAY_FONT_COLOR):GetRGB())
+	line.Text:ClearAllPoints()
+	line.Text:SetPoint("LEFT", line.Icon, "RIGHT", 8, 0)
+	if entry.detail then
+		line.Text:SetPoint("RIGHT", line.Detail, "LEFT", -6, 0)
+	else
+		line.Text:SetPoint("RIGHT", line, "RIGHT", -8, 0)
+	end
+	line.Current:SetShown(entry.current == true)
 	line.tooltip = entry.tooltip
+	line.enter = entry.enter
 	line.click = entry.click
 	line.menu = entry.menu
-	line:EnableMouse(entry.tooltip ~= nil or entry.click ~= nil or entry.menu ~= nil)
+	line:EnableMouse(entry.tooltip ~= nil or entry.enter ~= nil or entry.click ~= nil or entry.menu ~= nil)
 end
 
 -- A list in the game's own scroll box list: rows the game draws its items with, headings and messages. A

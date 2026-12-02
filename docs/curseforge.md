@@ -44,8 +44,9 @@ These images are generated previews of the SkillUp UI.
 
 ## Features
 
-- **Recipe rows and tooltips.** Each recipe shows its skill-up chance, cost and colour thresholds, in the row and in its tooltip. See how many your bags can make after each name.
-- **Unlearned recipes.** Your route shows where to learn recipes and the skill they require. Right-click an unlearned recipe and choose **Preview recipe**.
+- **Recipe rows and tooltips.** Each recipe shows its skill-up chance, cost and colour thresholds, in the row and in its tooltip.
+- **A sortable recipe list.** See how many your bags can make after each name. Sort by difficulty range start, chance, cheapest skill-ups, highest craft profit or newest learned first.
+- **Unlearned recipes.** An optional setting lists them greyed under the learned ones, with their trainer or recipe item and required skill, by skill or newest first. Click one to preview its reagents and cost. Your route shows where to learn them.
 - **Levelling routes.** Crafts, trainer visits, skill books and rank quests to your target skill, in the order you craft them, with fees, tools and stations. Cheaper crafted reagents become their own steps, Craft next makes missing intermediates first, and right-clicking a recipe and choosing *Not this recipe* plans without it.
 - **Shopping lists.** Reagents are counted against bags and bank. Buying is the default, so materials your professions gather are bought unless you choose to gather them; track the list beside quests, buy vendor stock and keep an Auctionator list up to date. At the auction house, click *Search* in Professions for missing reagents.
 - **Trainers, reagents and gathering.** Trainers mark the best recipe to train next. Reagent tooltips, enabled in settings, show what tracked routes need; hold Shift for every recipe that uses the item, and each line names its profession. Herb and ore nodes show the skill they need, coloured at yours.
@@ -68,9 +69,9 @@ Open a profession and the numbers are already there.
 - `/skillup audit`, with a profession open, prints where the bundled thresholds differ from the colours the game shows.
 - `/skillup trainers` lists the trainer skill requirements SkillUp guessed and which ones a trainer has confirmed.
 
-Settings cover tooltips, recipe rows, prices, tabs and trainers. Crafted gear and reagent tooltips start off, each one setting away.
+Settings cover tooltips, recipe rows, prices, tabs, trainers and sorting. Crafted gear and reagent tooltips start off, each one setting away.
 
-Enable **Show prices on crafted item tooltips** under **Tooltips** to compare the lowest known crafting cost per item with its Auctionator sale estimate, including on item links in chat.
+Enable **Show prices on crafted item tooltips** under **Tooltips and sorting** to compare the lowest known crafting cost per item with its Auctionator sale estimate, including on item links in chat.
 
 For a bug report, paste `/skillup report`.
 

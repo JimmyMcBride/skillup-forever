@@ -932,6 +932,12 @@ local function FirstRecipeID(recipeInfo)
 	return recipeInfo and recipeInfo.recipeID
 end
 
+-- The first recipe of the chain the crafting page shows: the client's list rows are first ranks.
+---@return integer?
+function ns.ShownRecipeID()
+	return FirstRecipeID(ShownRecipe())
+end
+
 -- Whether the crafting page shows the route's recipe, rank chains included. The player selects it: a click on
 -- the recipe's name finds it in the client's list (ns.ShowRecipe), and nothing here selects for them.
 ---@param recipeID integer
@@ -1555,12 +1561,22 @@ function ns.ShowRecipe(recipeID, anyProfession)
 	ForeverCore.ProfessionTabs.ShowNative()
 	-- ShowNative gives the client its own crafting page back; showing the page from here would run its OnShow
 	-- as addon code (#350).
-	local craftingPage = ProfessionsFrame.CraftingPage --[[@as SkillUpCraftingPage]]
 	local shown = ShownRecipe()
 	if shown and FirstRecipeID(shown) == FirstRecipeID(info) then
+		-- No row is clicked and the client raises no selection change, so nothing else closes a preview over it.
+		ns.CloseRecipePreview()
 		return
 	end
-	craftingPage.RecipeList.SearchBox:SetText(info.name)
+	ns.FindingRecipe(info.name, FirstRecipeID(info))
+	ns.SetRecipeSearch(info.name)
+end
+
+-- The one place SkillUp writes the client's recipe search: finding a recipe's row, and putting the player's
+-- own search back once it is selected.
+---@param text string
+function ns.SetRecipeSearch(text)
+	local craftingPage = ProfessionsFrame.CraftingPage --[[@as SkillUpCraftingPage]]
+	craftingPage.RecipeList.SearchBox:SetText(text)
 end
 
 -- The route can show any of the player's professions inside an open Professions window.

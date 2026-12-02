@@ -261,7 +261,11 @@ local ns = {
 		reagentTooltip = "route",
 		recipeTooltip = "window",
 		rowCost = "skillup",
+		sortMode = "default",
+		unlearnedSortMode = "skill",
 		showRowText = true,
+		showUnlearned = false,
+		buffsOnly = false,
 		valueGathered = false,
 		gatheredValueSeen = true,
 		auctionOnly = false,
@@ -273,6 +277,8 @@ local ns = {
 	ROW_COST_OPTIONS = { { "skillup", "Per skill-up" }, { "craft", "Per craft" } },
 	PRICE_SOURCE_OPTIONS = { { "auctionator", "Auctionator" }, { "tsm", "TradeSkillMaster" } },
 	REAGENT_TOOLTIP_OPTIONS = { { "off", "Off" }, { "route", "Route" }, { "full", "Every recipe" } },
+	SORT_OPTIONS = { { "default", "Default" }, { "skill", "Skill" }, { "chance", "Chance" }, { "cost", "Cost" } },
+	UNLEARNED_SORT_OPTIONS = { { "skill", "Skill" }, { "newest", "Newest" } },
 	CRAFT_VALUE_OPTIONS = {
 		{ "none", "None" },
 		{ "vendor", "Vendor" },
@@ -349,9 +355,9 @@ refreshed = 0
 local groups = {
 	{
 		"Recipe rows",
-		"checkbox:includeWorkingOvertime checkbox:showRowText"
+		"checkbox:includeWorkingOvertime checkbox:showUnlearned checkbox:buffsOnly checkbox:showRowText"
 			.. " checkbox:showRowPrices dropdown:rowCost checkbox:showSkill checkbox:showTooltip"
-			.. " checkbox:detailsBar dropdown:recipeTooltip",
+			.. " checkbox:detailsBar dropdown:recipeTooltip dropdown:unlearnedSortMode",
 	},
 	{
 		"Prices",
@@ -365,8 +371,9 @@ local groups = {
 			.. " checkbox:merchantButton checkbox:auctionSearch checkbox:auctionShoppingLists checkbox:showTrainer",
 	},
 	{
-		"Tooltips",
-		"dropdown:reagentTooltip checkbox:craftedItemTooltip checkbox:showTooltipRoute" .. " checkbox:gatherTooltip",
+		"Tooltips and sorting",
+		"dropdown:reagentTooltip checkbox:craftedItemTooltip checkbox:showTooltipRoute"
+			.. " checkbox:gatherTooltip dropdown:sortMode",
 	},
 	{ "Addon", "checkbox:whatsNew" },
 }
@@ -410,7 +417,12 @@ assert(
 assert(craftValue.initializer.options()[3].text == "Auction" and craftValue.initializer.tooltip:find("5%% cut"))
 assert(craftValue.initializer.options()[4].text == "Region sale")
 assert(craftValue.initializer.tooltip:find("regional sales", 1, true), "the sales source is explained")
+assert(Row("sortMode").initializer.options()[1].text == "Default")
 assert(Row("auctionShoppingLists").initializer.setting.default == true, "persistent lists start on")
+assert(Row("showUnlearned").initializer.setting.default == false, "unlearned recipes start off")
+assert(Row("showUnlearned").initializer.tooltip:find("greyed"), "the unlearned list explains how it draws")
+assert(Row("buffsOnly").initializer.setting.default == false, "the buff filter starts off")
+assert(Row("buffsOnly").initializer.tooltip:find("Highest required level first"), "the buff filter explains its order")
 assert(Row("valueGathered").initializer.tooltip:find("vendor sell price if that is more"), "gathered value floor")
 assert(
 	Row("auctionOnly").initializer.tooltip:find("stays unpriced rather than free"),
@@ -423,11 +435,12 @@ assert(
 assert(Row("showRowText").initializer.tooltip:find("Skill%-up chance"))
 Row("showRowText").initializer.setting.changed()
 assert(refreshed == 1, "a change is reported once")
-for _, key in ipairs({ "priceSource", "craftValue", "reagentTooltip", "recipeTooltip", "rowCost" }) do
+for _, key in ipairs({ "priceSource", "craftValue", "sortMode", "reagentTooltip", "recipeTooltip", "rowCost" }) do
 	local row = Row(key)
 	local options = ns[({
 		priceSource = "PRICE_SOURCE_OPTIONS",
 		craftValue = "CRAFT_VALUE_OPTIONS",
+		sortMode = "SORT_OPTIONS",
 		reagentTooltip = "REAGENT_TOOLTIP_OPTIONS",
 		recipeTooltip = "RECIPE_TOOLTIP_OPTIONS",
 		rowCost = "ROW_COST_OPTIONS",
@@ -442,7 +455,9 @@ for _, key in ipairs({ "priceSource", "craftValue", "reagentTooltip", "recipeToo
 		assert(refreshed == before + 1, "one choice is reported once")
 	end
 end
-print("settings: native dropdowns, saved values, defaults, labels, callbacks: ok")
+ns.SetSortMode("skill")
+assert(Row("sortMode").initializer.setting:GetValue() == "skill", "recipe list sorting updates settings dropdown")
+print("settings: native dropdowns, saved values, defaults, labels, callbacks and external sorting: ok")
 
 local attachment = settings.SkillUpForever_trackerAttached
 assert(attachment:GetValue() == true, "tracker starts attached")

@@ -29,6 +29,8 @@ local DEFAULTS = {
 	includeWorkingOvertime = false, -- how the server applies the talent's bonus is not confirmed (#741)
 	workingOvertimeOffSeen = false, -- the estimate's off default has reached this player once (#741)
 	showRowText = true,
+	showUnlearned = false, -- also list recipes this character has not learned, greyed, with where they are learned
+	buffsOnly = false, -- list only recipes whose product is a buff this character's level can use
 	showSkill = false,
 	showTooltip = true,
 	recipeTooltip = "window", -- where the recipe tooltip goes: beside the Professions window, at the cursor, by the row
@@ -41,6 +43,8 @@ local DEFAULTS = {
 	gatheredValueSeen = false, -- the sale-value default has reached this player once (#807)
 	auctionOnly = false, -- a self-supplied reagent costs a market price, and is unpriced when none is known
 	restockCost = 0, -- copper for one trip to buy more after a route leg falls short; 0 never counts a trip
+	sortMode = "blizzard",
+	unlearnedSortMode = "skill",
 	showTrainer = true,
 	showRouteTab = true,
 	showProfessionTabs = true,
@@ -84,6 +88,18 @@ local DEFAULTS = {
 }
 
 ns.DEFAULTS = DEFAULTS
+ns.SORT_OPTIONS = {
+	{ "blizzard", DEFAULT },
+	{ "skill", L["Skill range start"] },
+	{ "newest", L["Newest recipes first"] },
+	{ "chance", L["Skill-up chance"] },
+	{ "cost", L["Cheapest skill-up"] },
+	{ "profit", L["Highest craft profit"] },
+}
+ns.UNLEARNED_SORT_OPTIONS = {
+	{ "skill", L["Skill range start"] },
+	{ "newest", L["Newest recipes first"] },
+}
 ns.PRICE_SOURCE_OPTIONS = {
 	{ "auctionator", L["Auctionator"] },
 	{ "tsm", L["TradeSkillMaster"] },
@@ -197,7 +213,6 @@ local function LoadDB()
 		loaded.reagentTooltip = "off"
 	end
 	loaded.showReagentTooltip = nil
-	loaded.sortMode, loaded.unlearnedSortMode, loaded.showUnlearned, loaded.buffsOnly = nil, nil, nil, nil
 	-- The minimap button is gone; its saved choices are dead keys.
 	loaded.minimapButtonHidden, loaded.minimapButtonAngle = nil, nil
 	-- Keep the old row-money hide choice separate from how prices are calculated.
@@ -283,6 +298,8 @@ local function LoadDB()
 	for key, options in pairs({
 		priceSource = ns.PRICE_SOURCE_OPTIONS,
 		craftValue = ns.CRAFT_VALUE_OPTIONS,
+		sortMode = ns.SORT_OPTIONS,
+		unlearnedSortMode = ns.UNLEARNED_SORT_OPTIONS,
 		reagentTooltip = ns.REAGENT_TOOLTIP_OPTIONS,
 		recipeTooltip = ns.RECIPE_TOOLTIP_OPTIONS,
 		rowCost = ns.ROW_COST_OPTIONS,

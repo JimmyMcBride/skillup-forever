@@ -39,7 +39,9 @@ The tooltip draws the thresholds on the game's bar, then each reagent's price an
 ## Features
 
 - **Recipe rows and tooltips** show skill-up chance, cost, colour thresholds and how many your bags can make.
-- **Unlearned recipes** appear in your route with their trainer or recipe item. Right-click an unlearned recipe and choose **Preview recipe**.
+- **Sorting** orders recipes by difficulty range start, chance, cheapest skill-ups, highest craft profit or newest learned first; unlearned ones sort separately.
+- **Unlearned recipes** can sit under the learned ones, greyed and marked with their trainer or recipe item, and the search box and *Has skill up* filter narrow them. Click one to preview its read-only details in the crafting pane. Your route also shows them; right-click an unlearned step and choose **Preview recipe**.
+- **Buffs only** filters the list to the buffs you can use at your level.
 - **Levelling routes** list the crafts, trainer visits, skill books and rank quests to your target skill, in order, each with its amount and cost. [Route details](docs/route.md#levelling-route).
 - **Shopping lists** count reagents against bags and bank and keep an Auctionator list current. At the auction house, click *Search* in the Professions window to find the reagents still needed for the crafts you choose. [Shopping details](docs/route.md#shopping-list).
 - **Trainer annotations** show chance and cost, with a green arrow on the best recipe for your route.
@@ -93,9 +95,9 @@ Open a profession and the numbers are already there.
 | `/skillup shopping`, `/skillup shop` | Open the shopping list, copy it, or plan a buy trip with Shortest Path Forever |
 | `/skillup trainers` | List the trainer skill requirements SkillUp guessed, and which ones a trainer confirmed |
 
-Settings cover rows and tooltips, prices, the tabs and trainer annotations. **Include Working Overtime estimate** starts off, so chances use the base formula. Crafted gear and reagent tooltips start off, each one setting away.
+Settings cover rows and tooltips, prices, sort order, the tabs and trainer annotations. **Include Working Overtime estimate** starts off, so chances use the base formula. Crafted gear and reagent tooltips start off, each one setting away.
 
-Enable **Show prices on crafted item tooltips** under **Tooltips** to compare the lowest known crafting cost per item with its latest Auctionator price after the auction house cut, including on item links in chat.
+Enable **Show prices on crafted item tooltips** under **Tooltips and sorting** to compare the lowest known crafting cost per item with its latest Auctionator price after the auction house cut, including on item links in chat.
 
 ## Prices
 
