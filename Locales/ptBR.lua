@@ -274,7 +274,8 @@ L["What's new after an update"] = "Novidades após uma atualização"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"Onde a dica aparece ao passar o cursor sobre uma receita. Ao lado da janela, ela não cobre os reagentes."
 L["Window scale"] = "Escala da janela" -- mt
-L["Use bag items after hovering SkillUp."] = "Use itens das bolsas depois de passar o cursor sobre o SkillUp." -- mt
+L["Recipe sorting, unlearned recipes and the buff filter are back."] =
+	"A ordenação de receitas, as receitas não aprendidas e o filtro de bônus voltaram." -- mt
 L["World drop"] = "Espólio do Mundo"
 L["Wrist"] = "Pulsos"
 L["You have it"] = "Você tem"

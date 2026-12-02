@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.16.1] - 2026-12-02
+
+### Fixed
+
+- **Recipe sorting, unlearned recipes and the buff filter are back.** Sort recipes, List unlearned recipes, Unlearned recipe order and Only buffs for your level return in SkillUp's settings. When one is on, SkillUp draws its own list over the recipe list instead of changing the game's, so the bank and your bag items stay usable. Click a recipe in it to show it.
+
 ## [1.16.0] - 2026-12-01
 
 <!-- discord-image: docs/screenshots/window.png -->
