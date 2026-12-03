@@ -10,6 +10,14 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.18.0] - 2026-12-03
+
+<!-- discord-image: docs/screenshots/list-options.png -->
+
+### Added
+
+- **Recipe list options beside the recipe list.** A SkillUp button left of the skill bar in the Professions window opens Sort recipes, List unlearned recipes, Unlearned recipe order and Only buffs for your level, the options the recipe list's Filter menu held before. Each choice is the same setting as in the SkillUp options, and **All SkillUp settings** opens the rest.
+
 ## [1.17.0] - 2026-12-03
 
 <!-- discord-image: docs/screenshots/route.png -->

@@ -274,8 +274,7 @@ L["What's new after an update"] = "Novidades após uma atualização"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"Onde a dica aparece ao passar o cursor sobre uma receita. Ao lado da janela, ela não cobre os reagentes."
 L["Window scale"] = "Escala da janela" -- mt
-L["Routes plan vendor and auction house recipes on their own."] =
-	"As rotas planejam sozinhas as receitas de vendedores e da casa de leilões." -- mt
+L["Recipe list options beside the recipe list."] = "Opções da lista de receitas ao lado da lista de receitas." -- mt
 L["World drop"] = "Espólio do Mundo"
 L["Wrist"] = "Pulsos"
 L["You have it"] = "Você tem"

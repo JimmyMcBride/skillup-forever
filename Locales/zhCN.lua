@@ -274,8 +274,7 @@ L["What's new after an update"] = "更新后的新内容"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"鼠标指向配方时提示显示的位置。放在窗口旁边就不会挡住材料。"
 L["Window scale"] = "窗口缩放" -- mt
-L["Routes plan vendor and auction house recipes on their own."] =
-	"路线会自行规划商人和拍卖行出售的配方。" -- mt
+L["Recipe list options beside the recipe list."] = "配方列表旁边的配方列表选项。" -- mt
 L["World drop"] = "世界掉落"
 L["Wrist"] = "手腕"
 L["You have it"] = "已拥有"
