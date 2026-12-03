@@ -94,6 +94,7 @@ ITEM_MIN_SKILL = "Requires %s (%d)"
 -- The window's crafting page, as SkillUp reads it: its recipe list and the schematic form beside it.
 ---@class SkillUpCraftingPage : ForeverProfessionPage
 ---@field RecipeList SkillUpRecipeList
+---@field RankBar Frame
 ---@field SchematicForm SkillUpSchematicForm
 ---@field CreateButton? Button
 ---@field CreateAllButton? Button

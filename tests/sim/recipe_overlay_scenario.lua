@@ -265,3 +265,92 @@ guarded("A level search keeps bundled recipes to the client's name filter", {
 	sim:tick(0.3)
 	assert(#OverlayLines(recipeList) == before, "no bundled recipe is hidden by the range's text")
 end)
+
+-- #1099: SkillUp's button left of the skill bar holds the recipe list options. Each writes through its setting, the
+-- overlay follows, and the button stays off a list that is not the player's own and off SkillUp's side pages.
+local function OptionsButton(frame)
+	local recipeList, rankBar = frame.CraftingPage.RecipeList, frame.CraftingPage.RankBar
+	for _, child in ipairs({ recipeList:GetChildren() }) do
+		local _, relativeTo = child:GetPoint(1)
+		if child:GetObjectType() == "Button" and relativeTo == rankBar then
+			return child
+		end
+	end
+end
+
+local function MenuRow(menu, text)
+	for _, row in ipairs(assert(menu, "the menu is open").rows) do
+		if row:IsShown() and row:GetText() == text then
+			return row
+		end
+	end
+end
+
+guarded("The list options button sets every recipe list option through its setting", {
+	addons = ForeverCore.addons(),
+}, function(sim)
+	local G = sim.G
+	local stopWatching = Watch(sim, ADDON)
+	local frame = OpenBlacksmithing(sim, {})
+	local recipeList = frame.CraftingPage.RecipeList
+	local ns = Namespace(sim)
+	local button = assert(OptionsButton(frame), "the options button sits beside the skill bar")
+	assert(button:IsVisible(), "the options button shows with the player's own list")
+	assert(#OverlayLines(recipeList) == 0, "default settings leave the client's list uncovered")
+
+	local function Toggle(text)
+		sim:click(button)
+		sim:click(assert(MenuRow(G.ForeverCoreContextMenu, text), text .. " is in the menu"))
+		sim:tick(0.3)
+	end
+	local function Choose(submenu, text)
+		sim:click(button)
+		sim:hover(assert(MenuRow(G.ForeverCoreContextMenu, submenu), submenu .. " is in the menu"))
+		sim:advance(0.5)
+		sim:click(assert(MenuRow(G.ForeverCoreContextMenu2, text), text .. " is in " .. submenu))
+		sim:tick(0.3)
+	end
+
+	Toggle("List unlearned recipes")
+	assert(ns.db.showUnlearned == true, "the menu lists unlearned recipes")
+	assert(G.Settings.GetValue("SkillUpForever_showUnlearned") == true, "the settings panel sees the same value")
+	local lines = OverlayLines(recipeList)
+	assert(Find(lines, "Rough Sharpening Stone") and #lines > 2, "learned and unlearned recipes show together")
+
+	Choose("Sort recipes", "Skill range start")
+	assert(ns.db.sortMode == "skill", "the menu sorts recipes")
+	assert(G.Settings.GetValue("SkillUpForever_sortMode") == "skill", "the settings panel sees the sort")
+
+	Choose("Unlearned recipe order", "Newest recipes first")
+	assert(ns.db.unlearnedSortMode == "newest", "the menu orders unlearned recipes")
+	assert(G.Settings.GetValue("SkillUpForever_unlearnedSortMode") == "newest", "the settings panel sees the order")
+
+	Toggle("Only buffs for your level")
+	assert(ns.db.buffsOnly == true, "the menu turns on the buffs filter")
+	Toggle("Only buffs for your level")
+	assert(ns.db.buffsOnly == false, "a second press turns it off")
+	Toggle("List unlearned recipes")
+	assert(ns.db.showUnlearned == false, "a second press stops listing unlearned recipes")
+	Choose("Sort recipes", G.DEFAULT)
+	assert(ns.db.sortMode == "blizzard", "the menu returns to the client's order")
+	assert(#OverlayLines(recipeList) == 0, "the client's list is uncovered again")
+
+	sim:click(button)
+	assert(MenuRow(G.ForeverCoreContextMenu, "All SkillUp settings"), "the menu links to the settings")
+	G.ForeverCoreContextMenu:Hide()
+
+	G.ForeverCore.ProfessionTabs.Select("skillup")
+	sim:tick(0.1)
+	assert(not button:IsShown(), "a SkillUp side page hides the button")
+	G.ForeverCore.ProfessionTabs.ShowNative()
+	sim:tick(0.1)
+	assert(button:IsShown(), "the recipe list shows it again")
+
+	sim.impl["C_TradeSkillUI.IsTradeSkillLinked"] = function()
+		return true
+	end
+	sim:tick(0.1)
+	assert(not button:IsShown(), "a linked window lists someone else's recipes: no options")
+	local violations = stopWatching()
+	assert(violations == "", violations)
+end)

@@ -31,6 +31,7 @@ function frame:SetWidth(width)
 end
 
 local ns = {
+	Art = { Fit = function() end, Icon = function() end },
 	L = {},
 	db = { showRowText = true },
 	Readable = function(value)
@@ -67,9 +68,18 @@ local ns = {
 }
 
 local env = setmetatable({
-	-- The overlay's watcher; these specs never draw the overlay.
+	-- The overlay's watcher and the list options button; these specs never draw either, so every widget method is a
+	-- no-op that returns another such widget.
 	CreateFrame = function()
-		return { SetScript = function() end }
+		local widget
+		widget = setmetatable({}, {
+			__index = function()
+				return function()
+					return widget
+				end
+			end,
+		})
+		return widget
 	end,
 	ProfessionsFrame = frame,
 	Professions = {

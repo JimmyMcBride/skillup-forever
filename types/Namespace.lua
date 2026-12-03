@@ -164,7 +164,7 @@
 ---@field PageParts SkillUpPageParts
 ---@field Pages SkillUpPages
 ---@field RegisterSettings fun()
----@field SetSortMode fun(mode: string)
+---@field SetOption fun(key: string, value: any)
 ---@field SetIncludeWorkingOvertime fun(enabled: boolean)
 ---@field workingOvertimeRank number
 ---@field OpenSettings fun()

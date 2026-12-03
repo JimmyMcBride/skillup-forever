@@ -592,3 +592,7 @@ L["Wait for Auctionator to finish searching."] = "Attendez qu’Auctionator term
 L["No missing or old reagent prices."] = "Tous les prix des composants sont à jour." -- mt
 L["Auctionator could not start the route search."] = "Auctionator n’a pas pu lancer la recherche pour le parcours." -- mt
 L["Farm gathered materials in Gathering Guide"] = "Farmer les matériaux récoltés dans Gathering Guide" -- mt
+L["Recipe list options"] = "Options de la liste des recettes" -- mt
+L["Sort recipes, list unlearned recipes or show only buffs for your level."] =
+	"Triez les recettes, listez les recettes non apprises ou affichez seulement les améliorations de votre niveau." -- mt
+L["All SkillUp settings"] = "Tous les paramètres de SkillUp" -- mt

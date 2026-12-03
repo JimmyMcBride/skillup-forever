@@ -7,6 +7,10 @@ end
 local L = ns.L
 ---@type SkillUpRecipeList
 local recipeList
+---@type Button
+local options
+---@type Frame
+local rankBar
 
 ---@type fun(row: SkillUpRecipeRow, data?: SkillUpRecipeNodeData)
 local bindPreview
@@ -176,15 +180,17 @@ local warned = false
 ---@type table<integer, true>
 local pendingLevels = {}
 
+-- A linked or guild window lists someone else's recipes. Gamepad navigation focuses every visible button, the
+-- client's rows under the overlay included, and keeping them out would write the client's frames (#1083).
+---@return boolean
+local function OwnList()
+	return not (C_TradeSkillUI.IsTradeSkillLinked() or C_TradeSkillUI.IsTradeSkillGuild() or ns.GamepadUI())
+end
+
 ---@return boolean
 local function OverlayWanted()
 	local db = ns.db
-	if not (db.sortMode ~= "blizzard" or db.buffsOnly or db.showUnlearned) then
-		return false
-	end
-	-- A linked or guild window lists someone else's recipes. Gamepad navigation focuses every visible button, the
-	-- client's rows under the overlay included, and keeping them out would write the client's frames (#1083).
-	return not (C_TradeSkillUI.IsTradeSkillLinked() or C_TradeSkillUI.IsTradeSkillGuild() or ns.GamepadUI())
+	return (db.sortMode ~= "blizzard" or db.buffsOnly or db.showUnlearned) and OwnList()
 end
 
 -- The client's recipe search is a case-insensitive name filter it applies to its own rows. A bundled recipe the
@@ -462,7 +468,7 @@ end
 ---@param err unknown
 local function ReportBuildFailure(err)
 	if ns.db.sortMode ~= "blizzard" then
-		ns.SetSortMode("blizzard")
+		ns.SetOption("sortMode", "blizzard")
 		ns.Print(string.format(L["sorting failed and has been turned off: %s"], tostring(err)))
 	elseif not warned then
 		warned = true
@@ -470,10 +476,91 @@ local function ReportBuildFailure(err)
 	end
 end
 
+-- The recipe list options, each written through its setting so the options panel shows the same values.
+---@param _ Region
+---@param root ForeverMenuDescription
+local function OptionsMenu(_, root)
+	root:CreateTitle(ns.TITLE)
+	for _, toggle in ipairs({
+		{ "showUnlearned", L["List unlearned recipes"] },
+		{ "buffsOnly", L["Only buffs for your level"] },
+	}) do
+		local key = toggle[1]
+		root:CreateCheckbox(toggle[2], function()
+			return ns.db[key] == true
+		end, function()
+			ns.SetOption(key, not ns.db[key])
+		end)
+	end
+	for _, choice in ipairs({
+		{ "sortMode", L["Sort recipes"], ns.SORT_OPTIONS },
+		{ "unlearnedSortMode", L["Unlearned recipe order"], ns.UNLEARNED_SORT_OPTIONS },
+	}) do
+		local key = choice[1]
+		local submenu = root:CreateButton(choice[2])
+		for _, option in ipairs(choice[3]) do -- menu-scroll-ok: at most six fixed orders
+			submenu:CreateRadio(option[2], function(value)
+				return ns.db[key] == value
+			end, function(value)
+				ns.SetOption(key, value)
+			end, option[1])
+		end
+	end
+	root:CreateDivider()
+	root:CreateButton(L["All SkillUp settings"], ns.OpenSettings)
+end
+
+-- A square button left of the skill bar, built as the client's link button on its right is: the same tertiary art
+-- and size, with the addon's icon.
+---@return Button
+local function CreateOptionsButton()
+	local button = CreateFrame("Button", nil, recipeList)
+	button:SetSize(23, 23)
+	button:SetPoint("RIGHT", rankBar, "LEFT", 2, -4)
+	local background = button:CreateTexture(nil, "BACKGROUND")
+	background:SetPoint("CENTER")
+	local icon = button:CreateTexture(nil, "ARTWORK")
+	icon:SetPoint("CENTER")
+	ns.Art.Icon(icon, ns.ICON, 15)
+	local function Art(state)
+		ns.Art.Fit(background, "common-button-tertiary-square-" .. state, 23, 23)
+	end
+	Art("normal")
+	button:SetScript("OnMouseDown", function()
+		Art("pressed")
+	end)
+	button:SetScript("OnMouseUp", function(self)
+		Art(self:IsMouseOver() and "hover" or "normal")
+	end)
+	button:SetScript("OnEnter", function(self)
+		Art("hover")
+		local tooltip = ns.OwnTooltip(self, "ANCHOR_TOPLEFT")
+		GameTooltip_SetTitle(tooltip, L["Recipe list options"])
+		GameTooltip_AddNormalLine(tooltip, L["Sort recipes, list unlearned recipes or show only buffs for your level."])
+		tooltip:Show()
+	end)
+	button:SetScript("OnLeave", function(self)
+		Art("normal")
+		ns.HideOwnedTooltip(self)
+	end)
+	-- Hidden under the pointer (a side page or a linked window), it hears no OnLeave.
+	button:SetScript("OnHide", function(self)
+		Art("normal")
+		ns.HideOwnedTooltip(self)
+	end)
+	button:SetScript("OnClick", function(self)
+		ns.HideOwnedTooltip(self)
+		ForeverCore.ContextMenu(self, OptionsMenu)
+	end)
+	return button
+end
+
 -- Called every frame the client's list is on screen. The client builds a new data provider from several of its
 -- own paths, and its callback registries are off limits (a registration there runs in the client's dispatch as
 -- addon code), so the overlay reads what changed: a few field reads when nothing has.
 local function Sync()
+	-- The client hides its skill bar for a profession with no skill levels; the button sits beside it.
+	options:SetShown(rankBar:IsShown() and OwnList() and not ForeverCore.ProfessionTabs.Selected())
 	if not OverlayWanted() then
 		if overlay then
 			overlay:Hide()
@@ -545,7 +632,9 @@ function ns.AttachRecipeList()
 		DecorateRow(row, elementData)
 	end, ns)
 	EventRegistry:RegisterCallback("Professions.RecipeListOnEnter", ns.ShowRecipeTooltip, ns)
-	-- A plain frame of the addon's own, shown with the client's list, keeps the overlay in step.
+	rankBar = craftingPage.RankBar
+	options = CreateOptionsButton()
+	-- A plain frame of the addon's own, shown with the client's list, keeps the overlay and options in step.
 	CreateFrame("Frame", nil, recipeList):SetScript("OnUpdate", Sync)
 	ns.WhenEvent("ITEM_DATA_LOAD_RESULT", function(itemID)
 		if pendingLevels[itemID] then

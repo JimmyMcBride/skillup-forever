@@ -597,3 +597,7 @@ L["Wait for Auctionator to finish searching."] = "Auctionator가 검색을 마�
 L["No missing or old reagent prices."] = "모든 재료 가격이 최신입니다." -- mt
 L["Auctionator could not start the route search."] = "Auctionator가 경로 검색을 시작하지 못했습니다." -- mt
 L["Farm gathered materials in Gathering Guide"] = "Gathering Guide에서 채집 재료 파밍" -- mt
+L["Recipe list options"] = "제조법 목록 옵션" -- mt
+L["Sort recipes, list unlearned recipes or show only buffs for your level."] =
+	"제조법을 정렬하거나, 배우지 않은 제조법을 표시하거나, 내 레벨에 맞는 강화 효과만 표시합니다." -- mt
+L["All SkillUp settings"] = "모든 SkillUp 설정" -- mt

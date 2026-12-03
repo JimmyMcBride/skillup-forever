@@ -1630,12 +1630,18 @@ from wowmock import (  # ty: ignore[import-not-found]  # found through FOREVER_C
     TOOLTIP_PADDING,
     WHITE,
     Font,
+    MenuButton,
+    MenuCheckbox,
+    MenuDivider,
+    MenuRadio,
+    MenuTitle,
     TooltipLine,
     TrackerBlock,
     TrackerModule,
     Ui,
     backdrop,
     coin_texture_string,
+    context_menu,
     crop_coords,
     draw_money,
     dropdown,
@@ -1940,6 +1946,16 @@ def rank_bar(canvas, x, y, name, skill, max_skill):
     canvas.draw(background, bx + (23 - background.width) / 2, by + (23 - background.height) / 2)
     # The -2x member's override (50) is in 2x canvas units; the 1x member's is the real 25.
     canvas.draw(ui.atlas("common-icon-chatlink"), bx - 1, by - 1, 25, 25)
+    # UI/RecipeList.lua's list options button mirrors it at the bar's LEFT (2, -4), with the addon's icon at 15.
+    ox, oy = options_button_origin(x, y)
+    canvas.draw(background, ox + (23 - background.width) / 2, oy + (23 - background.height) / 2)
+    canvas.draw(ui.texture(IDENTITY_ICON), ox + 4, oy + 4, 15, 15)
+
+
+def options_button_origin(bar_x, bar_y):
+    """The list options button's top left for a rank bar at (bar_x, bar_y): 23 square, its RIGHT at the bar's LEFT
+    (2, -4)."""
+    return bar_x + 2 - 23, bar_y + 9 + 4 - 23 / 2
 
 
 def schematic(canvas, x, y, recipe_id, bags=BAGS):
@@ -2109,6 +2125,43 @@ def beside_window(ui):
 
 def window_layers(ui, bags=BAGS):
     return [(professions_frame(ui, bags), 0, 0), (recipe_tooltip(ui, HOVERED), *beside_window(ui))]
+
+
+# UI/RecipeList.lua's OptionsMenu at its defaults, matching the list drawn under it, with Sort recipes open.
+# ForeverCore.ContextMenu opens at the cursor, which rests on the button, and the submenu cascades beside its row.
+SORT_LABELS = (
+    "Default",
+    "Skill range start",
+    "Newest recipes first",
+    "Skill-up chance",
+    "Cheapest skill-up",
+    "Highest craft profit",
+)
+
+
+def list_options_layers(ui):
+    m = FRAME_MARGIN
+    ox, oy = options_button_origin(m + 110, m + 40)
+    root, root_rects = context_menu(
+        ui,
+        [
+            MenuTitle("SkillUp Forever"),
+            MenuCheckbox("List unlearned recipes", checked=False),
+            MenuCheckbox("Only buffs for your level", checked=False),
+            MenuButton("Sort recipes", submenu=True, hover=True),
+            MenuButton("Unlearned recipe order", submenu=True),
+            MenuDivider(),
+            MenuButton("All SkillUp settings"),
+        ],
+    )
+    sort, _ = context_menu(ui, [MenuRadio(label, selected=label == "Default") for label in SORT_LABELS])
+    margin = 12  # context_menu's canvas margin around the menu
+    menu_x, menu_y = ox + 12 - margin, oy + 12 - margin
+    _, row_y, _, _ = root_rects["rows"][3]
+    menu_l, _, menu_w, _ = root_rects["menu"]
+    sub_x = menu_x + menu_l + menu_w - margin
+    sub_y = menu_y + row_y - margin - 8
+    return [(professions_frame(ui), 0, 0), (root, menu_x, menu_y), (sort, sub_x, sub_y)]
 
 
 def full_bags():
@@ -3158,6 +3211,7 @@ def main():
     scene(ui, window_layers(ui)).save(OUT / "window.png")
     scene(ui, window_layers(ui, full_bags())).save(OUT / "window-wide.png")
     scene(ui, [(recipe_tooltip(ui, HOVERED), 0, 0)]).save(OUT / "tooltip.png")
+    scene(ui, list_options_layers(ui)).save(OUT / "list-options.png")
     data = lua_scene(ui)
     scene(ui, [(route_frame(ui, lua_scene(ui, buy_reagents=True, lose_prices=True)), 0, 0)]).save(
         OUT / "route-unknown-cost.png"

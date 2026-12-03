@@ -581,3 +581,7 @@ L["Wait for Auctionator to finish searching."] = "請等待 Auctionator 完成�
 L["No missing or old reagent prices."] = "所有材料價格皆為最新。" -- mt
 L["Auctionator could not start the route search."] = "Auctionator 無法開始搜尋路線材料。" -- mt
 L["Farm gathered materials in Gathering Guide"] = "在 Gathering Guide 中採集材料" -- mt
+L["Recipe list options"] = "配方列表選項" -- mt
+L["Sort recipes, list unlearned recipes or show only buffs for your level."] =
+	"排序配方、列出未學配方或只顯示適合你等級的增益。" -- mt
+L["All SkillUp settings"] = "所有 SkillUp 設定" -- mt

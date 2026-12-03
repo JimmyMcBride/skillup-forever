@@ -447,10 +447,13 @@ function ns.RegisterSettings()
 end
 -- luacheck: pop
 
--- Through the setting, so the settings panel and its change callback stay in step.
----@param mode string
-function ns.SetSortMode(mode)
-	Settings.SetValue("SkillUpForever_sortMode", mode)
+-- Writes a saved option through its setting, so the options panel, the saved value and every view stay in step. The
+-- write starts untainted, as a press in the options panel does: the settings callback registry keeps per-setting
+-- dispatch state that addon code would otherwise write.
+---@param key string
+---@param value any
+function ns.SetOption(key, value)
+	Secure(Settings.SetValue)("SkillUpForever_" .. key, value)
 end
 
 function ns.OpenSettings()

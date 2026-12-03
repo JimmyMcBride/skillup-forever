@@ -455,7 +455,7 @@ for _, key in ipairs({ "priceSource", "craftValue", "sortMode", "reagentTooltip"
 		assert(refreshed == before + 1, "one choice is reported once")
 	end
 end
-ns.SetSortMode("skill")
+ns.SetOption("sortMode", "skill")
 assert(Row("sortMode").initializer.setting:GetValue() == "skill", "recipe list sorting updates settings dropdown")
 print("settings: native dropdowns, saved values, defaults, labels, callbacks and external sorting: ok")
 

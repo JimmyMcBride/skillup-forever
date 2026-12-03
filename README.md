@@ -42,6 +42,7 @@ The tooltip draws the thresholds on the game's bar, then each reagent's price an
 - **Sorting** orders recipes by difficulty range start, chance, cheapest skill-ups, highest craft profit or newest learned first; unlearned ones sort separately.
 - **Unlearned recipes** can sit under the learned ones, greyed and marked with their trainer or recipe item, and the search box and *Has skill up* filter narrow them. Click one to preview its read-only details in the crafting pane. Your route also shows them; right-click an unlearned step and choose **Preview recipe**.
 - **Buffs only** filters the list to the buffs you can use at your level.
+- **List options** sit on the SkillUp button left of the skill bar: sorting, unlearned recipes, their order and buffs only, the same settings as in the SkillUp options.
 - **Levelling routes** list the crafts, trainer visits, skill books and rank quests to your target skill, in order, each with its amount and cost. [Route details](docs/route.md#levelling-route).
 - **Shopping lists** count reagents against bags and bank and keep an Auctionator list current. At the auction house, click *Search* in the Professions window to find the reagents still needed for the crafts you choose. [Shopping details](docs/route.md#shopping-list).
 - **Trainer annotations** show chance and cost, with a green arrow on the best recipe for your route.

@@ -857,7 +857,7 @@ end
 ---@param tracked boolean
 function ns.SetTrackedByPlayer(skillLine, tracked)
 	if tracked and not ns.db.showTracker then
-		Settings.SetValue("SkillUpForever_showTracker", true)
+		ns.SetOption("showTracker", true)
 	end
 	ns.SetTracked(skillLine, tracked)
 	PlaySound(tracked and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
@@ -1189,7 +1189,7 @@ local function CreateModule()
 				return ns.db.showTracker
 			end,
 			set = function(shown)
-				Settings.SetValue("SkillUpForever_showTracker", shown)
+				ns.SetOption("showTracker", shown)
 			end,
 			where = L["Show tracked professions"],
 		},

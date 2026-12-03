@@ -625,3 +625,7 @@ L["Auctionator could not start the route search."] =
 	"Auctionator не удалось начать поиск по маршруту." -- mt
 L["Farm gathered materials in Gathering Guide"] =
 	"Фармить собираемые материалы в Gathering Guide" -- mt
+L["Recipe list options"] = "Параметры списка рецептов" -- mt
+L["Sort recipes, list unlearned recipes or show only buffs for your level."] =
+	"Сортировка рецептов, список неизученных рецептов или только усиления для вашего уровня." -- mt
+L["All SkillUp settings"] = "Все настройки SkillUp" -- mt
