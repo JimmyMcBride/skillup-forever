@@ -2332,7 +2332,10 @@ def draw_list(canvas, x, y, w, h, rows):
         if icon is not None:
             icon_y = top if row.get("bar") else top + (row_h - LIST_ICON) / 2
             canvas.draw(icon_texture(ui, icon), box_x + 6, icon_y, LIST_ICON, LIST_ICON)
-            canvas.draw(ui.atlas("auctionhouse-itemicon-border-white"), box_x + 6, icon_y, LIST_ICON, LIST_ICON)
+            # List.lua's IconBorder: the square WhiteIconFrame, tinted by the entry's iconColor.
+            border = (*row["iconColor"], 1) if row.get("iconColor") else (1, 1, 1, 1)
+            frame = ui.texture("interface/common/whiteiconframe.blp")
+            canvas.draw(frame, box_x + 6, icon_y, LIST_ICON, LIST_ICON, border)
         source = row.get("sourceIcon")
         text_x = box_x + 6 + LIST_ICON + 8
         text_right = box_x + box_w - 8 - ((LIST_SOURCE + 12) if source else 0)
