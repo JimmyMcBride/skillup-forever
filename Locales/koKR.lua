@@ -279,8 +279,8 @@ L["What's new after an update"] = "업데이트 후 새로운 점"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"제조법에 마우스를 올렸을 때 툴팁이 나타나는 위치입니다. 창 옆에 두면 재료를 가리지 않습니다."
 L["Window scale"] = "창 배율" -- mt
-L["Recipe sorting, unlearned recipes and the buff filter are back."] =
-	"제조법 정렬, 배우지 않은 제조법, 강화 효과 필터가 돌아왔습니다." -- mt
+L["Routes plan vendor and auction house recipes on their own."] =
+	"경로가 상인과 경매장 제조법을 스스로 계획합니다." -- mt
 L["World drop"] = "무작위 전리품"
 L["Wrist"] = "손목"
 L["You have it"] = "보유 중"

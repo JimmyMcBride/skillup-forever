@@ -294,8 +294,8 @@ L["What's new after an update"] = "Что нового после обновле
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"Где появляется подсказка при наведении на рецепт. Рядом с окном она не закрывает реагенты."
 L["Window scale"] = "Масштаб окна" -- mt
-L["Recipe sorting, unlearned recipes and the buff filter are back."] =
-	"Сортировка рецептов, неизученные рецепты и фильтр усилений вернулись." -- mt
+L["Routes plan vendor and auction house recipes on their own."] =
+	"Маршруты сами учитывают рецепты у торговцев и на аукционе." -- mt
 L["World drop"] = "Случайная добыча"
 L["Wrist"] = "Запястья"
 L["You have it"] = "У вас есть"

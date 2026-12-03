@@ -274,8 +274,8 @@ L["What's new after an update"] = "更新後的新內容"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"滑鼠指向配方時提示顯示的位置。放在視窗旁邊就不會擋住材料。"
 L["Window scale"] = "視窗縮放" -- mt
-L["Recipe sorting, unlearned recipes and the buff filter are back."] =
-	"配方排序、未學配方與增益篩選已恢復。" -- mt
+L["Routes plan vendor and auction house recipes on their own."] =
+	"路線會自行規劃商人與拍賣場出售的配方。" -- mt
 L["World drop"] = "世界掉落"
 L["Wrist"] = "手腕"
 L["You have it"] = "已擁有"

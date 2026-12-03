@@ -10,11 +10,25 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
-## [1.16.2] - 2026-12-03
+## [1.17.0] - 2026-12-03
+
+<!-- discord-image: docs/screenshots/route.png -->
 
 <!-- forever-core-sync -->
 
 - Ships with the same shared code as your other Forever addons, so they keep working together.
+
+### Added
+
+- **Routes plan vendor and auction house recipes on their own.** Routes plan recipes sold by vendors without Questie or AtlasLoot installed: SkillUp knows which vendors sell each pattern, on your side, and what it costs.
+- **Farm a route's materials with Gathering Guide Forever.** With Gathering Guide Forever installed, the tracker's profession menu has **Farm gathered materials in Gathering Guide**, which adds the ore, herbs and leather your route still needs to its farm list. On English game clients only, since Gathering Guide reads English item names.
+- Routes can plan a recipe pattern bought on the auction house, shown as an auction house purchase. A vendor price is used when both exist.
+- **Price your route at the auction house.** Click **Price route** to look up missing or old reagent prices in a temporary Auctionator shopping list. The route updates when Auctionator records the prices.
+
+### Fixed
+
+- **Hovering items no longer does extra work each time.** Item tooltips stop searching every recipe pattern on each hover, and a pattern's sale lines are worked out once instead of every time the game redraws the tooltip.
+- **Hovering items no longer stutters while a route is tracked.** An item that vendors buy for nothing no longer makes every tracked route plan again when its price loads.
 
 ## [1.16.1] - 2026-12-02
 
