@@ -370,9 +370,12 @@ equal(
 	"second pattern applies auction cut and quantity"
 )
 c.auction[BANDAGE_ITEM] = nil
+-- Auctionator's price update is what reports the change; the pattern's lines are cached until it does (#1094).
+ns.Changed("prices")
 itemPairs = {}
 itemPosts[#itemPosts](itemTooltip, { id = SCROLL_ITEM })
 equal(HasPatternSale("Auction price"), false, "unknown auction sale is omitted")
+equal(HasPatternSale("Vendor sell price"), true, "and the pattern's lines are drawn again without it")
 c.SetSetting("craftValue", "none")
 itemPairs = {}
 itemPosts[#itemPosts](itemTooltip, { id = SCROLL_ITEM })

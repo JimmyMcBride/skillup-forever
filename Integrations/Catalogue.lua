@@ -281,10 +281,30 @@ end
 -- no scroll teaches, and for one neither provider knows.
 ---@param spellID integer
 ---@return SkillUpScrollSource?
+local function BundledRecipe(spellID)
+	local scroll = ns.RecipeScrolls and ns.RecipeScrolls[spellID]
+	local sides = scroll and ns.VendorPatternSides
+	local side = sides and sides[scroll[1]]
+	if side == nil or not ns.SourceFactionUsable(side) then
+		return nil
+	end
+	return {
+		item = scroll[1],
+		skill = scroll[2],
+		vendors = {},
+		quests = {},
+		drops = {},
+		world = false,
+		bundled = true,
+	}
+end
+
+---@param spellID integer
+---@return SkillUpScrollSource?
 function C.Recipe(spellID)
 	local recipe = ns.RecipeData[spellID]
 	local snapshot = recipe and professions[recipe.skillLine]
-	return snapshot and snapshot[spellID] or nil
+	return snapshot and (snapshot[spellID] or BundledRecipe(spellID)) or nil
 end
 
 local function Teaching(ranks, cap)

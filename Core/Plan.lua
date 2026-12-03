@@ -468,32 +468,50 @@ function ns.TrainingFor(profession, recipeID)
 	end
 end
 
--- { fee, required base skill }: a recipe's scroll sold by a vendor, whose price is the fee, nil for a
--- recipe with no such scroll. A price seen at a merchant proves the vendor sells it; else the catalogue
--- must name a vendor, so a drop nobody sells is never planned as a purchase (#358).
+-- { fee, required base skill, source }: a recipe's scroll purchase, whose price is the fee, nil for a
+-- recipe with no known purchase. A price seen at a merchant proves the vendor sells it; bundled pattern
+-- prices are side-filtered, and a current auction price can buy a drop pattern (#358, #1095, #1096).
 ---@param recipeID integer
 ---@param targetBase? number Only candidate searches supply a target; existing steps resolve their source directly.
----@return number[]?
+---@return SkillUpPurchase?
 local function VendorTraining(recipeID, targetBase)
 	local scroll = ns.RecipeScrolls and ns.RecipeScrolls[recipeID]
 	local item = scroll and scroll[1]
 	if not item or not ns.CanUseRecipeItem(item) or (targetBase and scroll[2] >= targetBase) then
 		return nil
 	end
+	local side = ns.VendorPatternSides and ns.VendorPatternSides[item]
+	-- A pattern only the other side's vendors sell is never a vendor purchase, whoever lists the vendor or saw
+	-- its price: the saved prices are account-wide, so another character's sighting proves nothing here.
+	local sideUsable = side == nil or ns.SourceFactionUsable(side)
 	---@type number?
-	local fee = ns.db.vendor[item] or (ns.VendorPrices and ns.VendorPrices[item])
+	local fee = nil
+	if sideUsable then
+		fee = ns.db.vendor[item] or (side ~= nil and ns.VendorPrices and ns.VendorPrices[item] or nil)
+	end
+	---@type 'vendor'|'auction'
+	local purchaseSource = "vendor"
+	if fee then
+		return { fee, scroll[2], source = purchaseSource }
+	end
 	local source = ns.Catalogue and type(ns.Catalogue.Recipe) == "function" and ns.Catalogue.Recipe(recipeID)
-	if not fee and not (source and #source.vendors > 0) then
-		return nil
+	local catalogueVendor = sideUsable and source and (#source.vendors > 0 or source.bundled)
+	if catalogueVendor then
+		fee = ns.VendorPrices and ns.VendorPrices[item]
 	end
 	if not fee then
 		local price = ns.Price(item)
-		fee = price and price.source == "vendor" and price.copper or nil
+		if price and not price.unknown and price.source == "vendor" and catalogueVendor then
+			fee = price.copper
+		elseif price and not price.unknown and price.source ~= "vendor" and price.source ~= "gather" then
+			-- Every other source is an auction house price: the scan or an auction addon's.
+			fee, purchaseSource = price.copper, "auction"
+		end
 	end
 	if not fee then
 		return nil
 	end
-	return { fee, scroll[2] }
+	return { fee, scroll[2], source = purchaseSource }
 end
 
 -- Trainer-taught or vendor-sold recipes of this profession not yet learned that could skill up
@@ -1358,6 +1376,7 @@ local function Finish(profession, target, route)
 			and ns.RecipeScrolls
 			and ns.RecipeScrolls[step.recipeID]
 			and ns.RecipeScrolls[step.recipeID][1]
+		local purchase = scroll and VendorTraining(step.recipeID)
 		training[index] = {
 			recipeID = step.recipeID,
 			fee = step.fee,
@@ -1366,6 +1385,7 @@ local function Finish(profession, target, route)
 			-- A trainer or scroll teaches recipes needing less than the cap they train to.
 			cap = reqSkill + 1,
 			scroll = scroll or nil,
+			source = purchase and purchase.source or nil,
 		}
 	end
 	-- What the steps ask for, after any rank split them: the crafts and their cost.
@@ -1459,7 +1479,12 @@ ns.WhenStaleObserver("schematics", function()
 end)
 
 ns.WhenStale("replan", function()
-	committed = {}
+	local skillLine = ns.RoutePriceUpdateSkillLine()
+	if skillLine then
+		committed[skillLine] = nil
+	else
+		committed = {}
+	end
 end)
 
 -- A bag change can choose a route's recipes: a plan made before it priced the bags as they were. The plan cache
@@ -1952,8 +1977,9 @@ end
 -- Everything the plan's crafts use, as totals: what you have is compared live, so the
 -- list stays right as you buy, craft or bank things.
 ---@param plan SkillUpPlan
+---@param reagentsOnly boolean?
 ---@return SkillUpNeededItem[]
-function ns.RouteReagents(plan)
+function ns.RouteReagents(plan, reagentsOnly)
 	-- The raw reagents are worked out from the recipes as they stand now, so a bought or gathered
 	-- source in the settings shows without rebuilding the plan.
 	if #plan.crafts == 0 then
@@ -2019,6 +2045,9 @@ function ns.RouteReagents(plan)
 		end
 		return (a.allocatedPrice and a.allocatedPrice.copper or 0) < (b.allocatedPrice and b.allocatedPrice.copper or 0)
 	end)
+	if reagentsOnly then
+		return items
+	end
 	-- A carried tool the route needs goes in once, after the reagents, so its place is stable.
 	for _, itemID in ipairs(ns.MissingToolItems and ns.MissingToolItems(plan) or {}) do
 		items[#items + 1] = { itemID = itemID, need = 1, source = ns.Model.ShoppingSource(ns.PriceSource(itemID)) }

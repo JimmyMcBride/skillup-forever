@@ -217,6 +217,11 @@ for _, id in ipairs(ids(ns.VendorPrices or {})) do
 	add({ kind = "vendor_price", id = id, price = ns.VendorPrices[id] })
 end
 
+-- vendor_pattern: a bundled recipe item sold by a condition-free spawned vendor, and its side restriction
+for _, id in ipairs(ids(ns.VendorPatternSides or {})) do
+	add({ kind = "vendor_pattern", id = id, side = ns.VendorPatternSides[id] })
+end
+
 -- vendor_stock: the vendors whose limited stock an item shares
 for _, id in ipairs(ids(ns.LimitedStock or {})) do
 	local stock = {}
@@ -279,6 +284,7 @@ for _, kind in ipairs({
 	"gather",
 	"loot",
 	"vendor_price",
+	"vendor_pattern",
 	"vendor_stock",
 	"node",
 	"node_entry",

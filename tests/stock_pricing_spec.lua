@@ -345,9 +345,12 @@ do
 	h.Boot()
 	h.ns.SetCollectMode("gather")
 	local blacksmithing = h.ns.RouteProfessions()[164]
+	local route = h.ns.PlanRoute(blacksmithing)
+	-- Bundled pattern sellers carry the route past 260, where the trainer's recipes run out (#1095).
+	Client.equal(route.reached, 300, "unlimited Blacksmithing reaches its target on bundled patterns")
 	Client.equal(
-		h.ns.PlanMoney(h.ns.PlanRoute(blacksmithing)).buy,
-		20366532.6,
+		h.ns.PlanMoney(route).buy,
+		59028395.6,
 		"unlimited Blacksmithing without a specialisation keeps its purchase total"
 	)
 end

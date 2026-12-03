@@ -51,6 +51,7 @@ KINDS = (
     "gather",
     "loot",
     "vendor_price",
+    "vendor_pattern",
     "vendor_stock",
     "node",
     "node_entry",
@@ -73,6 +74,7 @@ GONE = {
     "trainer_rank": "lost its rank trainings",
     "trainer_set": "lost its trainers",
     "vendor_price": "lost its vendor price",
+    "vendor_pattern": "lost its bundled pattern seller",
     "vendor_stock": "lost its limited-stock vendors",
 }
 
@@ -192,8 +194,10 @@ def compare(old, new):
         kind, key = entry
         was, now = old.get(entry), new.get(entry)
         if was is not None and now is None:
-            # A dropped id is the client dropping content, not a broken join, so it reports; only a record that
-            # lost its entries below fails the refresh.
+            # A dropped client record reports as dropped content, while bundled pattern sellers are server data.
+            if kind == "vendor_pattern":
+                regression(kind, key, GONE[kind])
+                continue
             lost = [row["quest"] for row in (was.get("quests") or ())] if kind == "rank_quest" else ()
             report(f"{kind} {key}: {GONE[kind]}")
             reported_quests.extend(lost)
@@ -341,6 +345,9 @@ def compare(old, new):
                 regression(kind, key, f"zeroed its vendor price ({had_price} -> 0)")
             elif had_price != has_price:
                 report(f"{text}: price {had_price} -> {has_price}")
+        elif kind == "vendor_pattern":
+            if was.get("side") != now.get("side"):
+                report(f"{text}: seller side {was.get('side')} -> {now.get('side')}")
         elif kind == "vendor_stock":
             had_stock = {row["npc"]: row["count"] for row in was.get("stock") or ()}
             has_stock = {row["npc"]: row["count"] for row in now.get("stock") or ()}

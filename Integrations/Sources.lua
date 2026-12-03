@@ -281,6 +281,9 @@ local KIND_TEXT = { L["vendor"], L["quest"], L["drop"], L["world drop"] }
 ---@return integer?
 ---@return integer?
 local function Kind(source)
+	if source.bundled then
+		return VENDOR
+	end
 	-- Its tooltip lists a scroll's vendors: far ones still make it a vendor's scroll.
 	local vendor = ns.NearestNPC(source.vendors)
 	for _, npcID in ipairs(source.vendors) do

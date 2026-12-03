@@ -199,15 +199,18 @@ end
 -- MultiSearch replaces a list whose name Auctionator derives from the caller ID.
 ---@param searches string[]
 ---@param search fun(caller: string)
+---@param routePrices boolean?
 ---@return boolean
-function ns.SearchAuctionator(searches, search)
+function ns.SearchAuctionator(searches, search, routePrices)
 	local suffix = " (" .. assert(_G.AUCTIONATOR_L_TEMPORARY_LOWER_CASE) .. ")"
-	local record = ns.db.auctionTemporarySearch
-	local caller = record and record.caller or CALLER
+	local preferred = routePrices and CALLER .. " Route Prices" or CALLER
+	local key = routePrices and "auctionTemporaryRoutePrices" or "auctionTemporarySearch"
+	local record = ns.db[key]
+	local caller = record and record.caller or preferred
 	local held, known = ReadAuctionList(caller .. suffix)
 	local index = 2
 	while known and held and not (record and caller == record.caller and SameSearches(held, record.searches)) do
-		caller = CALLER .. " " .. index
+		caller = preferred .. " " .. index
 		held, known = ReadAuctionList(caller .. suffix)
 		index = index + 1
 	end
@@ -215,7 +218,7 @@ function ns.SearchAuctionator(searches, search)
 		return false
 	end
 	search(caller)
-	ns.db.auctionTemporarySearch = { caller = caller, searches = searches }
+	ns.db[key] = { caller = caller, searches = searches }
 	return true
 end
 
@@ -815,8 +818,13 @@ end
 -- lays it out once, and the merchant tab is rebuilt once too, after the burst, so each event is not a
 -- replan of every tracked route. A closed merchant takes the immediate path, since there is nothing to draw.
 local merchantPending = false
+-- Price route writes only its own temporary list while its search runs; the kept lists catch up once the house closes.
+local keptListsDeferred = false
 local function RefreshTracker()
-	ns.SyncAuctionShoppingLists()
+	keptListsDeferred = ns.RoutePriceUpdateSkillLine() ~= nil
+	if not keptListsDeferred then
+		ns.SyncAuctionShoppingLists()
+	end
 	-- The switch turned off lays the section out too: its empty layout is what hides it.
 	if module then
 		module:MarkDirty()
@@ -853,6 +861,42 @@ function ns.SetTrackedByPlayer(skillLine, tracked)
 	end
 	ns.SetTracked(skillLine, tracked)
 	PlaySound(tracked and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
+end
+
+-- Gathering Guide Forever's hand-off API (version 1), when that addon is loaded.
+---@return GatheringGuideForeverAPI?
+local function GatheringGuide()
+	local guide = GatheringGuideForever
+	local api = type(guide) == "table" and guide.API
+	if type(api) == "table" and api.version == 1 and type(api.Farm) == "function" then
+		return api
+	end
+	return nil
+end
+
+-- The gathered reagents a route still lacks, by item name, for Gathering Guide's farm list. Its API takes English
+-- names, so only an English client can name them; nil when there is nothing to hand over.
+---@param items SkillUpNeededItem[]
+---@return table<string, integer>?
+local function GatherShortfall(items)
+	local locale = GetLocale()
+	if locale ~= "enUS" and locale ~= "enGB" then
+		return nil
+	end
+	---@type table<string, integer>
+	local farm = {}
+	local any = false
+	for _, item in ipairs(items) do
+		if item.source == "gather" then
+			local short = math.ceil(item.need - (ns.RouteDemand.Held(item) or 0))
+			local name = ns.Readable(C_Item.GetItemNameByID(item.itemID))
+			if short > 0 and type(name) == "string" then
+				farm[name] = (farm[name] or 0) + short
+				any = true
+			end
+		end
+	end
+	return any and farm or nil
 end
 
 ---@class SkillUpModuleMixin : SkillUpTrackerModule
@@ -899,6 +943,13 @@ local function TrackerMenu(target, menu)
 	for _, item in ipairs(block.vendorMissing) do
 		menu:Action(string.format(L["Waypoint to a vendor: %s"], item.name), function()
 			ns.SetWaypoint(item.selected and item.vendor or ns.NearestVendor(item.itemID, true) or item.vendor)
+		end)
+	end
+	local guide = GatheringGuide()
+	local farm = guide and GatherShortfall(block.items)
+	if guide and farm then
+		menu:Action(L["Farm gathered materials in Gathering Guide"], function()
+			guide.Farm(farm)
 		end)
 	end
 	-- Recipes left out with Not this recipe on the route page, each with Show again.
@@ -1019,7 +1070,11 @@ local function TrainingSteps(plan)
 				end
 				steps[#steps + 1] = {
 					text = string.format(L["Buy %s at %d"], scrollName, training.usedAt),
+					-- An auction house pattern has no NPC to go to.
 					nearest = function(byTravel)
+						if training.source == "auction" then
+							return nil, L["Auction house"]
+						end
 						return ns.NearestScrollVendor(training.recipeID, byTravel), L["Nearest vendor"]
 					end,
 				}
@@ -1162,4 +1217,10 @@ end
 function ns.InitShopping()
 	CreateModule()
 	ns.WhenStale("tracker", RefreshTracker)
+	ns.WhenEvent("AUCTION_HOUSE_CLOSED", function()
+		if keptListsDeferred then
+			keptListsDeferred = false
+			ns.SyncAuctionShoppingLists()
+		end
+	end)
 end

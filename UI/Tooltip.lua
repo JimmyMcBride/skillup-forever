@@ -628,21 +628,40 @@ local function ShiftHintLine(count)
 	return { kind = "shiftHint", count = count }
 end
 
--- Recipe patterns are identified by the bundled RecipeScrolls table, never by parsing arbitrary item text.
+-- Recipe patterns are identified by the bundled RecipeScrolls table, never by parsing arbitrary item text. It is
+-- keyed by recipe, so it is turned around by pattern once rather than walked on every hover (#1094).
+---@type table<integer, integer[]>?
+local recipesByPattern
+
+---@param itemID integer
+---@return integer[]?
+local function RecipesTaughtBy(itemID)
+	if not recipesByPattern then
+		recipesByPattern = {}
+		for recipeID, scroll in pairs(ns.RecipeScrolls) do
+			local pattern = scroll[1]
+			local recipeIDs = recipesByPattern[pattern]
+			if not recipeIDs then
+				recipeIDs = {}
+				recipesByPattern[pattern] = recipeIDs
+			end
+			recipeIDs[#recipeIDs + 1] = recipeID
+		end
+		for _, recipeIDs in pairs(recipesByPattern) do
+			table.sort(recipeIDs)
+		end
+	end
+	return recipesByPattern[itemID]
+end
+
 ---@param itemID integer
 ---@return SkillUpTooltipLine[]
 local function PatternProfitLines(itemID)
 	if ns.db.craftValue == "none" or not ns.RecipeScrolls then
 		return {}
 	end
-	local recipeIDs = {}
-	for id, scroll in pairs(ns.RecipeScrolls) do
-		if scroll[1] == itemID then
-			recipeIDs[#recipeIDs + 1] = id
-		end
-	end
-	table.sort(recipeIDs)
-	if #recipeIDs == 0 then
+	local recipeIDs = RecipesTaughtBy(itemID)
+	if not recipeIDs then
 		return {}
 	end
 	local lines = {}
@@ -992,6 +1011,13 @@ local function ItemLines(itemID, mode, shifted)
 	if lines then
 		return lines
 	end
+	-- Off shows only what a pattern's recipe makes against its sale, cached like the other modes so the client
+	-- setting the same tooltip again describes nothing (#1094).
+	if mode == "off" then
+		lines = PatternProfitLines(itemID)
+		variants[key] = lines
+		return lines
+	end
 	local uses = Uses(itemID)
 	lines = {}
 	for _, line in ipairs(MadeByLines(itemID)) do
@@ -1039,8 +1065,8 @@ local function AddUses(tooltip, data)
 	if mode ~= "off" and mode ~= "route" and mode ~= "full" then
 		error("unknown reagent tooltip mode: " .. tostring(mode))
 	end
-	local shifted = mode ~= "off" and mode == "route" and IsShiftKeyDown()
-	local lines = mode == "off" and PatternProfitLines(itemID) or ItemLines(itemID, mode, shifted)
+	local shifted = mode == "route" and IsShiftKeyDown()
+	local lines = ItemLines(itemID, mode, shifted)
 	local craftPrice = ns.db.craftedItemTooltip and CraftedItemPrice(itemID) or nil
 	local index = RouteNeedsIndex()
 	local last = drawn[tooltip]

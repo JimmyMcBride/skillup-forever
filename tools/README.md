@@ -45,7 +45,8 @@ player could lose: each recipe's thresholds, a craft's reagents and output, a tr
 skill), the trainers who teach a recipe, a profession's rank trainings and the quests and books that teach a
 rank, which trainer trains which profession, a recipe's teaching scroll, a scroll's named drops and
 world-drop marking, the gathering skill that yields a reagent, the reagents creatures carry, a vendor price,
-the limited-stock vendors, and a node's required skill. `check_refresh.py` exits 1 on a regression: a record
+a bundled pattern seller and side, the limited-stock vendors, and a node's required skill. `check_refresh.py`
+exits 1 on a regression: a record
 lost, a fee, threshold or price zeroed, a reagent, trainer, drop or stock entry dropped. Gains, moves and
 changed fees, chances, prices and requirements are only reported. forever-db, pinned in `tools/fdb_pin.py`,
 is the second source only where it has facts: it records quests, so a lost rank quest prints its forever-db
@@ -89,7 +90,11 @@ leave existing output untouched.
 from the same build's `ItemSparse`) for the items in LibPeriodicTable-3.1's
 `Tradeskill.Mat.BySource.Vendor` set (pinned commit, LGPL-2.1), since which items
 vendors sell is server data the client doesn't ship. Listed items missing from the
-build are reported and skipped; a stack count below one fails the run. It shares the build pin and cache with `gen_thresholds.py`.
+build are reported and skipped; a stack count below one fails the run. It also emits
+recipe pattern sellers from condition-free `npc_vendor` and `npc_vendor_template`
+rows whose `creature_template` has a world spawn, using the client's
+`FactionTemplate.FriendGroup` for Alliance, Horde or both. Recipe items with a
+`MinFactionID` are excluded. It shares the build pin and cache with `gen_thresholds.py`.
 
 A recipe with no skill range in the build (`TrivialSkillLineRankHigh` below
 `TrivialSkillLineRankLow`) never gives a skill-up and gets no row, so the addon shows `?` for it. Equal

@@ -24,7 +24,7 @@
 ---@field Print fun(msg: string)
 ---@field GamepadUI fun(): boolean Whether the client is in its gamepad interface.
 ---@field StepDropdownUnderGamepad fun(dropdown: DropdownButton) Makes a press on the dropdown step to its next choice under the gamepad interface instead of opening a menu.
----@field Changed fun(kind: SkillUpChange)
+---@field Changed fun(kind: SkillUpChange, also: SkillUpChange?)
 ---@field NoteItemCount fun(itemID: integer) Records an item whose bag count SkillUp read, so the next bag event checks whether it moved.
 ---@field Dyadic SkillUpDyadicProducer
 ---@field Demand SkillUpJointDemandProducer
@@ -44,6 +44,7 @@
 ---@field SellerFresh fun(seller: SkillUpSeller): boolean
 ---@field CollectMode fun(): SkillUpCollectMode
 ---@field SetCollectMode fun(mode: SkillUpCollectMode)
+---@field VendorPatternSides table<integer, ''|'A'|'H'> Bundled recipe item sellers, filtered by the player's faction.
 ---@field ShowAllGear fun(): boolean
 ---@field SetShowAllGear fun(show: boolean)
 ---@field PinPreference fun(recipeID: integer): integer
@@ -187,7 +188,9 @@
 ---@field DetailsBarRoom fun(form: SkillUpSchematicForm, anchor: FontString, height: number): boolean? whether the pane leaves the bar its room, nil before it is laid out
 ---@field AuctionatorAutoscan fun(): boolean?
 ---@field SyncAuctionShoppingLists fun()
----@field SearchAuctionator fun(searches: string[], search: fun(caller: string)): boolean
+---@field RoutePriceUpdateSkillLine fun(): integer?
+---@field ExpectRoutePrices fun(items: SkillUpShoppingItem[], skillLine: integer?)
+---@field SearchAuctionator fun(searches: string[], search: fun(caller: string), routePrices: boolean?): boolean
 ---@field WriteOwnedAuctionList fun(base: string, searches: string[], signature?: string)
 ---@field OwnedAuctionListName fun(profession: string): string?
 ---@field AuctionListName fun(profession: string): string?
@@ -197,7 +200,7 @@
 ---@field Readable fun(value: any): any
 ---@field Usable fun(frame?: Frame): boolean
 ---@field AltCounts fun(itemID: integer): {name: string, count: number}[]
----@field RouteReagents fun(plan: SkillUpPlan): SkillUpNeededItem[]
+---@field RouteReagents fun(plan: SkillUpPlan, reagentsOnly: boolean?): SkillUpNeededItem[]
 ---@field RouteSparesNote fun(): string What the route and shopping list say about their spares.
 ---@field InitLive fun()
 ---@field LiveRecipes table<integer, SkillUpLiveRecipe>
@@ -246,6 +249,7 @@
 ---@field WHATS_NEW_VERSION string the release whose headline WHATS_NEW is
 ---@field FormatNet fun(copper: number, profit: boolean): string
 ---@field FormatSigned fun(copper: number, profit: boolean): string
+---@field StaleAuctionPrice fun(price: SkillUpPrice): boolean
 ---@field PriceAge fun(price: SkillUpPrice): number?
 ---@field PriceAgeText fun(price: SkillUpPrice): string
 ---@field PriceSourceText fun(price: SkillUpPrice): string
@@ -372,6 +376,7 @@
 
 ---@class SkillUpDB : SkillUpDefaults
 ---@field trackerHost? ForeverTrackerLegacySettings the addon's old tracker table, offered to ForeverCore once
+---@field auctionTemporaryRoutePrices? {caller: string, searches: string[]} The separate temporary route pricing list
 ---@field auctionTemporarySearch? {caller: string, searches: string[]} The temporary list SkillUp submitted to Auctionator
 ---@field auctionListSignatures? table<string, string|SkillUpOwnedAuctionList> Lists SkillUp created, or legacy demand signatures
 ---@field showTooltips? boolean Legacy migration only.
@@ -505,6 +510,12 @@ SkillUpForeverDB = nil
 ---@field subcrafts SkillUpSubCraft[] The recipes that make its reagents, deepest first.
 ---@field held? boolean Whether the step uses materials the bags or bank already hold.
 
+-- A recipe's scroll purchase: { fee, required base skill, source }.
+---@class SkillUpPurchase
+---@field [1] number
+---@field [2] number
+---@field source 'vendor'|'auction'
+
 ---@class SkillUpPlanTraining
 ---@field recipeID integer
 ---@field fee number
@@ -512,6 +523,7 @@ SkillUpForeverDB = nil
 ---@field reqSkill number What the trainer or scroll wants for it.
 ---@field cap number The cap a trainer must teach to for it.
 ---@field scroll? integer The scroll a vendor sells that teaches it, when no trainer does.
+---@field source? 'vendor'|'auction' How the plan buys a scroll with no trainer.
 
 -- One of a rank to train, a recipe to train or a craft, in the order they are walked.
 ---@class SkillUpRouteStep
@@ -1106,6 +1118,7 @@ SkillUpForeverDB = nil
 ---@field quests integer[]
 ---@field drops number[][] { npc, chance % }, likeliest first.
 ---@field world boolean
+---@field bundled? boolean The bundled vendor pattern fallback, without external NPC data.
 
 ---@class SkillUpMerchantEvidence
 ---@field unitCopper? number Money quote absent for extended costs or missing quantities.

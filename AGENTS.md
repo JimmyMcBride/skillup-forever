@@ -89,6 +89,10 @@ the client shows at a window wins over the bundled value:
 - Which reagents a vendor sells (`Data/Vendor.lua`): an item counts only with a classic-db `npc_vendor` or
   `npc_vendor_template` row (#1070); prices come from the client. `ITEM_ONLY` in `tools/gen_trainer.py` lists recipes
   classic-db gives a trainer but only a dropped item teaches.
+- Which recipe patterns a vendor sells (`Data/Vendor.lua`): condition-free classic-db `npc_vendor` and
+  `npc_vendor_template` rows joined through spawned `creature_template` rows, with side from the client's
+  `FactionTemplate.FriendGroup`; neither QuestieDB nor AtlasLoot covers these offline, and a price seen at a
+  merchant wins.
 - Limited vendor stock (`ns.LimitedStock` in `Data/Sources.lua`, `npc_vendor.maxcount`). A scroll's vendor price is
   not bundled: it is the one seen at a merchant. `Data/Recipes.lua`, `Thresholds.lua` and `Vendor.lua` come from the
   client's own DB2 tables through wago.tools.

@@ -203,6 +203,9 @@ local OPTIONAL_GLOBALS = {
 	AtlasLoot = true,
 	-- Auctionator: its addon table, present only when Auctionator is installed and enabled.
 	Auctionator = true,
+	AuctionatorFullScanFrame = true,
+	AuctionatorIncrementalScanFrame = true,
+	AuctionatorShoppingFrame = true,
 	-- TradeSkillMaster: its public API table, present only when TSM is installed and enabled.
 	TSM_API = true,
 	AuctionDB = true,
@@ -212,6 +215,8 @@ local OPTIONAL_GLOBALS = {
 	TomTom = true,
 	-- Shortest Path Forever: its addon table, present only when that Forever addon is installed.
 	ShortestPathForever = true,
+	-- Gathering Guide Forever: its addon table, present only when that Forever addon is installed.
+	GatheringGuideForever = true,
 	-- Syndicator: its addon table, present only when Syndicator is installed and enabled.
 	Syndicator = true,
 	-- AuctionHouseFrame: Blizzard's auction house frame, present once Blizzard_AuctionHouseUI loads.
@@ -1438,7 +1443,34 @@ function Client.load(options)
 	}
 	if options.auctionator ~= false then
 		G.AUCTIONATOR_L_TEMPORARY_LOWER_CASE = "temporary"
+		G.AuctionatorFullScanFrame = { inProgress = false }
+		G.AuctionatorIncrementalScanFrame = { doingFullScan = false }
+		G.AuctionatorShoppingFrame = { searchRunning = false }
+		local listeners = {}
+		function c.AuctionatorScanEvent(event)
+			for _, listener in ipairs(listeners[event] or {}) do
+				listener:ReceiveEvent(event)
+			end
+		end
 		G.Auctionator = {
+			FullScan = {
+				Events = { ScanStart = "full start", ScanComplete = "full complete", ScanFailed = "full failed" },
+			},
+			IncrementalScan = {
+				Events = {
+					ScanStart = "incremental start",
+					ScanComplete = "incremental complete",
+					ScanFailed = "incremental failed",
+				},
+			},
+			EventBus = {
+				Register = function(_, listener, events)
+					for _, event in ipairs(events) do
+						listeners[event] = listeners[event] or {}
+						table.insert(listeners[event], listener)
+					end
+				end,
+			},
 			API = {
 				v1 = {
 					GetAuctionPriceByItemID = function(_, itemID)

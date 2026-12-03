@@ -235,11 +235,12 @@ end
 ---@return SkillUpAPIStep
 ---@return (fun(): integer?)?
 local function Scroll(training)
-	local vendor = ns.NearestScrollVendor(training.recipeID)
+	local auction = training.source == "auction"
+	local vendor = not auction and ns.NearestScrollVendor(training.recipeID) or nil
 	local step = {
 		kind = "train",
 		text = string.format(L["Buy %s"], ItemName(training.scroll)),
-		detail = Detail(vendor, L["Vendor"], training.fee),
+		detail = Detail(vendor, auction and L["Auction house"] or L["Vendor"], training.fee),
 		itemID = training.scroll,
 		spellID = training.recipeID,
 		cost = training.fee > 0 and training.fee or nil,

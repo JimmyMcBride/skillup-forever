@@ -13,13 +13,36 @@
 ---@field ConvertToSearchString fun(caller: string, search: {searchString: string, isExact: boolean, quantity: number}): string
 ---@field MultiSearchAdvanced? fun(caller: string, searches: {searchString: string, isExact: boolean, quantity: number}[])
 ---@field MultiSearchExact? fun(caller: string, names: string[])
+---@class SkillUpAuctionatorScanEvents
+---@field ScanStart string
+---@field ScanComplete string
+---@field ScanFailed string
+
+---@class SkillUpAuctionatorEventBus
+---@field Register fun(self: SkillUpAuctionatorEventBus, listener: {ReceiveEvent: fun(self: table, event: string)}, events: string[])
+
 -- Config is Auctionator's own settings table, which has no public API contract.
----@type {API: {v1: SkillUpAuctionatorAPI}, Config?: {Options: {AUTO_LIST_SEARCH: string}, Get: fun(name: string): any}}?
+---@class SkillUpAuctionator
+---@field API {v1: SkillUpAuctionatorAPI}
+---@field Config? {Options: {AUTO_LIST_SEARCH: string}, Get: fun(name: string): any}
+---@field EventBus? SkillUpAuctionatorEventBus
+---@field FullScan? {Events: SkillUpAuctionatorScanEvents}
+---@field IncrementalScan? {Events: SkillUpAuctionatorScanEvents}
+
+---@type SkillUpAuctionator?
 Auctionator = nil
 
 -- Auctionator appends this localized name when it creates a temporary MultiSearch list.
 ---@type string?
 AUCTIONATOR_L_TEMPORARY_LOWER_CASE = nil
+
+-- Read-only active scan state from Auctionator's modern auction house frames.
+---@type {inProgress: boolean?}?
+AuctionatorFullScanFrame = nil
+---@type {doingFullScan: boolean?}?
+AuctionatorIncrementalScanFrame = nil
+---@type {searchRunning: boolean?}?
+AuctionatorShoppingFrame = nil
 
 -- TradeSkillMaster's public API: the price is in copper, nil with a message when it has none.
 ---@class SkillUpTSMAPI
@@ -114,3 +137,11 @@ NaowhForever = nil
 ---@field GetLastFullScan fun(): number?
 ---@type SkillUpForeverLedgerAPI?
 ForeverLedgerAPI = nil
+
+-- Gathering Guide's public hand-off API (cjber/gathering-guide-forever).
+---@class GatheringGuideForeverAPI
+---@field version integer
+---@field Farm fun(items: table<string, integer>): changed: integer|false, unknown: string[]|string
+---@field Rank fun(profession: string, targetSkill: integer): opened: boolean, reason: string?
+---@type {API: GatheringGuideForeverAPI?}?
+GatheringGuideForever = nil

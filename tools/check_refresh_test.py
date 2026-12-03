@@ -67,6 +67,18 @@ class CompareTest(unittest.TestCase):
                 self.assertIn("zeroed", regressions[0][2])
                 self.assertIn(field, regressions[0][2])
 
+    def test_a_pattern_seller_change_is_reported(self):
+        old = [{"kind": "vendor_pattern", "id": 200, "side": "A"}]
+        new = [{"kind": "vendor_pattern", "id": 200, "side": ""}]
+        regressions, reports, _ = compare(old, new)
+        self.assertEqual(regressions, [])
+        self.assertEqual(reports, ["vendor_pattern 200: seller side A -> "])
+
+    def test_a_lost_pattern_seller_is_a_regression(self):
+        regressions, reports, _ = compare([{"kind": "vendor_pattern", "id": 200, "side": "A"}], [])
+        self.assertEqual([line[2] for line in regressions], ["vendor_pattern 200: lost its bundled pattern seller"])
+        self.assertEqual(reports, [])
+
     def test_a_lost_reagent_and_output_item_are_regressions(self):
         old = [
             {
@@ -204,6 +216,10 @@ class CompareTest(unittest.TestCase):
                 value = "Copper Vein" if kind == "node" else 1
                 record = {"kind": kind, key: value}
                 regressions, reports, reported = compare([record], [])
+                if kind == "vendor_pattern":
+                    self.assertEqual([line[2] for line in regressions], [f"{kind} {value}: {check_refresh.GONE[kind]}"])
+                    self.assertEqual(reports, [])
+                    continue
                 self.assertEqual(regressions, [])
                 self.assertEqual(reports, [f"{kind} {value}: {check_refresh.GONE[kind]}"])
                 self.assertEqual(compare([], [record])[1], [f"{kind} {value}: is new"])
@@ -243,7 +259,9 @@ class DumpTest(unittest.TestCase):
                 b"ns.NodeSkills = { enUS = { ['Copper Vein'] = { 186, 1 } }, deDE = { Kupferader = { 186, 1 } } }\n"
                 b"ns.NodeEntrySkills = { [1731] = { 186, 1 } }\n"
             )
-            (data / "Vendor.lua").write_bytes(b"local _, ns = ...\nns.VendorPrices = { [765] = 50 }\n")
+            (data / "Vendor.lua").write_bytes(
+                b"local _, ns = ...\nns.VendorPrices = { [765] = 50 }\nns.VendorPatternSides = { [2700] = 'A' }\n"
+            )
             dumped = check_refresh.dump(data)
         self.assertEqual(
             dumped[("recipe", 818)], {"kind": "recipe", "id": 818, "orange": 1, "yellow": 25, "green": 50, "grey": 75}
@@ -276,6 +294,7 @@ class DumpTest(unittest.TestCase):
         self.assertEqual(dumped[("gather", 765)], {"kind": "gather", "id": 765, "skill": 182})
         self.assertEqual(dumped[("loot", 723)], {"kind": "loot", "id": 723})
         self.assertEqual(dumped[("vendor_price", 765)], {"kind": "vendor_price", "id": 765, "price": 50})
+        self.assertEqual(dumped[("vendor_pattern", 2700)], {"kind": "vendor_pattern", "id": 2700, "side": "A"})
         self.assertEqual(
             dumped[("vendor_stock", 765)], {"kind": "vendor_stock", "id": 765, "stock": [{"npc": 1313, "count": 3}]}
         )

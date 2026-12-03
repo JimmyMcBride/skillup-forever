@@ -374,8 +374,9 @@ def generate(
             else:
                 skill = root_skill(skill, parents)
             put_unique(sparse, item, (level, classes, skill, rank), "wear facts")
+    # A zero sell price is bundled too: it is what the client reports, so a live read never differs from it
+    # and reprices every route on each new hover (#1094).
     missing_items = output_ids - sell.keys()
-    sell = {item: copper for item, copper in sell.items() if copper > 0}
 
     kinds = {}
     for row in item_class_rows:

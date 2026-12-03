@@ -67,6 +67,47 @@ local function AuctionatorPrice(itemID)
 	}
 end
 
+-- An explicit route search may change a followed route once a requested observation arrives.
+---@type table<integer, SkillUpPrice|false>
+local routeQuotes = {}
+---@type integer?
+local routeQuoteSkillLine
+---@type integer?
+local routePriceUpdateSkillLine
+
+---@return integer?
+function ns.RoutePriceUpdateSkillLine()
+	return routePriceUpdateSkillLine
+end
+
+---@param items SkillUpShoppingItem[]
+---@param skillLine integer?
+function ns.ExpectRoutePrices(items, skillLine)
+	routeQuoteSkillLine = skillLine
+	routeQuotes = {}
+	for _, item in ipairs(items) do
+		routeQuotes[item.itemID] = AuctionatorPrice(item.itemID) or false
+	end
+end
+
+local function AuctionatorPricesChanged()
+	local skillLine = routeQuoteSkillLine
+	local replan = false
+	for itemID, before in pairs(routeQuotes) do
+		local now = AuctionatorPrice(itemID)
+		if now and (not before or now.copper ~= before.copper or now.days ~= before.days) then
+			routeQuotes[itemID] = nil
+			replan = true
+		end
+	end
+	if not next(routeQuotes) then
+		routeQuoteSkillLine = nil
+	end
+	routePriceUpdateSkillLine = skillLine
+	ns.Changed("prices", replan and "replan" or nil)
+	routePriceUpdateSkillLine = nil
+end
+
 -- AuctionDB's market value of the latest snapshot, which one underpriced listing does not move; the snapshot's
 -- lowest buyout, then the 14-day value, for an item the first has nothing for.
 local TSM_PRICE = "first(DBRecent, DBMinBuyout, DBMarket)"
@@ -391,8 +432,12 @@ function ns.Price(itemID)
 		if not professions and ns.PlayerProfessions then
 			professions = ns.PlayerProfessions()
 		end
-		local observedVendor = ns.db.vendor[itemID]
-		local vendor = observedVendor or ns.VendorPrices[itemID]
+		-- A pattern only the other side's vendors sell has no vendor price here, even one another character on
+		-- the account saw.
+		local patternSide = ns.VendorPatternSides and ns.VendorPatternSides[itemID]
+		local sideUsable = patternSide == nil or ns.SourceFactionUsable(patternSide)
+		local observedVendor = sideUsable and ns.db.vendor[itemID] or nil
+		local vendor = sideUsable and (observedVendor or ns.VendorPrices[itemID]) or nil
 		local ah = AuctionPrice(itemID)
 		if ns.CollectMode() == "gather" then
 			cached = Gathered(itemID)
@@ -1806,7 +1851,10 @@ function ns.InitPrices()
 	-- On this client Auctionator fires this after a search or a full scan has filed its prices.
 	local api = AuctionatorAPI()
 	if api and api.RegisterForDBUpdate then
-		api.RegisterForDBUpdate(addonName, PricesChanged)
+		api.RegisterForDBUpdate(addonName, AuctionatorPricesChanged)
+		ns.WhenEvent("AUCTION_HOUSE_CLOSED", function()
+			ns.ExpectRoutePrices({})
+		end)
 	end
 	-- Installed price addons finish loading their databases at login. Drop any early misses once on entering the world.
 	if ns.HasAHDB() and type(AuctionDB.Listen) == "function" then

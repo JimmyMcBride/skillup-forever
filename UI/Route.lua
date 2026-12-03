@@ -19,8 +19,6 @@ local SKIPPED_ICON = "Interface\\Icons\\INV_Misc_Note_01"
 local GOLD = CreateColor(1, 0.82, 0)
 -- A source a reagent's row can name with the client's own minimap art: there is no auction gavel.
 local SOURCE_ICON = { auction = "auctioneer", vendor = "reagents" }
--- An Auctionator price older than a day is flagged: auction prices move that fast.
-local STALE_AFTER = 24 * 3600
 
 ---@type SkillUpPage
 local page
@@ -237,13 +235,15 @@ local function TrainTooltip(tooltip, profession, step)
 		RecipeTitle(tooltip, step.recipeID, string.format(L["Train %s"], RecipeName(step.recipeID)))
 		GameTooltip_AddHighlightLine(tooltip, string.format(L["Taught by %s trainers."], profession.name))
 	end
-	AddLine(tooltip, step.scroll and L["Price"] or L["Fee"], Money(step.fee))
+	local priceLabel = step.source == "auction" and L["Auction house"] or step.scroll and L["Price"] or L["Fee"]
+	AddLine(tooltip, priceLabel, Money(step.fee))
 	RequiresLine(tooltip, profession, step.reqSkill)
 	AddLine(tooltip, L["First used at"], tostring(step.usedAt))
 	AddBands(tooltip, profession, step.recipeID)
-	if step.scroll then
+	-- An auction house pattern has no NPC to point at.
+	if step.scroll and step.source ~= "auction" then
 		ns.AddNearest(tooltip, L["Nearest vendor"], ns.NearestScrollVendor(step.recipeID, true))
-	else
+	elseif not step.scroll then
 		ns.AddRecipeTrainer(tooltip, profession, step.recipeID)
 	end
 	AddSkipHint(tooltip)
@@ -301,6 +301,17 @@ local function ScrollClick(recipeID)
 			ns.SetWaypoint(npcID)
 		end
 	end
+end
+
+-- Where a recipe is got: an auction house pattern has no NPC to go to.
+---@param profession SkillUpProfession
+---@param training SkillUpPlanTraining
+---@return fun()?
+local function TrainingClick(profession, training)
+	if training.source == "auction" then
+		return nil
+	end
+	return training.scroll and ScrollClick(training.recipeID) or TrainerClick(profession, training.recipeID)
 end
 
 -- A waypoint to where a rank is got: its book's vendor, its quest's giver, or a trainer.
@@ -575,7 +586,7 @@ local function RenderRoute(list, plan)
 				tooltip = function(tooltip)
 					TrainTooltip(tooltip, profession, training)
 				end,
-				click = scroll and ScrollClick(training.recipeID) or TrainerClick(profession, training.recipeID),
+				click = TrainingClick(profession, training),
 				menu = RecipeMenu(training.recipeID),
 			})
 		elseif craft then
@@ -749,6 +760,20 @@ local function RenderReagents(list, reagents)
 	end
 end
 
+-- An Auctionator price older than a day is flagged: auction prices move that fast.
+local STALE_AFTER = 24 * 3600
+
+-- The Route page and its manual search use the same freshness rule.
+---@param price SkillUpPrice
+---@return boolean
+function ns.StaleAuctionPrice(price)
+	if price.source ~= "auctionator" then
+		return false
+	end
+	local age = ns.PriceAge(price)
+	return age == nil or age > STALE_AFTER
+end
+
 -- Identify the auction source and flag prices that need a fresh scan.
 ---@param reagents SkillUpNeededItem[]
 ---@return string
@@ -760,10 +785,7 @@ local function AuctionPriceStatus(reagents)
 		tsm = tsm or (price and price.source == "tsm")
 		if price and price.source == "auctionator" then
 			found = true
-			local age = ns.PriceAge(price)
-			if age == nil or age > STALE_AFTER then
-				stale = true
-			end
+			stale = stale or ns.StaleAuctionPrice(price)
 		end
 	end
 	if not found then
@@ -780,14 +802,8 @@ end
 local function NeedsAuctionScan(reagents)
 	for _, item in ipairs(reagents) do
 		local price = item.allocatedPrice or ns.Price(item.itemID)
-		if not price then
+		if not price or ns.StaleAuctionPrice(price) then
 			return true
-		end
-		if price and price.source == "auctionator" then
-			local age = ns.PriceAge(price)
-			if age == nil or age > STALE_AFTER then
-				return true
-			end
 		end
 	end
 	return false

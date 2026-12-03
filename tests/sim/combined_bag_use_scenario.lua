@@ -149,6 +149,13 @@ guarded("combined bags keep a buff food item usable with SkillUp lines, Shift he
 	end
 	assert(ns, "the full addon namespace loaded")
 	ns.db.reagentTooltip = "route"
+	-- Skip the patterns a vendor sells so the route crafts the known recipe whose reagent is hovered.
+	for recipeID in pairs(ns.RecipeScrolls) do
+		local recipe = ns.RecipeData[recipeID]
+		if recipe and recipe.skillLine == 185 then
+			ns.SetSkipped(recipeID, true)
+		end
+	end
 	ns.SetTracked(185, true)
 
 	sim:putInBag(0, 1, FOOD, 5)

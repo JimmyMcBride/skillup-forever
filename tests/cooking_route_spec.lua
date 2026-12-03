@@ -125,14 +125,14 @@ equal(afterMoney.buy, spiceCost + meatCost, "the purchase total includes spices 
 equal(afterMoney.unknown, 0, "both meats are priced after the scan")
 
 -- Part 1: a recipe sold as a scroll at a vendor is planned like training. Its scroll's vendor price is the
--- fee and the scroll's required skill is where it is learned. The trainer's own recipes are skipped here so
--- only the vendor recipe can carry the route past the known ones.
+-- fee and the scroll's required skill is where it is learned. The trainer's own recipes and every other
+-- scroll are skipped here so only the vendor recipe can carry the route past the known ones.
 ns.db.vendor[VENDOR_SCROLL] = 500
 ns.db.vendor[LOCH_FRENZY] = 3
 ns.Changed("prices")
-for recipeID in pairs(ns.TrainerFees) do
-	local recipe = ns.RecipeData[recipeID]
-	if recipe and recipe.skillLine == COOKING then
+for recipeID, recipe in pairs(ns.RecipeData) do
+	local other = ns.TrainerFees[recipeID] or (ns.RecipeScrolls[recipeID] and recipeID ~= VENDOR_RECIPE)
+	if other and recipe.skillLine == COOKING then
 		ns.SetSkipped(recipeID, true)
 	end
 end

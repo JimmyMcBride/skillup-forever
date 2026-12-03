@@ -60,6 +60,28 @@ equal(
 	"the awaited sell price arriving at the value already used plans nothing"
 )
 
+-- #1094: an output the client sells for nothing is bundled as 0, so its live 0 arriving after a hover priced
+-- it changes no price and plans nothing.
+local zeroRecipe, zeroSold
+for recipeID, recipe in pairs(ns.RecipeData) do
+	local output = recipe.output and recipe.output.itemID
+	if output and ns.ItemSellPrices[output] == 0 and not c.items[output] then
+		zeroRecipe, zeroSold = recipeID, output
+		break
+	end
+end
+equal(zeroSold ~= nil, true, "an output the client sells for nothing is bundled")
+ns.CraftSaleValues(zeroRecipe)
+equal(c.requested[zeroSold], true, "hovering its recipe asks for its sell price")
+c.items[zeroSold] = { sell = 0 }
+equal(
+	Plans(function()
+		c.Fire("GET_ITEM_INFO_RECEIVED", zeroSold, true)
+	end),
+	0,
+	"its live zero sell price plans nothing"
+)
+
 -- The leather leaves the cache, the route is priced again without it, then it arrives at a new value.
 c.items[LIGHT_LEATHER] = nil
 ns.Changed("prices")
