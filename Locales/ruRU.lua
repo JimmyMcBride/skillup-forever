@@ -4,8 +4,8 @@ if GetLocale() ~= "ruRU" then
 	return
 end
 local L = ns.L
-L["Only buffs for your level no longer empties professions without buffs."] =
-	"Только положительные эффекты для вашего уровня больше не очищает профессии без таких эффектов." -- mt
+L["A stray click in the sorted recipe list no longer selects the wrong recipe."] =
+	"Случайный щелчок в отсортированном списке рецептов больше не выбирает не тот рецепт." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Показывать деньги рядом с каждым рецептом. Если выключить, цены останутся в подсказке рецепта." -- mt
 L["Show prices on recipe rows"] = "Показывать цены в строках рецептов" -- mt
@@ -81,6 +81,8 @@ L["Cheapest skill-up"] = "Самый дешевый рост навыка"
 L["Chest"] = "Грудь"
 L["Click for a waypoint to %s."] = "Щелкните, чтобы поставить точку маршрута: %s."
 L["Click for a waypoint."] = "Щелкните, чтобы поставить точку маршрута."
+L["Click the highlighted recipe to select it."] =
+	"Нажмите на выделенный рецепт, чтобы выбрать его." -- mt
 L["Click to craft %d."] = "Щелкните, чтобы создать %d."
 L["Click to open the recipe."] = "Щелкните, чтобы открыть рецепт."
 L["Click to show a recipe again."] = "Щелкните, чтобы вернуть рецепт."
@@ -223,6 +225,10 @@ L["Scales the shared Forever tracker. 100% matches the game's own tracker."] =
 L["Scan the auction house with Auctionator, or visit a vendor, to price reagents."] =
 	"Просканируйте аукцион с Auctionator или посетите торговца, чтобы узнать цены реагентов."
 L["Scroll"] = "Рецепт"
+L["Scroll to the highlighted recipe, then click it."] =
+	"Прокрутите к выделенному рецепту и нажмите на него." -- mt
+L["Open the highlighted category, then click the recipe."] =
+	"Откройте выделенную категорию, затем щёлкните по рецепту." -- mt
 L["Search"] = "Поиск"
 L["Sells for"] = "Продается за"
 L["Sells for x%g"] = "Продается за x%g"

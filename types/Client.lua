@@ -171,7 +171,8 @@ AuctionHouseFrame = nil
 ---@field GetData fun(self: SkillUpTreeNode): SkillUpRecipeNodeData
 ---@field GetNodes fun(self: SkillUpTreeNode): SkillUpTreeNode[]
 ---@field Insert fun(self: SkillUpTreeNode, data: SkillUpRecipeNodeData): SkillUpTreeNode
----@field IsCollapsed? fun(self: SkillUpTreeNode): boolean
+---@field IsCollapsed fun(self: SkillUpTreeNode): boolean?
+---@field GetParent fun(self: SkillUpTreeNode): SkillUpTreeNode?
 ---@field SetCollapsed? fun(self: SkillUpTreeNode, collapsed: boolean)
 
 -- The shape the client's tree and list data providers share.

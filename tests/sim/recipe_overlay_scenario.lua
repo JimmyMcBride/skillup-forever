@@ -82,6 +82,77 @@ local function Find(lines, text)
 	end
 end
 
+-- The frame a click at a screen point lands on: the topmost mouse-enabled frame whose rect holds the point. The
+-- simulator clicks the frame it is given rather than hit-testing the screen, so a shield has to be found this way.
+local function ClickableAt(sim, x, y)
+	local best, bestLevel, bestID
+	for _, frame in ipairs(sim.widgets.all) do
+		local state = sim.widgets.state[frame]
+		if state and state.isFrame and frame:IsShown() and frame:IsVisible() then
+			local clickable = state.mouseClick
+				or state.kind == "Button"
+				or state.kind == "CheckButton"
+				or state.kind == "EditBox"
+			local rect = sim.widgets.rect(frame)
+			if
+				clickable
+				and rect
+				and x >= rect[1]
+				and x <= rect[1] + rect[3]
+				and y >= rect[2]
+				and y <= rect[2] + rect[4]
+			then
+				local level = frame:GetFrameLevel()
+				if not best or level > bestLevel or (level == bestLevel and state.id > bestID) then
+					best, bestLevel, bestID = frame, level, state.id
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function Center(sim, frame)
+	local rect = assert(sim.widgets.rect(frame), "the frame has a rect")
+	return rect[1] + rect[3] / 2, rect[2] + rect[4] / 2
+end
+
+-- A mouse press is what the shield's OnMouseDown script answers; a Button's Click would skip it.
+local function Press(sim, frame, button)
+	sim:input(function()
+		sim.widgets.dispatch(frame, "OnMouseDown", button or "LeftButton")
+	end)
+	sim:advance(0.2)
+end
+
+local IN_VIEW_CUE = "Click the highlighted recipe to select it."
+local SCROLL_CUE = "Scroll to the highlighted recipe, then click it."
+local OPEN_CUE = "Open the highlighted category, then click the recipe."
+
+-- The cue FontString, on whichever shield currently holds it.
+local function Cue(sim, recipeList)
+	for _, child in ipairs({ recipeList:GetChildren() }) do
+		local state = sim.widgets.state[child]
+		if state.creator == ADDON and child:GetFrameLevel() == recipeList.ScrollBox:GetFrameLevel() + 7 then
+			for _, region in ipairs({ child:GetRegions() }) do
+				if region:IsObjectType("FontString") then
+					return region
+				end
+			end
+		end
+	end
+end
+
+local function Inside(sim, frame, container)
+	local rect, box = sim.widgets.rect(frame), sim.widgets.rect(container)
+	return rect ~= nil
+		and box ~= nil
+		and rect[1] >= box[1]
+		and rect[1] + rect[3] <= box[1] + box[3]
+		and rect[2] >= box[2]
+		and rect[2] + rect[4] <= box[2] + box[4]
+end
+
 -- Whether SkillUp's own overlay frame is shown over the client's rows, empty or not.
 local function OverlayShown(sim, recipeList)
 	for _, child in ipairs({ recipeList:GetChildren() }) do
@@ -160,11 +231,85 @@ guarded("Sorted list with unlearned recipes preserves the search", {
 			end
 		end
 	end
-	local highlight = assert(HighlightFor(assert(DrawnTarget())), "the requested row has an addon-owned highlight")
+	local function NativeRow(recipeID)
+		for _, row in ipairs(sim:recipeRows()) do
+			if row.recipeInfo.recipeID == recipeID then
+				return row.frame
+			end
+		end
+	end
+	local target = assert(DrawnTarget(), "the requested row is drawn")
+	local highlight = assert(HighlightFor(target), "the requested row has an addon-owned highlight")
 	assert(not highlight:IsMouseClickEnabled(), "the highlight leaves native rows clickable")
+	local cue = assert(Cue(sim, recipeList), "the reveal draws a cue")
+	assert(cue:IsShown() and cue:GetText() == IN_VIEW_CUE, "a drawn row says to click it")
+	local cuePoint, cueRelative = cue:GetPoint()
+	assert(cuePoint == "BOTTOMLEFT" and cueRelative == target, "the cue sits on the shield above the marked row")
+	assert(cue:GetNumPoints() == 2, "the cue spans the row, so a long translation wraps inside the list")
+
+	-- The client's order is not the sorted list's: a click where the player saw a SkillUp line must not select
+	-- whatever native row happens to be under the pointer.
+	local unrelated = assert(NativeRow(3116), "the other native row is drawn")
+	local shield = ClickableAt(sim, Center(sim, unrelated))
+	assert(
+		shield and sim.widgets.state[shield].creator == ADDON,
+		"a click on the unrelated native row lands on SkillUp's shield, not the row"
+	)
+	assert(shield ~= unrelated, "the unrelated native row itself is not under the pointer")
+	assert(not shield:IsMouseWheelEnabled(), "the shield leaves the wheel to the client's list")
+	assert(ClickableAt(sim, Center(sim, recipeList.ScrollBar)) ~= shield, "the scroll bar stays uncovered")
+	Press(sim, shield)
+	local selected = frame.CraftingPage.SchematicForm:GetRecipeInfo()
+	assert(selected and selected.recipeID == first.recipeID, "the shield click leaves the selection unchanged")
+	assert(recipeList.SearchBox:GetText() == "Stone", "the shield click keeps the search")
+	assert(Find(OverlayLines(recipeList), "Rough Sharpening Stone"), "the shield click brings the overlay back")
+	assert(not shield:IsShown(), "the shield hides with the reveal")
+	assert(not cue:IsShown(), "cancelling the reveal hides the cue")
+
+	stone = assert(Find(OverlayLines(recipeList), "Rough Sharpening Stone"))
+	sim:click(stone.frame)
+	sim:advance(0.5)
+	assert(#OverlayLines(recipeList) == 0, "the reveal steps aside again")
+	assert(cue:IsShown() and cue:GetText() == IN_VIEW_CUE, "re-arming shows the cue again")
 	sim:click(assert(OptionsButton(frame)))
 	sim:click(assert(MenuRow(sim.G.ForeverCoreContextMenu, "Go back"), "the reveal can be cancelled"))
+	assert(not cue:IsShown(), "Go back hides the cue")
 	stone = assert(Find(OverlayLines(recipeList), "Rough Sharpening Stone"), "Go back restores the overlay")
+
+	-- The marked row stays the client's own row under the highlight: clicking it selects and returns the overlay.
+	sim:click(stone.frame)
+	sim:advance(0.5)
+	target = assert(DrawnTarget(), "the requested native row is drawn")
+	assert(ClickableAt(sim, Center(sim, target)) == target, "the marked row stays the client's own clickable row")
+	-- A covered row's own child buttons forward clicks to the row, so they must sit under the shield too.
+	local coveredRow = assert(NativeRow(3116), "the covered native row is drawn")
+	local skillUps = coveredRow.SkillUps
+	sim:input(function()
+		skillUps:Show()
+	end)
+	sim:advance(0.1)
+	local skillHit = assert(ClickableAt(sim, Center(sim, skillUps)), "the SkillUps position has a top frame")
+	assert(sim.widgets.state[skillHit].creator == ADDON, "a click on a covered row's SkillUps hits the shield")
+	assert(skillUps:GetFrameLevel() < skillHit:GetFrameLevel(), "SkillUps sits under the shield")
+	assert(coveredRow.LockedIcon:GetFrameLevel() < skillHit:GetFrameLevel(), "LockedIcon sits under the shield")
+	sim:click(target, "LeftButton")
+	sim:advance(0.3)
+	local now = frame.CraftingPage.SchematicForm:GetRecipeInfo()
+	assert(now and now.recipeID == 2660, "the native click selects Rough Sharpening Stone")
+	assert(recipeList.SearchBox:GetText() == "Stone", "selection also preserves the search")
+	assert(not cue:IsShown(), "selecting the recipe hides the cue")
+	local after = OverlayLines(recipeList)
+	assert(Find(after, "Coarse Weightstone"), "the overlay returns with the same search results")
+
+	-- Put the other recipe on the schematic again, so the offscreen reveal has a different target to select.
+	weight = assert(Find(after, "Coarse Weightstone"))
+	sim:click(weight.frame)
+	sim:advance(0.5)
+	sim:click(assert(NativeRow(3116), "the weightstone row is drawn"), "LeftButton")
+	sim:advance(0.3)
+	local replaced = frame.CraftingPage.SchematicForm:GetRecipeInfo()
+	assert(replaced and replaced.recipeID == 3116, "the other native row selects Coarse Weightstone")
+
 	-- A short native viewport keeps the recipe offscreen while SkillUp's list still draws it.
 	local scrollBox = recipeList.ScrollBox
 	sim:input(function()
@@ -173,24 +318,150 @@ guarded("Sorted list with unlearned recipes preserves the search", {
 		scrollBox:SetSize(220, 30)
 		scrollBox:ScrollToBegin(true)
 	end)
+	stone = assert(Find(OverlayLines(recipeList), "Rough Sharpening Stone"))
 	sim:click(stone.frame)
+	sim:advance(0.2)
 	assert(not DrawnTarget(), "the native target starts offscreen")
 	for _, region in ipairs({ highlight:GetRegions() }) do
 		assert(not region:IsShown(), "the highlight stays hidden while the row is offscreen")
 	end
+	assert(cue:IsShown() and cue:GetText() == SCROLL_CUE, "an offscreen target asks for a scroll")
+	local viewportX, viewportY = Center(sim, scrollBox)
+	local whole = ClickableAt(sim, viewportX, viewportY)
+	assert(
+		whole and sim.widgets.state[whole].creator == ADDON,
+		"the shield covers the whole viewport while the row is offscreen"
+	)
+	assert(not whole:IsMouseWheelEnabled(), "the wheel still reaches the list under the shield")
+
+	-- Scrolling to the end leaves the marked row clipped by the top edge: still offscreen for the shield and cue.
 	sim:input(function()
 		scrollBox:ScrollToEnd(true)
 	end)
 	sim:advance(0.3)
-	local target = assert(DrawnTarget(), "scrolling draws the target")
-	assert(HighlightFor(target) == highlight, "scrolling reveals the addon-owned highlight on the native row")
+	local partial = assert(DrawnTarget(), "scrolling draws the target")
+	assert(not Inside(sim, partial, scrollBox), "the target is only partly inside the viewport")
+	assert(cue:IsShown() and cue:GetText() == SCROLL_CUE, "a partly clipped row still asks for a scroll")
+	for _, region in ipairs({ highlight:GetRegions() }) do
+		assert(not region:IsShown(), "the highlight stays hidden while the row is partly clipped")
+	end
+	local partialX, partialY = Center(sim, partial)
+	local partialHit = assert(ClickableAt(sim, partialX, partialY), "the clipped row position has a top frame")
+	assert(
+		partialHit ~= partial and sim.widgets.state[partialHit].creator == ADDON,
+		"a partly clipped row is dimmed, not clickable"
+	)
+
+	-- With just enough room below but none above, the same cue moves under the row.
+	sim:input(function()
+		scrollBox:SetSize(220, 40)
+		scrollBox:ScrollToEnd(true)
+	end)
+	sim:advance(0.3)
+	local tight = assert(DrawnTarget(), "the tight viewport draws the target")
+	assert(Inside(sim, tight, scrollBox), "the target is fully inside the tight viewport")
+	assert(cue:IsShown() and cue:GetText() == IN_VIEW_CUE, "the drawn row still says to click it")
+	local belowPoint, belowRelative = cue:GetPoint()
+	assert(belowPoint == "TOPLEFT" and belowRelative == tight, "with no room above the cue sits under the row")
+
+	-- A viewport tall enough draws the whole row: the hole and the in-view cue return above it.
+	sim:input(function()
+		scrollBox:SetSize(220, 80)
+		scrollBox:ScrollToEnd(true)
+	end)
+	sim:advance(0.3)
+	local target2 = assert(DrawnTarget(), "the taller viewport draws the target whole")
+	assert(Inside(sim, target2, scrollBox), "the target is fully inside the viewport")
+	assert(HighlightFor(target2) == highlight, "the whole row gets the addon-owned highlight")
+	assert(cue:IsShown() and cue:GetText() == IN_VIEW_CUE, "the drawn row's cue returns")
+	assert(ClickableAt(sim, Center(sim, target2)) == target2, "the uncovered hole follows the drawn row")
+	local wideX, wideY = Center(sim, scrollBox)
+	local covered = ClickableAt(sim, wideX, wideY)
+	assert(covered and sim.widgets.state[covered].creator == ADDON, "the space around the row stays covered")
+	sim:click(target2, "LeftButton")
+	sim:advance(0.3)
+	now = frame.CraftingPage.SchematicForm:GetRecipeInfo()
+	assert(now and now.recipeID == 2660, "the native click selects Rough Sharpening Stone after scrolling")
+	assert(recipeList.SearchBox:GetText() == "Stone", "selection also preserves the search after scrolling")
+	assert(not cue:IsShown(), "selecting after scrolling hides the cue")
+	after = OverlayLines(recipeList)
+	assert(Find(after, "Coarse Weightstone"), "the overlay returns with the same search results after scrolling")
+	local violations = stopWatching()
+	assert(violations == "", violations)
+end)
+
+guarded("A recipe in a collapsed category uncovers its header", {
+	addons = ForeverCore.addons(),
+}, function(sim)
+	local stopWatching = Watch(sim, ADDON)
+	local frame = OpenBlacksmithing(sim, { sortMode = "newest", showUnlearned = true })
+	local recipeList = frame.CraftingPage.RecipeList
+	local scrollBox = recipeList.ScrollBox
+	sim:input(function()
+		recipeList.SearchBox:SetText("Stone")
+	end)
+	sim:advance(0.5)
+	-- The player collapsed the sharpening stone's category in the client's list before sorting.
+	local category
+	local function Walk(node)
+		for _, child in ipairs(node:GetNodes()) do
+			local info = child:GetData().recipeInfo
+			if info and info.recipeID == 2660 and not info.favoritesInstance then
+				category = node
+			elseif not info then
+				Walk(child)
+			end
+		end
+	end
+	Walk(scrollBox:GetDataProvider():GetRootNode())
+	assert(category and category:GetData().categoryInfo, "the sharpening stone sits under a category")
+	sim:input(function()
+		category:SetCollapsed(true)
+	end)
+	sim:advance(0.3)
+	local stone = assert(Find(OverlayLines(recipeList), "Rough Sharpening Stone"), "the overlay still lists it")
+	sim:click(stone.frame, "LeftButton")
+	sim:advance(0.5)
+	local function Drawn(predicate)
+		local found
+		scrollBox:ForEachFrame(function(row, elementData)
+			if predicate(elementData) and row:IsVisible() then
+				found = row
+			end
+		end)
+		return found
+	end
+	assert(not Drawn(function(data)
+		local info = data:GetData().recipeInfo
+		return info and info.recipeID == 2660
+	end), "the collapsed category hides the recipe's row")
+	local header = assert(
+		Drawn(function(data)
+			return data == category
+		end),
+		"the collapsed category's header is drawn"
+	)
+	local cue = assert(Cue(sim, recipeList), "the reveal draws a cue")
+	assert(cue:IsShown() and cue:GetText() == OPEN_CUE, "a collapsed category says to open it")
+	assert(ClickableAt(sim, Center(sim, header)) == header, "the header stays the client's own clickable row")
+
+	sim:click(header, "LeftButton")
+	sim:advance(0.3)
+	assert(not category:IsCollapsed(), "the player's click opens the category")
+	local target = assert(
+		Drawn(function(data)
+			local info = data:GetData().recipeInfo
+			return info and info.recipeID == 2660
+		end),
+		"the opened category draws the recipe"
+	)
+	assert(cue:IsShown() and cue:GetText() == IN_VIEW_CUE, "the opened row says to click it")
+	assert(ClickableAt(sim, Center(sim, target)) == target, "the hole moves to the recipe's row")
 	sim:click(target, "LeftButton")
 	sim:advance(0.3)
 	local now = frame.CraftingPage.SchematicForm:GetRecipeInfo()
 	assert(now and now.recipeID == 2660, "the native click selects Rough Sharpening Stone")
-	assert(recipeList.SearchBox:GetText() == "Stone", "selection also preserves the search")
-	local after = OverlayLines(recipeList)
-	assert(Find(after, "Coarse Weightstone"), "the overlay returns with the same search results")
+	assert(not cue:IsShown(), "selecting the recipe hides the cue")
 	local violations = stopWatching()
 	assert(violations == "", violations)
 end)

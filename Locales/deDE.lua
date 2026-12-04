@@ -4,8 +4,8 @@ if GetLocale() ~= "deDE" then
 	return
 end
 local L = ns.L
-L["Only buffs for your level no longer empties professions without buffs."] =
-	"Nur Buffs für Eure Stufe leert keine Berufe ohne Buffs mehr." -- mt
+L["A stray click in the sorted recipe list no longer selects the wrong recipe."] =
+	"Ein versehentlicher Klick in der sortierten Rezeptliste wählt kein falsches Rezept mehr aus." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Zeigt Gold neben jedem Rezept. Ausgeschaltet bleiben die Preise im Rezept-Tooltip." -- mt
 L["Show prices on recipe rows"] = "Preise in Rezeptzeilen zeigen" -- mt
@@ -83,6 +83,7 @@ L["Cheapest skill-up"] = "Günstigster Fertigkeitspunkt"
 L["Chest"] = "Brust"
 L["Click for a waypoint to %s."] = "Klickt für einen Wegpunkt zu %s."
 L["Click for a waypoint."] = "Klickt für einen Wegpunkt."
+L["Click the highlighted recipe to select it."] = "Klickt das hervorgehobene Rezept an, um es auszuwählen." -- mt
 L["Click to craft %d."] = "Klickt, um %d herzustellen."
 L["Click to open the recipe."] = "Klickt, um das Rezept zu öffnen."
 L["Click to show a recipe again."] = "Klickt, um ein Rezept wieder anzuzeigen."
@@ -211,6 +212,9 @@ L["Route: %d/%d · %s to %d"] = "Route: %d/%d · %s bis %d"
 L["Scan the auction house with Auctionator, or visit a vendor, to price reagents."] =
 	"Durchsucht das Auktionshaus mit Auctionator oder besucht einen Händler, um Reagenzien zu bepreisen."
 L["Scroll"] = "Rezept"
+L["Scroll to the highlighted recipe, then click it."] = "Scrollt zum hervorgehobenen Rezept und klickt es an." -- mt
+L["Open the highlighted category, then click the recipe."] =
+	"Öffnet die hervorgehobene Kategorie und klickt dann das Rezept an." -- mt
 L["Search"] = "Suchen"
 L["Sells for"] = "Verkaufswert"
 L["Sells for x%g"] = "Verkaufswert x%g"

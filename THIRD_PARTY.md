@@ -47,6 +47,7 @@ Credit for the reports and requests behind the addon.
 
 | Who | What | Notes |
 |---|---|---|
+| makubob | A stray click in the sorted list no longer picks the wrong recipe | Discord; messages 1578438375462011061, 1578438659613524008; #1120 |
 | xh43k | Track works without Auctionator | CurseForge; comment 100033221; #1063 |
 | user_u14t41nfioo0lomr | Auctionator lists left alone | CurseForge; comment 100028884; #1065 |
 | ZMasterKing | No freeze naming vendor places or planning routes to them | CurseForge; comment 100022031; #1049, #1051 |

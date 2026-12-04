@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.19.2] - 2026-12-04
+
+### Fixed
+
+- **A stray click in the sorted recipe list no longer selects the wrong recipe.** Clicking a recipe in SkillUp's sorted list shows the game's own list with that recipe marked and everything else dimmed, with a line saying to click it, or to scroll to it or open its category first. A click on the dimmed rows returns to SkillUp's list instead of selecting whatever recipe sat under the pointer. Thanks to makubob for the report and video.
+
 ## [1.19.1] - 2026-12-04
 
 ### Fixed

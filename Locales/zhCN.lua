@@ -4,8 +4,8 @@ if GetLocale() ~= "zhCN" then
 	return
 end
 local L = ns.L
-L["Only buffs for your level no longer empties professions without buffs."] =
-	"仅显示适合你等级的增益不再清空没有增益的专业。" -- mt
+L["A stray click in the sorted recipe list no longer selects the wrong recipe."] =
+	"在排序后的配方列表中误点不会再选中错误的配方。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每个配方旁显示金钱。关闭后价格仍显示在配方鼠标提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行显示价格" -- mt
@@ -78,6 +78,7 @@ L["Cheapest skill-up"] = "最便宜的技能提升"
 L["Chest"] = "胸部"
 L["Click for a waypoint to %s."] = "点击设置前往%s的路径点。"
 L["Click for a waypoint."] = "点击设置路径点。"
+L["Click the highlighted recipe to select it."] = "点击高亮的配方以选择它。" -- mt
 L["Click to craft %d."] = "点击制造%d个。"
 L["Click to open the recipe."] = "点击打开配方。"
 L["Click to show a recipe again."] = "点击恢复显示一个配方。"
@@ -207,6 +208,8 @@ L["Scales the shared Forever tracker. 100% matches the game's own tracker."] =
 L["Scan the auction house with Auctionator, or visit a vendor, to price reagents."] =
 	"用Auctionator扫描拍卖行或访问商人来获取材料价格。"
 L["Scroll"] = "配方"
+L["Scroll to the highlighted recipe, then click it."] = "滚动到高亮的配方，然后点击它。" -- mt
+L["Open the highlighted category, then click the recipe."] = "展开高亮的类别，然后点击配方。" -- mt
 L["Search"] = "搜索"
 L["Sells for"] = "售价"
 L["Sells for x%g"] = "售价 x%g"

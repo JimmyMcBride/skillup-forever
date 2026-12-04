@@ -4,8 +4,8 @@ if GetLocale() ~= "koKR" then
 	return
 end
 local L = ns.L
-L["Only buffs for your level no longer empties professions without buffs."] =
-	"내 레벨에 맞는 버프만 켜도 버프가 없는 전문 기술이 비워지지 않습니다." -- mt
+L["A stray click in the sorted recipe list no longer selects the wrong recipe."] =
+	"정렬된 제조법 목록에서 실수로 클릭해도 더 이상 다른 제조법이 선택되지 않습니다." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"각 제조법 옆에 금액을 표시합니다. 끄면 가격은 제조법 툴팁에만 표시됩니다." -- mt
 L["Show prices on recipe rows"] = "제조법 줄에 가격 표시" -- mt
@@ -79,6 +79,7 @@ L["Cheapest skill-up"] = "가장 저렴한 숙련도 상승"
 L["Chest"] = "가슴"
 L["Click for a waypoint to %s."] = "클릭하면 %s(으)로 웨이포인트를 설정합니다."
 L["Click for a waypoint."] = "클릭하면 웨이포인트를 설정합니다."
+L["Click the highlighted recipe to select it."] = "강조 표시된 제조법을 클릭하여 선택하십시오." -- mt
 L["Click to craft %d."] = "클릭하면 %d개 제작합니다."
 L["Click to open the recipe."] = "클릭하면 제조법을 엽니다."
 L["Click to show a recipe again."] = "클릭하면 제조법을 다시 표시합니다."
@@ -211,6 +212,10 @@ L["Scales the shared Forever tracker. 100% matches the game's own tracker."] =
 L["Scan the auction house with Auctionator, or visit a vendor, to price reagents."] =
 	"재료 가격을 알려면 Auctionator로 경매장을 검색하거나 상인을 방문하세요."
 L["Scroll"] = "제조법"
+L["Scroll to the highlighted recipe, then click it."] =
+	"강조 표시된 제조법으로 스크롤한 다음 클릭하십시오." -- mt
+L["Open the highlighted category, then click the recipe."] =
+	"강조 표시된 분류를 연 다음 제조법을 클릭하십시오." -- mt
 L["Search"] = "검색"
 L["Sells for"] = "판매 가격"
 L["Sells for x%g"] = "판매 가격 x%g"

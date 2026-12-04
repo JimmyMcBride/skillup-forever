@@ -5,8 +5,8 @@ if GetLocale() ~= "frFR" then
 	return
 end
 local L = ns.L
-L["Only buffs for your level no longer empties professions without buffs."] =
-	"Uniquement les améliorations pour votre niveau ne vide plus les métiers sans améliorations." -- mt
+L["A stray click in the sorted recipe list no longer selects the wrong recipe."] =
+	"Un clic involontaire dans la liste de recettes triée ne sélectionne plus la mauvaise recette." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Affiche l'argent à côté de chaque recette. Désactivé, les prix restent dans l'infobulle de la recette." -- mt
 L["Show prices on recipe rows"] = "Afficher les prix sur les lignes de recettes" -- mt
@@ -79,6 +79,7 @@ L["Cheapest skill-up"] = "Point de compétence le moins cher" -- mt
 L["Chest"] = "Torse" -- mt
 L["Click for a waypoint to %s."] = "Cliquez pour un point de passage vers %s." -- mt
 L["Click for a waypoint."] = "Cliquez pour un point de passage." -- mt
+L["Click the highlighted recipe to select it."] = "Cliquez sur la recette en surbrillance pour la sélectionner." -- mt
 L["Click to craft %d."] = "Cliquez pour en fabriquer %d." -- mt
 L["Click to open the recipe."] = "Cliquez pour ouvrir la recette." -- mt
 L["Click to show a recipe again."] = "Cliquez pour réafficher une recette." -- mt
@@ -212,6 +213,10 @@ L["Scales the shared Forever tracker. 100% matches the game's own tracker."] =
 L["Scan the auction house with Auctionator, or visit a vendor, to price reagents."] =
 	"Analysez l'hôtel des ventes avec Auctionator, ou rendez visite à un marchand, pour estimer les composants." -- mt
 L["Scroll"] = "Recette" -- mt
+L["Scroll to the highlighted recipe, then click it."] =
+	"Faites défiler jusqu'à la recette en surbrillance, puis cliquez dessus." -- mt
+L["Open the highlighted category, then click the recipe."] =
+	"Ouvrez la catégorie en surbrillance, puis cliquez sur la recette." -- mt
 L["Search"] = "Recherche" -- mt
 L["Sells for"] = "Se vend" -- mt
 L["Sells for x%g"] = "Se vend x%g" -- mt

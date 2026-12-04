@@ -4,6 +4,7 @@ local _, ns = ...
 
 ns.Credits = {
 	players = {
+		{ name = "makubob", what = "A stray click in the sorted list no longer picks the wrong recipe" },
 		{ name = "xh43k", what = "Track works without Auctionator" },
 		{ name = "user_u14t41nfioo0lomr", what = "Auctionator lists left alone" },
 		{ name = "ZMasterKing", what = "No freeze naming vendor places or planning routes to them" },
