@@ -349,6 +349,8 @@ function ns.RegisterSettings()
 			L["A tab at the bottom of the Professions window listing the newest crafted item this character can equip in each slot. It opens from the SkillUp side tab, beside the route and buffs tabs."]
 		)
 
+		Checkbox(rows, "ownProfessionsOnly", L["Only show gear from my professions"])
+
 		Checkbox(
 			rows,
 			"showBuffsTab",

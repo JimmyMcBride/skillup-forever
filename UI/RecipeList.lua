@@ -176,9 +176,64 @@ local findRecipe
 ---@type string?
 local priorSearch
 local shownRecipe
+---@type integer?
+local nativeTarget
+---@type string?
+local nativeSearch
+---@type Texture?
+local nativeHighlight
+---@type SkillUpRecipeRow?
+local highlightedRow
 local warned = false
 ---@type table<integer, true>
 local pendingLevels = {}
+
+local function ClearNativeTarget()
+	nativeTarget, nativeSearch, highlightedRow = nil, nil, nil
+	if nativeHighlight then
+		nativeHighlight:Hide()
+	end
+end
+
+-- Sorted rows can cover an unrelated native row, and the requested row may be offscreen. Reveal the
+-- native list and mark the requested row when it is drawn. The player's next click does the selection.
+---@param recipeID integer
+local function RevealNativeRecipe(recipeID)
+	ns.CloseRecipePreview()
+	local shown = ns.ShownRecipeID()
+	if shown ~= shownRecipe then
+		shownRecipe, dirty = shown, true
+	end
+	if recipeID ~= shownRecipe then
+		nativeTarget, nativeSearch = recipeID, recipeList.SearchBox:GetText()
+	end
+end
+
+local function HighlightNativeTarget()
+	if not nativeHighlight then
+		local scrollBox = recipeList.ScrollBox
+		local frame = CreateFrame("Frame", nil, recipeList)
+		frame:SetAllPoints(scrollBox)
+		frame:SetFrameLevel(scrollBox:GetFrameLevel() + 8)
+		frame:EnableMouse(false)
+		frame:SetClipsChildren(true)
+		nativeHighlight = frame:CreateTexture(nil, "OVERLAY")
+		nativeHighlight:SetColorTexture(1, 0.82, 0, 0.25)
+	end
+	local target = nativeHighlight
+	local row
+	recipeList.ScrollBox:ForEachFrame(function(frame, elementData)
+		local info = elementData:GetData().recipeInfo
+		if info and info.recipeID == nativeTarget and frame:IsVisible() then
+			row = frame
+		end
+	end)
+	if row and row ~= highlightedRow then
+		target:SetAllPoints(row)
+	end
+	highlightedRow = row
+	target:SetShown(row ~= nil)
+end
 
 -- A linked or guild window lists someone else's recipes. Gamepad navigation focuses every visible button, the
 -- client's rows under the overlay included, and keeping them out would write the client's frames (#1083).
@@ -332,6 +387,8 @@ local function Entry(recipeInfo, ctx, selected)
 		click = function()
 			if IsModifiedClick() then
 				ns.HandleRecipeShortcut(recipeInfo)
+			elseif recipeInfo.learned then
+				RevealNativeRecipe(recipeInfo.recipeID)
 			else
 				ns.ShowRecipe(recipeInfo.recipeID, true)
 			end
@@ -481,6 +538,13 @@ end
 ---@param root ForeverMenuDescription
 local function OptionsMenu(_, root)
 	root:CreateTitle(ns.TITLE)
+	if nativeTarget then
+		local info = C_TradeSkillUI.GetRecipeInfo(nativeTarget)
+		if info then
+			root:CreateTitle(string.format(L["Select %s in the recipe list first."], info.name))
+		end
+		root:CreateButton(L["Go back"], ClearNativeTarget)
+	end
 	for _, toggle in ipairs({
 		{ "showUnlearned", L["List unlearned recipes"] },
 		{ "buffsOnly", L["Only buffs for your level"] },
@@ -560,8 +624,11 @@ end
 -- addon code), so the overlay reads what changed: a few field reads when nothing has.
 local function Sync()
 	-- The client hides its skill bar for a profession with no skill levels; the button sits beside it.
-	options:SetShown(rankBar:IsShown() and OwnList() and not ForeverCore.ProfessionTabs.Selected())
+	options:SetShown(
+		(rankBar:IsShown() or nativeTarget ~= nil) and OwnList() and not ForeverCore.ProfessionTabs.Selected()
+	)
 	if not OverlayWanted() then
+		ClearNativeTarget()
 		if overlay then
 			overlay:Hide()
 		end
@@ -576,6 +643,14 @@ local function Sync()
 		findName, findRecipe, priorSearch = nil, nil, nil
 	end
 	local shown = ns.ShownRecipeID()
+	if nativeTarget then
+		if shown == shownRecipe and search == nativeSearch then
+			frame:Hide()
+			HighlightNativeTarget()
+			return
+		end
+		ClearNativeTarget()
+	end
 	if findRecipe and shown == findRecipe then
 		-- Found: give the player back their own search, and the client rebuilds its full list from it.
 		local prior = priorSearch or ""
@@ -635,7 +710,9 @@ function ns.AttachRecipeList()
 	rankBar = craftingPage.RankBar
 	options = CreateOptionsButton()
 	-- A plain frame of the addon's own, shown with the client's list, keeps the overlay and options in step.
-	CreateFrame("Frame", nil, recipeList):SetScript("OnUpdate", Sync)
+	local sync = CreateFrame("Frame", nil, recipeList)
+	sync:SetScript("OnUpdate", Sync)
+	sync:SetScript("OnHide", ClearNativeTarget)
 	ns.WhenEvent("ITEM_DATA_LOAD_RESULT", function(itemID)
 		if pendingLevels[itemID] then
 			pendingLevels[itemID] = nil

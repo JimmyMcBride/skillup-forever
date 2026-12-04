@@ -66,13 +66,22 @@ guarded("Leaving a route cost tooltip leaves native bag hover and right-click se
 	sim:closeProfessions()
 end)
 
-guarded("A route step returns to the crafting page and leaves bag item use secure", {
-	addons = ForeverCore.addons(),
-}, function(sim, probe)
+local function RouteStep(sim, probe, gamepad)
 	local stopWatching = Watch(sim, ADDON)
 	local G = sim.G
 	local frame = OpenBlacksmithing(sim, { pinnedRecipes = { ["Syrberus Ironhide-6941"] = { [3115] = 1 } } })
 	assert(frame and frame:IsShown(), "the client's Professions window is open")
+	if gamepad then
+		G.SpellCanTargetItem = G.SpellCanTargetItem or function()
+			return false
+		end
+		G.SpellStopTargeting = G.SpellStopTargeting or function() end
+		sim:setGamepad(true)
+		local itemCount = sim.impl["C_Item.GetItemCount"]
+		sim.impl["C_Item.GetItemCount"] = function(itemID, ...)
+			return itemID == 2835 and 5 or itemCount(itemID, ...)
+		end
+	end
 	local tabs = G.ForeverCore.ProfessionTabs
 	assert(tabs, "ForeverCore's ProfessionTabs module is loaded")
 
@@ -142,7 +151,29 @@ guarded("A route step returns to the crafting page and leaves bag item use secur
 	assert(now and now.recipeID == 3115, "the player's click on the client's row selects it")
 	local violations = stopWatching()
 	assert(violations == "", violations)
-end)
+	if gamepad then
+		local crafted
+		sim.impl["C_TradeSkillUI.CraftRecipe"] = function(recipeID)
+			assert(sim.taint.current == nil, "the gamepad craft is secure")
+			crafted = recipeID
+		end
+		probe("gamepad crafting page Create", function()
+			sim:click(frame.CraftingPage.CreateButton)
+		end)
+		assert(crafted == 3115, "the native gamepad crafting page crafts the requested recipe")
+		sim:closeProfessions()
+		sim:bindingSetChange()
+	end
+	sim:expectNoErrors(ADDON)
+end
+
+for _, input in ipairs({ "mouse", "gamepad" }) do
+	guarded("A route step returns to the crafting page securely with " .. input, {
+		addons = ForeverCore.addons(),
+	}, function(sim, probe)
+		RouteStep(sim, probe, input == "gamepad")
+	end)
+end
 
 guarded("Auction reagent search leaves bag item use secure with the auction house open", {
 	addons = ForeverCore.addons(),

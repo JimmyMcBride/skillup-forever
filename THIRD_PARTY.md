@@ -211,6 +211,15 @@ Credit for the reports and requests behind the addon.
 | Da_Tronic | Movable minimap button when ATT shares its position | CurseForge; threads 8710025, 8712306 |
 | shenhyrosame | Minimap button discoverability and profession-window access | CurseForge; threads 8715494, 8715499 |
 | davefin | Hide unlearned recipes with no estimated skill-up chance when filtered | Discord; #975 |
+| tindrith | Clicking a learned recipe keeps the search | Discord; message 1578204334783598658; #1105 |
+| VeryViscid | Clicking a learned recipe keeps the search | CurseForge; comment 100061670; #1105 |
+| sincityforge2018 | Clicking a learned recipe keeps the search | CurseForge; comment 100062814; #1105 |
+| BlaugranaGames | One click selects a recipe again | CurseForge; comment 100059255; #1105 |
+| roaringwaves | No lag spikes from price updates and replanning | Discord; thread 1578125364129964154; #1106 |
+| focused_khorana73 | No lag spikes from price updates and replanning | CurseForge; comment 100040153; #1106 |
+| _zylo | Unpriced reagents say where to learn them | CurseForge; comment 100041638; #1109 |
+| Mystic-W | Gear filtered to your professions | GitHub; #1087 |
+| Mystic-W | Tooltips stay on their own page | GitHub; #1088 |
 
 ## Inspired by
 

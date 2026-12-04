@@ -24,7 +24,7 @@
 ---@field Print fun(msg: string)
 ---@field GamepadUI fun(): boolean Whether the client is in its gamepad interface.
 ---@field StepDropdownUnderGamepad fun(dropdown: DropdownButton) Makes a press on the dropdown step to its next choice under the gamepad interface instead of opening a menu.
----@field Changed fun(kind: SkillUpChange, also: SkillUpChange?)
+---@field Changed fun(kind: SkillUpChange, also: SkillUpChange?, priceItems?: table<integer, true>)
 ---@field NoteItemCount fun(itemID: integer) Records an item whose bag count SkillUp read, so the next bag event checks whether it moved.
 ---@field Dyadic SkillUpDyadicProducer
 ---@field Demand SkillUpJointDemandProducer
@@ -33,9 +33,9 @@
 ---@field MerchantOffers SkillUpMerchantOffers
 ---@field SupplySummaryText fun(summary: SkillUpSupplySummary): string
 ---@field RouteDemand SkillUpRouteDemandProducer
----@field WhenStale fun(name: SkillUpStale, handler: fun()?)
+---@field WhenStale fun(name: SkillUpStale, handler: (fun(priceItems?: table<integer, true>))?)
 ---@field WhenStaleObserver fun(name: SkillUpStale, observer: fun())
----@field WhenEvent fun(event: WowEvent, watcher: fun(...): SkillUpChange?)
+---@field WhenEvent fun(event: WowEvent, watcher: fun(...): SkillUpChange?, table<integer, true>?)
 ---@field RequestItemData fun(itemID: integer)
 ---@field ProfessionSkillLine fun(name?: string, reported?: integer): integer?
 ---@field CharacterKey fun(): string?
@@ -72,6 +72,8 @@
 ---@field ObtainCost fun(itemID: integer, count?: number): number? the cheaper of buying a unit and crafting it, as ReagentCost totals
 ---@field RecipeUsesStock fun(recipeID: integer): boolean
 ---@field StockShares fun(reagents: SkillUpReagent[], ledger: table<integer, number>, needs?: number[], depth?: integer, stack?: table<integer, true>, forPurchases?: boolean): table<integer, table<integer, number>>?
+---@field PrepareRoutePriceIndex fun(): table<integer, table<integer, true>>
+---@field PriceAffectedSkillLines fun(items: table<integer, true>, wanted: table<integer, true>): table<integer, true>
 ---@field ItemCostDependencies fun(itemID: integer, depth: integer): integer[]
 ---@field StockFor fun(ledger: table<integer, number>, caps?: table<integer, number>): table<integer, number>
 ---@field SpendStock fun(ledger: table<integer, number>, stock: table<integer, number>, caps?: table<integer, number>)
@@ -125,6 +127,9 @@
 ---@field UnpricedReagents fun(plan: SkillUpPlan): integer[]
 ---@field DominantReagent fun(plan: SkillUpPlan): { itemID: integer, need: integer, share: number }?
 ---@field RouteNotice fun(plan: SkillUpPlan): { itemID: integer, need: integer, recipes: integer }?
+---@field PlanCheckpoint fun()
+---@field RoutePlansPending fun(): boolean
+---@field TrackedPlan fun(profession: SkillUpProfession): SkillUpPlan?, boolean
 ---@field PlanRoute fun(profession: SkillUpProfession): SkillUpPlan
 ---@field RouteFollowable fun(plan: SkillUpPlan): boolean Whether every step of a route can still be walked
 ---@field TargetChanged fun(skillLine: integer, value: number): boolean Whether committing a route target would change it
@@ -175,7 +180,7 @@
 ---@field AuctionProvider fun(): "auctionator"|"tsm"|"ahdb"|"naowh"|"foreverledger"|nil
 ---@field HasTradeSkillMaster fun(): boolean
 ---@field WithItemNames fun(items: SkillUpShoppingItem[], callback: fun())
----@field PlannedCrafts fun(recipeID: integer): integer
+---@field PlannedCrafts fun(recipeID: integer): integer?
 ---@field ReagentShortfall fun(recipeID: integer, count: integer): SkillUpShoppingItem[], integer
 ---@field SearchReagents fun(recipeID: integer, count: integer): 'auctionator'|'pending'|'game'|'loading'|'unfilled'|'elsewhere'|'none', SkillUpShoppingItem?
 ---@field AttachAuctionSearch fun()
@@ -215,7 +220,7 @@
 ---@field MakersOf fun(itemID: integer): integer[] The recipes that make the item, lowest recipe ID first.
 ---@field UsableMaker fun(recipeID: integer): boolean learned, not skipped, with an output and reagents: may make an intermediate
 ---@field IsTracked fun(skillLine?: integer): boolean
----@field TrackedNeeds fun(): SkillUpTracked[]
+---@field TrackedNeeds fun(): SkillUpTracked[], boolean, boolean
 ---@field ShoppingList fun(skillLineID?: integer): SkillUpAPIShoppingProfession[]
 ---@field ShoppingText fun(skillLineID?: integer): string
 ---@field ShoppingTrip fun(skillLineID?: integer): boolean
@@ -332,6 +337,7 @@
 ---@field showRouteTab boolean
 ---@field showTracker boolean
 ---@field showGearTab boolean
+---@field ownProfessionsOnly boolean
 ---@field showBuffsTab boolean
 ---@field lastSkillUpPage table<string, SkillUpPageID>
 ---@field buffProfession table<string, integer>
@@ -594,7 +600,7 @@ SkillUpForeverDB = nil
 ---@field count number
 
 -- What a writer or a game event says changed, and the caches and views Core/Changes.lua keeps fresh.
----@alias SkillUpChange 'recipeFilter'|'preview'|'sourceEvidence'|'recipes'|'window'|'skill'|'talents'|'professions'|'prices'|'bags'|'items'|'trackerNames'|'names'|'level'|'zone'|'merchant'|'fees'|'sources'|'places'|'target'|'tracking'|'settings'|'windowScale'|'replan'
+---@alias SkillUpChange 'planReady'|'recipeFilter'|'preview'|'sourceEvidence'|'recipes'|'window'|'skill'|'talents'|'professions'|'prices'|'bags'|'items'|'trackerNames'|'names'|'level'|'zone'|'merchant'|'fees'|'sources'|'places'|'target'|'tracking'|'settings'|'windowScale'|'replan'
 ---@alias SkillUpStale 'craftCosts'|'sourceEvidence'|'schematics'|'prices'|'plans'|'replan'|'bags'|'trackedNeeds'|'tooltipRoute'|'tooltipRouteTools'|'api'|'route'|'recipeList'|'tracker'|'trainer'|'routeTab'|'pages'|'gear'|'buffs'|'tooltipCache'|'tooltip'|'auctionSearch'|'detailsBar'|'recipePreview'|'shoppingList'|'windowScale'
 ---@alias SkillUpPriceSource 'vendor'|'auctionator'|'tsm'|'ahdb'|'naowh'|'foreverledger'|'gather'|'auction'
 ---@alias SkillUpCollectMode 'gather'|'auction'
@@ -830,6 +836,7 @@ SkillUpForeverDB = nil
 ---@field level number
 ---@field classID integer
 ---@field showAll boolean List rows the character cannot make yet too.
+---@field ownProfessionsOnly? boolean Limit rows to the character's professions.
 ---@field learned fun(recipeID: integer): boolean
 ---@field locked fun(recipeID: integer): boolean Whether a specialisation keeps the character from it.
 ---@field professions table<integer, SkillUpProfession> The character's, by skill line.

@@ -47,6 +47,7 @@ local ns = {
 		end
 	end,
 	WhenStaleObserver = function() end,
+	WhenEvent = function() end,
 	Changed = function(kind)
 		changes[#changes + 1] = kind
 		dropPlans()
@@ -56,9 +57,6 @@ local ns = {
 	end,
 	IsLearned = function(id)
 		return id == CAMPFIRE
-	end,
-	NetCost = function()
-		return 1
 	end,
 	PinPreference = function()
 		return 0
@@ -108,7 +106,12 @@ local env = setmetatable({
 		hooks[name] = fn
 	end,
 	CreateFrame = function()
-		return { RegisterEvent = function() end, SetScript = function() end }
+		return {
+			RegisterEvent = function() end,
+			SetScript = function() end,
+			Show = function() end,
+			Hide = function() end,
+		}
 	end,
 	UnitLevel = function()
 		return playerLevel
@@ -138,6 +141,17 @@ local env = setmetatable({
 		end,
 	},
 }, { __index = _G })
+function ns.RecipeOutput(recipeID)
+	local recipe = ns.RecipeData[recipeID]
+	return recipe and recipe.output
+end
+function ns.Reagents(recipeID)
+	local recipe = ns.RecipeData[recipeID]
+	return recipe and recipe.reagents
+end
+function ns.NetCost()
+	return 1
+end
 for _, file in ipairs({ "Locales/enUS.lua", "Core/Model.lua", "Core/Plan.lua", "Integrations/Trainer.lua" }) do
 	setfenv(assert(loadfile(file)), env)("SkillUpForever", ns)
 end

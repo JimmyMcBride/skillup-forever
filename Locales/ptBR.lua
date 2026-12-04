@@ -4,6 +4,8 @@ if GetLocale() ~= "ptBR" then
 	return
 end
 local L = ns.L
+L["Less stutter when logging in, visiting merchants and scanning auctions."] =
+	"Menos travamentos ao entrar no jogo, visitar comerciantes e escanear leilões." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Mostra o dinheiro ao lado de cada receita. Desligado, os preços continuam na dica da receita." -- mt
 L["Show prices on recipe rows"] = "Mostrar preços nas linhas de receitas" -- mt
@@ -92,6 +94,7 @@ L["Craft %d× %s"] = "Criar %d× %s"
 L["Craft %s"] = "Criar %s"
 L["Craft"] = "Criar"
 L["Craft next"] = "Criar a próxima"
+L["Only show gear from my professions"] = "Mostrar apenas equipamentos das minhas profissões"
 L["Crafted gear"] = "Equipamento criado"
 L["Crafting cost: %s / Auctionator sale: %s"] = "Custo de criação: %s / Venda segundo o Auctionator: %s" -- mt
 L["Crafts"] = "Criações"
@@ -274,7 +277,6 @@ L["What's new after an update"] = "Novidades após uma atualização"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"Onde a dica aparece ao passar o cursor sobre uma receita. Ao lado da janela, ela não cobre os reagentes."
 L["Window scale"] = "Escala da janela" -- mt
-L["Recipe list options beside the recipe list."] = "Opções da lista de receitas ao lado da lista de receitas." -- mt
 L["World drop"] = "Espólio do Mundo"
 L["Wrist"] = "Pulsos"
 L["You have it"] = "Você tem"
@@ -568,6 +570,7 @@ L["Sort recipes in one list, learned first, then unlearned. Highest craft profit
 
 L["These reagents have no vendor price. Auction prices need Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger."] =
 	"Estes reagentes não têm preço de comerciante. Preços de leilão precisam do Auctionator/TradeSkillMaster, AHDB, Naowh Forever, Forever Ledger." -- mt
+L["Go back"] = "Voltar" -- mt
 L["Select %s in the recipe list first."] = "Selecione %s na lista de receitas primeiro." -- mt
 
 L["Show reagent search"] = "Mostrar a busca de reagentes"

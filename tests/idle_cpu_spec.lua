@@ -118,14 +118,14 @@ end
 missingTool = true
 Reset()
 ns.TrackedNeeds()
-equal(reagents, tracked, "a tool the bags lack rebuilds the routes it joins")
+equal(reagents, 1, "a missing tool rebuilds only the route that uses it")
 Reset()
 ns.TrackedNeeds()
 equal(reagents, 0, "an unchanged tool list reads the cache")
 missingTool = false
 Reset()
 ns.TrackedNeeds()
-equal(reagents, tracked, "picking the tool up rebuilds the routes again")
+equal(reagents, 1, "picking the tool up rebuilds only the route that used it")
 
 -- Item data reaches a tracked list only through a vendor sell price, and that reports `prices` when it
 -- arrives (#503). The item data event alone leaves the list as it is; the price change that follows moves a

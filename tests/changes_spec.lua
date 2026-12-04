@@ -308,7 +308,6 @@ equal(reagentBuilds > 0, true, "from their material lists")
 ns.RouteReagents = realReagents
 
 -- What the writers report.
-equal(Stale(c.AuctionatorScan), "prices plans api | route recipeList tracker", "an Auctionator scan")
 equal(Stale(Changed("fees")), "plans api | route tracker", "fees recorded at a trainer")
 equal(Stale(Changed("target")), "plans api | route tracker", "a new target")
 equal(
@@ -344,5 +343,42 @@ ns.Changed("items")
 equal(hiddenRedraws, 1, "a view that registered nil hears nothing")
 
 ns.RouteProfessions = realRouteProfessions
+
+-- A scan after world entry publishes once per frame. Observe the caches directly: a synchronous
+-- API or planner read at this point would finish the queued plan before the redraw can be tested.
+c.Fire("PLAYER_ENTERING_WORLD")
+c.Advance(0)
+local beforeScan = ns.PlanRoute(Tailoring())
+for _, cache in ipairs({ "prices", "plans", "api" }) do
+	ns.WhenStaleObserver(cache, function()
+		redrawn[#redrawn + 1] = cache
+	end)
+end
+ns.WhenStale("auctionSearch", function()
+	redrawn[#redrawn + 1] = "auctionSearch"
+end)
+redrawn = {}
+c.auction[CLOTH] = 4
+c.AuctionatorScan()
+c.auction[CLOTH] = 3
+c.AuctionatorScan()
+equal(table.concat(redrawn, " "), "", "auction callbacks queue one publication")
+NextFrame()
+equal(table.concat(redrawn, " "), "prices plans api recipeList tracker", "prices publish and invalidate once")
+equal(ns.Price(CLOTH).copper, 3, "the latest quote in the burst is published")
+equal(ns.RoutePlansPending(), true, "the affected route is queued")
+redrawn = {}
+for _, frame in ipairs(c.frames) do
+	local update = frame:GetScript("OnUpdate")
+	if update and frame:IsShown() then
+		update(frame, 1 / 60)
+	end
+end
+equal(ns.RoutePlansPending(), false, "the queued plan completed")
+equal(table.concat(redrawn, " "), "api route tracker auctionSearch", "planReady redraws the plan's views")
+equal(ns.PlanRoute(Tailoring()) ~= beforeScan, true, "the affected plan was replaced")
+redrawn = {}
+NextFrame()
+equal(table.concat(redrawn, " "), "", "the same burst does not publish again")
 
 Client.report("changes_spec")

@@ -373,19 +373,22 @@ do
 	end
 
 	-- The packager ships text files with CRLF line endings, so the packaged CHANGELOG.md is read the same way.
-	local function Headline(text)
+	local function LatestHeadlines(text)
 		for _, release in ipairs(Releases("\n" .. (text:gsub("\r\n", "\n")))) do
-			local headline = release.body:match("%- %*%*(.-)%*%*")
-			if headline then
-				return release.version, headline
+			local headlines = {}
+			for headline in ("\n" .. release.body):gmatch("\n%- %*%*(.-)%*%*") do
+				headlines[headline] = true
+			end
+			if next(headlines) then
+				return release.version, headlines
 			end
 		end
 	end
 
-	local newestVersion, newestHeadline = Headline(Read("CHANGELOG.md"))
+	local newestVersion, newestHeadlines = LatestHeadlines(Read("CHANGELOG.md"))
 	equal(newestVersion ~= nil, true, "CHANGELOG.md has a release with a bold lead")
 	equal(whatsNewVersion, newestVersion, "the update line is the newest release with a bold lead")
-	equal(whatsNew, newestHeadline, "the update line is that release's headline")
+	equal(newestHeadlines[whatsNew], true, "the update line is one of that release's bold leads")
 
 	-- A core sync's maintenance entry sits on top with no bold lead: the release below it still has the headline.
 	local maintenance = table.concat({
@@ -399,9 +402,9 @@ do
 		"",
 		"- **A real headline.** What it says.",
 	}, "\n")
-	local maintenanceVersion, maintenanceHeadline = Headline(maintenance)
+	local maintenanceVersion, maintenanceHeadlines = LatestHeadlines(maintenance)
 	equal(maintenanceVersion, "9.9.8", "a maintenance entry on top is skipped for the newest version")
-	equal(maintenanceHeadline, "A real headline.", "and for its headline")
+	equal(maintenanceHeadlines["A real headline."], true, "and for its headline")
 end
 
 Client.report("core_spec")

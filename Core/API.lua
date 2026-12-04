@@ -611,14 +611,14 @@ function API.ShoppingList(skillLineID)
 		return {}
 	end
 	local entries = {}
-	local tracked = ns.TrackedNeeds()
-	for _, entry in ipairs(tracked) do
-		if not skillLineID or entry.plan.profession.skillLine == skillLineID then
+	for skillLine, profession in pairs(ns.RouteProfessions()) do
+		if (not skillLineID or skillLine == skillLineID) and ns.IsTracked(skillLine) then
+			local plan = ns.PlanRoute(profession)
 			local result = {
-				supplySummary = CopyRow(ns.RouteDemand.Summary(entry.plan)),
-				profession = entry.plan.profession.name,
-				skillLine = entry.plan.profession.skillLine,
-				target = entry.plan.target,
+				supplySummary = CopyRow(ns.RouteDemand.Summary(plan)),
+				profession = profession.name,
+				skillLine = skillLine,
+				target = plan.target,
 				items = {},
 				total = 0,
 				unpriced = 0,
@@ -627,7 +627,7 @@ function API.ShoppingList(skillLineID)
 			for _, source in ipairs(ns.Model.SHOPPING_SOURCES) do
 				bySource[source] = {}
 			end
-			for _, item in ipairs(entry.items) do
+			for _, item in ipairs(ns.RouteReagents(plan)) do
 				local price = item.allocatedPrice or ns.Price(item.itemID)
 				local have = ns.RouteDemand.Held(item)
 				local missing = have and math.max(item.need - have, 0)

@@ -96,12 +96,14 @@ local SKILLS = {
 ---@param professions table<integer, SkillUpProfession>?
 ---@param weaponSkills table<integer, number>?
 ---@param showAll boolean? Defaults to on, so the listing rule is tested apart from the filter.
+---@param ownProfessionsOnly boolean?
 ---@return SkillUpGearSlot[]
-local function Slots(level, classID, learned, professions, weaponSkills, showAll)
+local function Slots(level, classID, learned, professions, weaponSkills, showAll, ownProfessionsOnly)
 	return Gear.List(recipes, facts, {
 		level = level,
 		classID = classID,
 		showAll = showAll ~= false,
+		ownProfessionsOnly = ownProfessionsOnly,
 		learned = function(recipeID)
 			return (learned or {})[recipeID] == true
 		end,
@@ -169,6 +171,15 @@ equal(Items(Slots(20, SHAMAN), "Head"), "1001 1011", "level 20 takes them")
 -- Class armour: mail at 40 for a shaman, plate never; leather all along.
 equal(Items(Slots(40, SHAMAN), "Head"), "1002 1014 1013", "at 40 the shaman wears mail, newest first, no plate")
 equal(Items(Slots(40, WARRIOR), "Head"), "1002 1004 1014", "a warrior takes mail and plate at 40")
+
+local leatherworking = { [165] = { skillLine = 165, name = "Leatherworking", skill = 1 } }
+local filtered = Slots(40, WARRIOR, { [2004] = true }, leatherworking, nil, true, true)
+equal(Items(filtered, "Head"), "1002 1014 1013", "only owned professions, even when showing gear I cannot make")
+equal(
+	Items(Slots(40, WARRIOR, { [2004] = true }, {}, nil, true, true), "Head"),
+	"",
+	"even learned gear is excluded when the character has no matching profession"
+)
 
 -- Class weapons with no client skill list: only what the class knows from creation. A two-handed
 -- weapon shares the main-hand slot with a one-hander.
@@ -322,5 +333,21 @@ UNKNOWN_SKILL.locked = function()
 end
 local locked = Find(Gear.List(recipes, facts, UNKNOWN_SKILL), "Head", 1001)
 equal(locked.state, "other", "a recipe a specialisation keeps from the character is another crafter's")
+
+-- Exercise the saved setting through the public query with the client's own profession list.
+local Client = dofile("tests/client.lua")
+local c = Client.load({
+	data = { RecipeData = recipes, ItemGear = facts, Thresholds = {}, TrainerFees = {} },
+})
+c.professions = { { name = "Leatherworking", icon = 1, rank = 1, max = 75, id = 165 } }
+equal(c.ns.db.ownProfessionsOnly, false, "the saved filter defaults off")
+c.ns.SetShowAllGear(true)
+local function Heads()
+	return Items(c.ns.CraftedGear(40, WARRIOR), "Head")
+end
+equal(Heads():find("1004", 1, true) ~= nil, true, "the default includes another profession's gear")
+c.SetSetting("ownProfessionsOnly", true)
+equal(Heads():find("1004", 1, true), nil, "the saved setting applies to the Gear tab query")
+equal(Heads():find("1002", 1, true) ~= nil, true, "the Gear tab still finds gear from the player's profession")
 
 print("gear_spec: " .. checks .. " checks passed")

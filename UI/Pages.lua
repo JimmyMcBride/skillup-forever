@@ -315,6 +315,8 @@ function ns.Pages.Register(spec)
 	end
 	pages[#pages + 1] = spec
 	byID[spec.id] = spec
+	-- Native pages are alpha-hidden by ForeverCore. Catch hover on our foreground page even in its empty areas.
+	spec.page:SetMouseMotionEnabled(true)
 	spec.page:HookScript("OnShow", Sync)
 	spec.page:HookScript("OnHide", Sync)
 	CreateBottomTab(spec)

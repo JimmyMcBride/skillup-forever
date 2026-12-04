@@ -46,6 +46,14 @@ local ORDER = {
 -- routes and the tools the bags lack. The two are dropped separately, so a bag or item change that moves no
 -- answer does not rebuild the lines a hover redraws.
 local STALE = {
+	planReady = {
+		tooltipRoute = true,
+		api = true,
+		route = true,
+		auctionSearch = true,
+		tracker = true,
+		shoppingList = true,
+	},
 	sourceEvidence = { sourceEvidence = true, api = true },
 	-- What a profession's recipes are or need: a recipe learned, or the open window's scan finding a learned
 	-- flag, a live grey, skill points or a schematic the plans were built without. The plan is built from all
@@ -319,15 +327,25 @@ for _, name in ipairs(ORDER) do
 	LABELS[name] = "stale " .. name
 end
 
----@type table<SkillUpStale, fun()>
+---@type table<SkillUpStale, fun(priceItems?: table<integer, true>)>
 local handlers = {}
 ---@type table<SkillUpStale, fun()[]>
 local observers = {}
----@type table<string, (fun(): SkillUpChange?)[]>
+---@type table<string, (fun(): SkillUpChange?, table<integer, true>?)[]>
 local watchers = {}
 
 ---@param kinds table<SkillUpChange, true>
-local function Apply(kinds)
+---@param priceItems? table<integer, true>
+local function Apply(kinds, priceItems)
+	-- Other plan inputs in the same event still invalidate all plans.
+	if kinds.replan and not ns.RoutePriceUpdateSkillLine() then
+		priceItems = nil
+	end
+	for kind in pairs(kinds) do
+		if kind ~= "prices" and kind ~= "sources" and kind ~= "replan" and STALE[kind].plans then
+			priceItems = nil
+		end
+	end
 	local stale = {}
 	for kind in pairs(kinds) do
 		for name in pairs(STALE[kind]) do
@@ -335,10 +353,18 @@ local function Apply(kinds)
 		end
 	end
 	for _, name in ipairs(ORDER) do
+		-- Batch these views' redraws until the queued price or replan jobs finish.
+		if
+			(name == "route" or name == "auctionSearch")
+			and (priceItems or kinds.replan or kinds.planReady)
+			and ns.RoutePlansPending()
+		then
+			stale[name] = nil
+		end
 		local handler = stale[name] and handlers[name]
 		if handler then
 			-- One failing cache or view doesn't stop the rest; the error is kept for /skillup report.
-			ns.core.SafeCall(LABELS[name], handler)
+			ns.core.SafeCall(LABELS[name], handler, priceItems)
 		end
 		local notified = stale[name] and observers[name]
 		if notified then
@@ -352,20 +378,21 @@ end
 -- Something changed that no event below reports: a setting, a target, a price.
 ---@param kind SkillUpChange
 ---@param also SkillUpChange?
-function ns.Changed(kind, also)
+---@param priceItems? table<integer, true> Items whose prices or seller observations changed.
+function ns.Changed(kind, also, priceItems)
 	assert(STALE[kind], kind)
 	local kinds = { [kind] = true }
 	if also then
 		assert(STALE[also], also)
 		kinds[also] = true
 	end
-	Apply(kinds)
+	Apply(kinds, priceItems)
 end
 
 -- How the owner of a cache drops it, or of a view redraws it. A view registers once its frames exist;
 -- until then it has nothing to redraw. A hidden view registers nil, so changes run no handler for it.
 ---@param name SkillUpStale
----@param handler fun()?
+---@param handler (fun(priceItems?: table<integer, true>))?
 function ns.WhenStale(name, handler)
 	handlers[name] = handler
 end
@@ -425,10 +452,22 @@ frame:SetScript("OnEvent", function(_, event, ...)
 	if EVENTS[event] then
 		kinds[EVENTS[event]] = true
 	end
+	local priceItems
+	local globalPrices = false
 	for _, watcher in ipairs(watchers[event] or {}) do
-		local ok, kind = ns.core.SafeCall(event, watcher, ...)
+		local ok, kind, items = ns.core.SafeCall(event, watcher, ...)
 		if ok and kind then
 			kinds[kind] = true
+			if kind == "prices" or kind == "sources" then
+				if items then
+					priceItems = priceItems or {}
+					for itemID in pairs(items) do
+						priceItems[itemID] = true
+					end
+				else
+					globalPrices = true
+				end
+			end
 		end
 	end
 	if BURSTS[event] then
@@ -445,7 +484,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
 		end
 		burstFrame = now
 	end
-	Apply(kinds)
+	Apply(kinds, not globalPrices and priceItems or nil)
 end)
 
 -- The item counts SkillUp has read, by item: in the bags alone and with the bank. Every plan, list and solver
@@ -493,7 +532,7 @@ end
 -- A file's own work on a game event, run before anything is dropped or redrawn for it. It returns
 -- what else it found changed, which joins the event's own change in one pass. It is given the event's arguments.
 ---@param event WowEvent
----@param watcher fun(...): SkillUpChange?
+---@param watcher fun(...): SkillUpChange?, table<integer, true>?
 function ns.WhenEvent(event, watcher)
 	watchers[event] = watchers[event] or {}
 	table.insert(watchers[event], watcher)

@@ -4,6 +4,8 @@ if GetLocale() ~= "ruRU" then
 	return
 end
 local L = ns.L
+L["Less stutter when logging in, visiting merchants and scanning auctions."] =
+	"Меньше подтормаживаний при входе в игру, посещении торговцев и сканировании аукциона." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Показывать деньги рядом с каждым рецептом. Если выключить, цены останутся в подсказке рецепта." -- mt
 L["Show prices on recipe rows"] = "Показывать цены в строках рецептов" -- mt
@@ -97,6 +99,8 @@ L["Craft %d× %s"] = "Создать %d× %s"
 L["Craft %s"] = "Создать %s"
 L["Craft"] = "Создать"
 L["Craft next"] = "Создать следующее"
+L["Only show gear from my professions"] =
+	"Показывать только экипировку моих профессий"
 L["Crafted gear"] = "Созданное снаряжение"
 L["Crafting cost: %s / Auctionator sale: %s"] =
 	"Стоимость изготовления: %s / Цена продажи по Auctionator: %s" -- mt
@@ -294,8 +298,6 @@ L["What's new after an update"] = "Что нового после обновле
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"Где появляется подсказка при наведении на рецепт. Рядом с окном она не закрывает реагенты."
 L["Window scale"] = "Масштаб окна" -- mt
-L["Recipe list options beside the recipe list."] =
-	"Настройки списка рецептов рядом со списком рецептов." -- mt
 L["World drop"] = "Случайная добыча"
 L["Wrist"] = "Запястья"
 L["You have it"] = "У вас есть"
@@ -606,6 +608,7 @@ L["Sort recipes in one list, learned first, then unlearned. Highest craft profit
 
 L["These reagents have no vendor price. Auction prices need Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger."] =
 	"У этих реагентов нет цены у торговца. Для цен аукциона нужен Auctionator, TradeSkillMaster, AHDB, Naowh Forever или Forever Ledger."
+L["Go back"] = "Назад" -- mt
 L["Select %s in the recipe list first."] = "Сначала выберите %s в списке рецептов." -- mt
 
 L["Show reagent search"] = "Показывать поиск реагентов"

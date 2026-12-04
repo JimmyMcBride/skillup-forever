@@ -10,6 +10,22 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.19.0] - 2026-12-04
+
+<!-- discord-image: docs/screenshots/gear.png -->
+
+### Added
+
+- **Filter crafted gear by your professions.** Turn on Only show gear from my professions in Settings. Thanks to Mystic-W for the request.
+
+### Fixed
+
+- **Profession tooltips stay on their own page.** Hovering over empty space on Route, Gear or Buffs no longer opens tooltips from the page underneath. Thanks to Mystic-W for the report.
+- **Clicking a learned recipe no longer fills the search box.** In SkillUp's sorted or filtered list, the click keeps your search and marks the recipe in the game's list. Click the marked row to select it and return to SkillUp's list. Thanks to tindrith, VeryViscid, sincityforge2018 and BlaugranaGames for the reports.
+- **Less stutter when logging in, visiting merchants and scanning auctions.** Tracked routes plan over several frames. A burst of auction prices refreshes only routes that use the changed prices. Thanks to roaringwaves and focused_khorana73 for the reports.
+- **Reagent search stays in the schematic.** The row fits the available width and draws above the crafting page.
+- **Unpriced reagents say where to learn them.** A reagent such as Thorium Widget with no price now shows where your profession learns to make it. Thanks to _zylo for the report.
+
 ## [1.18.0] - 2026-12-03
 
 <!-- discord-image: docs/screenshots/list-options.png -->

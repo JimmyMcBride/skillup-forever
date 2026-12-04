@@ -4,6 +4,8 @@ if GetLocale() ~= "zhTW" then
 	return
 end
 local L = ns.L
+L["Less stutter when logging in, visiting merchants and scanning auctions."] =
+	"登入、造訪商人和掃描拍賣場時更流暢。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每個配方旁顯示金錢。關閉後價格仍顯示在配方滑鼠提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行顯示價格" -- mt
@@ -93,6 +95,7 @@ L["Craft %d× %s"] = "製造%d× %s"
 L["Craft %s"] = "製造%s"
 L["Craft"] = "製造"
 L["Craft next"] = "製造下一個"
+L["Only show gear from my professions"] = "只顯示我的專業技能製作的裝備"
 L["Crafted gear"] = "製造裝備"
 L["Crafting cost: %s / Auctionator sale: %s"] = "製作成本：%s / Auctionator售價：%s" -- mt
 L["Crafts"] = "製造次數"
@@ -274,7 +277,6 @@ L["What's new after an update"] = "更新後的新內容"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"滑鼠指向配方時提示顯示的位置。放在視窗旁邊就不會擋住材料。"
 L["Window scale"] = "視窗縮放" -- mt
-L["Recipe list options beside the recipe list."] = "配方列表旁的配方列表選項。" -- mt
 L["World drop"] = "世界掉落"
 L["Wrist"] = "手腕"
 L["You have it"] = "已擁有"
@@ -563,6 +565,7 @@ L["Sort recipes in one list, learned first, then unlearned. Highest craft profit
 
 L["These reagents have no vendor price. Auction prices need Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger."] =
 	"這些材料沒有商人價格。拍賣價需要Auctionator/TradeSkillMaster, AHDB, Naowh Forever, Forever Ledger。" -- mt
+L["Go back"] = "返回" -- mt
 L["Select %s in the recipe list first."] = "請先在配方清單中選取%s。" -- mt
 
 L["Show reagent search"] = "顯示材料搜尋"

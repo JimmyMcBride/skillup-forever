@@ -51,6 +51,7 @@ local DEFAULTS = {
 	showTracker = true,
 	windowScale = 100,
 	showGearTab = false,
+	ownProfessionsOnly = false, -- the crafted gear tab lists only items this character's professions make
 	showBuffsTab = true,
 	lastSkillUpPage = {}, -- ["Name-Realm"] = "route" | "gear" | "buffs": the SkillUp page the side tab reopens
 	buffProfession = {}, -- ["Name-Realm"] = skill line: the profession the Buffs page shows
@@ -134,8 +135,8 @@ ns.TITLE = "SkillUp Forever"
 -- core sync's maintenance entry has no headline, so these stay on the release before it, and an update to a
 -- maintenance version says nothing new but still remembers the version. Rewrite both lines for each release that has
 -- a headline (tests/core_spec.lua checks them against CHANGELOG.md).
-ns.WHATS_NEW_VERSION = "1.18.0"
-ns.WHATS_NEW = L["Recipe list options beside the recipe list."]
+ns.WHATS_NEW_VERSION = "1.19.0"
+ns.WHATS_NEW = L["Less stutter when logging in, visiting merchants and scanning auctions."]
 
 -- Classic difficulty colours, matching the retail recipe list's own palette.
 ns.COLORS = {

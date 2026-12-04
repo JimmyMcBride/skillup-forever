@@ -210,14 +210,60 @@ equal(#searched, 7, "so the box is left alone")
 
 local function AttachBar(client)
 	local page = client.G.CreateFrame("Frame")
-	page.SchematicForm = {
-		GetRecipeInfo = function()
-			return { recipeID = BANDAGE }
-		end,
-	}
+	page:SetFrameStrata("HIGH")
+	page:SetFrameLevel(3)
+	page.SchematicForm = client.G.CreateFrame("Frame", nil, page)
+	page.SchematicForm:SetWidth(360)
+	page.SchematicForm.left = 304
+	function page.SchematicForm.GetRecipeInfo()
+		return { recipeID = BANDAGE }
+	end
+	page.CreateAllButton = client.G.CreateFrame("Button", nil, page)
+	page.CreateAllButton.left = 311
 	client.G.ProfessionsFrame = { CraftingPage = page }
 	client.ns.AttachAuctionSearch()
-	return assert(page:GetChildren())
+	local _, _, row = page:GetChildren()
+	return assert(row), page
+end
+
+local noRoute = Load({})
+noRoute.professions = {}
+equal(noRoute.ns.RouteProfessions()[129], nil, "First Aid is absent from the character's route professions")
+local noRouteBar = AttachBar(noRoute)
+equal(noRouteBar.Count:GetText(), "1", "a recipe without a route displays one craft immediately")
+
+-- Opening the auction house cold leaves the count blank until the planner publishes its result.
+for _, typed in ipairs({ false, true }) do
+	local pending = Load({})
+	pending.ns.SetCollectMode("gather")
+	pending.Fire("PLAYER_ENTERING_WORLD")
+	local pendingBar = AttachBar(pending)
+	pending.Fire("AUCTION_HOUSE_SHOW")
+	pending.Advance(0)
+	equal(pendingBar.Count:GetText(), "", "a cold route leaves the count unseeded")
+	if typed then
+		pendingBar.Count:SetText("7")
+		pendingBar.Count.scripts.OnTextChanged(pendingBar.Count, true)
+	end
+	local profession = pending.ns.RouteProfessions()[129]
+	local ready
+	for _ = 1, 120 do
+		for _, frame in ipairs(pending.frames) do
+			local update = frame:GetScript("OnUpdate")
+			if update and frame:IsShown() then
+				update(frame, 1 / 60)
+			end
+		end
+		pending.Advance(0)
+		ready = pending.ns.TrackedPlan(profession)
+		if ready then
+			break
+		end
+	end
+	assert(ready, "the route finishes over frames")
+	local suggested = pending.ns.PlannedCrafts(BANDAGE)
+	equal(suggested > 1, true, "the ready plan suggests more than one craft")
+	equal(pendingBar.Count:GetText(), typed and "7" or tostring(suggested), "planReady seeds only an untouched count")
 end
 
 -- Opening the auction house leaves Auctionator alone even when a tracked route needs prices.
@@ -234,7 +280,30 @@ house.shown = false
 function house:IsShown()
 	return self.shown
 end
-local bar = AttachBar(c)
+local bar, crafting = AttachBar(c)
+local left, right = bar.points[2] or {}, bar.points[1] or {}
+equal(left[2], crafting.SchematicForm, "the search row starts inside the schematic")
+equal(right[2], crafting.SchematicForm, "the search row ends inside the schematic")
+equal(left[4] >= 0 and right[4] <= 0, true, "neither anchor extends outside the schematic")
+equal(bar:GetFrameStrata(), crafting:GetFrameStrata(), "the row uses its crafting page's strata")
+equal(bar:GetFrameLevel() > crafting:GetFrameLevel(), true, "the row draws above the crafting page")
+equal(left[5], 38, "the search row is 38 units above the form bottom")
+equal(right[5], 38, "both ends stay at the same footer height")
+-- The stub records anchors but does not resolve native reagent slots or footer control positions.
+equal(bar.PriceRoute.points[1][2], bar, "Price route sits on the row's right edge")
+equal(bar.Search.points[1][2], bar.PriceRoute, "Search stays next to Price route")
+local searchWidth, priceWidth = bar.Search:GetWidth(), bar.PriceRoute:GetWidth()
+for _, width in ipairs({ 330, 352, 500 }) do
+	bar.scripts.OnSizeChanged(bar, width)
+	equal(bar.Count:GetWidth(), 36, "the count box keeps its width")
+	equal(bar.Search:GetWidth(), searchWidth, "Search keeps its hit area")
+	equal(bar.PriceRoute:GetWidth(), priceWidth, "Price route keeps its hit area")
+	local used = 36 + searchWidth + priceWidth + bar.Crafts:GetWidth() + 18
+	if bar.Label:IsShown() then
+		used = used + bar.Label:GetWidth() + 10
+	end
+	equal(used <= width, true, "the controls and visible text fit a " .. width .. " unit row")
+end
 local search = assert(bar.Search)
 c.Advance(0)
 local createList = api.CreateShoppingList

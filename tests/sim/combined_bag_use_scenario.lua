@@ -156,6 +156,7 @@ guarded("combined bags keep a buff food item usable with SkillUp lines, Shift he
 			ns.SetSkipped(recipeID, true)
 		end
 	end
+	local waitForRoute = dofile("tests/sim/route_ready.lua")(sim, ns)
 	ns.SetTracked(185, true)
 
 	sim:putInBag(0, 1, FOOD, 5)
@@ -202,6 +203,7 @@ guarded("combined bags keep a buff food item usable with SkillUp lines, Shift he
 			reagentButton = itemButton
 		end
 	end
+	waitForRoute()
 	assert(foodButton and reagentButton, "combined bags hold both food and reagent buttons")
 
 	-- Draw SkillUp's route and Shift-expanded reagent lines first.

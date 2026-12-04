@@ -7,6 +7,38 @@
 -- the bank and checks its free tab is bought from secure code.
 local guarded = dofile("tests/sim/guarded_scenario.lua")(scenario, ADDON)
 local ForeverCore = dofile("tests/forever_core.lua")
+local Secure = dofile("tests/sim/secure_flows.lua")
+
+local function CheckItemsAndBank(sim, probe)
+	local G = sim.G
+	Secure.bag(sim, probe)
+	sim:input(G.CloseAllBags)
+	Secure.bank(sim, probe)
+	-- Provide a bank slot to the native button. The sim does not allocate character bank bags.
+	local bank = G.BankFrame
+	local bag, slot = -1, 1
+	sim.world.bags[bag] = { size = 1, [slot] = { itemID = 2459, count = 1 } }
+	local item
+	sim:input(function()
+		item = G.CreateFrame("ItemButton", nil, bank.BankPanel, "CamelotBankItemButtonTemplate")
+		item:Init(G.Enum.BankType.Character, bag, slot)
+	end)
+	local used
+	sim.impl["C_Container.UseContainerItem"] = function(bagID, slotID)
+		assert(sim.taint.current == nil, "bank item use runs securely")
+		used = G.C_Container.GetContainerItemID(bagID, slotID)
+	end
+	probe("bank item right-click", function()
+		sim:click(item, "RightButton")
+	end)
+	assert(used == 2459, "the native bank button uses the item in its slot")
+	sim:input(function()
+		item:Hide()
+	end)
+	sim:event("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", G.Enum.PlayerInteractionType.Banker)
+	sim:advance(0.1)
+	assert(not bank:IsShown(), "the bank closed")
+end
 
 local function OverlayLines(recipeList)
 	local lines = {}
@@ -37,9 +69,7 @@ local function OwnHoverables(sim, root, found)
 	return found
 end
 
-guarded("The four list options and SkillUp's tooltips leave the bag and bank secure", {
-	addons = ForeverCore.addons(),
-}, function(sim, probe)
+local function ListOptions(sim, probe, gamepad)
 	local G = sim.G
 	sim.world.professions = {
 		{
@@ -60,7 +90,12 @@ guarded("The four list options and SkillUp's tooltips leave the bag and bank sec
 	end
 	sim.items[2835] = sim.items[2835] or { name = "Rough Stone" }
 	sim.items[2836] = sim.items[2836] or { name = "Coarse Stone" }
+	G.SpellCanTargetItem = G.SpellCanTargetItem or function()
+		return false
+	end
+	G.SpellStopTargeting = G.SpellStopTargeting or function() end
 	sim:login()
+	sim:setGamepad(gamepad)
 	sim:event("ADDON_LOADED", "Blizzard_TokenUI")
 	local frame = sim:openProfessions(164)
 	sim:tick(0.3)
@@ -81,6 +116,17 @@ guarded("The four list options and SkillUp's tooltips leave the bag and bank sec
 			G.Settings.SetValue("SkillUpForever_" .. option[1], option[2])
 		end)
 		sim:tick(0.1)
+		CheckItemsAndBank(sim, probe)
+		sim:openProfessions(164)
+		sim:tick(0.2)
+	end
+
+	if gamepad then
+		assert(#OverlayLines(recipeList) == 0, "gamepad keeps the native list")
+		sim:closeProfessions()
+		sim:bindingSetChange()
+		sim:expectNoErrors(ADDON)
+		return
 	end
 
 	local lines = OverlayLines(recipeList)
@@ -109,7 +155,20 @@ guarded("The four list options and SkillUp's tooltips leave the bag and bank sec
 		sim:leave()
 	end
 	sim.modifiers.shift = false
+	sim:setGamepad(true)
 	sim:advance(0.2)
+	assert(#OverlayLines(recipeList) == 0, "switching to gamepad uncovers the native list")
+	assert(page.CreateAllButton:GetAlpha() == 1, "switching to gamepad releases the preview's mask")
 	sim:closeProfessions()
+	sim:bindingSetChange()
 	sim:advance(0.2)
-end)
+	sim:expectNoErrors(ADDON)
+end
+
+for _, input in ipairs({ "mouse", "gamepad" }) do
+	guarded("Recipe list options leave bag and bank use secure with " .. input, {
+		addons = ForeverCore.addons(),
+	}, function(sim, probe)
+		ListOptions(sim, probe, input == "gamepad")
+	end)
+end

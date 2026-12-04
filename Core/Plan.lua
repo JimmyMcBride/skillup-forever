@@ -6,6 +6,10 @@ if ns.broken then
 end
 local L = ns.L
 
+-- A tracked route can be built over several frames. A synchronous caller (for example, a craft
+-- button asking for today's next step) uses the same planner without yielding.
+local SLICE_MS = 2
+
 -- The levelling plan: from a profession, the recipes this character knows, prices and trainer
 -- data to the steps a player walks. Everything it returns is in base skill, the number the
 -- Professions window shows, with trainer requirements resolved; the route page, the tracker, the
@@ -230,6 +234,19 @@ local function RecipeCosts(recipeID)
 	return net, nil, net
 end
 
+---@param crafts number
+---@param materials number|false|nil
+---@param value SkillUpValue?
+---@param net number?
+---@return number?
+local function PricedStepCost(crafts, materials, value, net)
+	if materials ~= nil then
+		-- When the output is unpriced, a known input cost is only a partial total.
+		return type(materials) == "number" and net and materials - (value and value.copper or 0) * crafts or nil
+	end
+	return ns.Model.StepCost(net, nil, crafts)
+end
+
 -- What a step's crafts cost, by the same money the route page shows: every craft at the recipe's net,
 -- so a sale value lowers every craft, not only the first (#466). Time stays in the planner's own cost:
 -- the route page's money is what the player pays.
@@ -238,14 +255,8 @@ end
 ---@param craft SkillUpPlanCraft?
 ---@return number?
 function ns.StepCost(recipeID, crafts, craft)
-	if craft and craft.materialCost ~= nil then
-		local materials = craft.materialCost
-		local _, value, net = RecipeCosts(recipeID)
-		-- When the price model considers the output unpriced, a known input cost is only a partial total.
-		return type(materials) == "number" and net and materials - (value and value.copper or 0) * crafts or nil
-	end
-	local _, _, netCost = RecipeCosts(recipeID)
-	return ns.Model.StepCost(netCost, nil, crafts)
+	local _, value, net = RecipeCosts(recipeID)
+	return PricedStepCost(crafts, craft and craft.materialCost, value, net)
 end
 
 -- A recipe's reagents for the planner's held pool: what buying each unit costs, and what using a held copy
@@ -387,6 +398,7 @@ local function Snapshot(profession, target, known)
 		stockCost = NewStockReagentCost(),
 	}
 	for _, recipeID in ipairs(RecipesOf(profession.skillLine)) do
+		ns.PlanCheckpoint()
 		local thresholds = RouteThresholds(recipeID, snapshot)
 		if thresholds and not Skipped(recipeID) and (known and known[recipeID] or ns.IsLearned(recipeID)) then
 			local reagents = ns.Reagents and ns.Reagents(recipeID)
@@ -526,16 +538,11 @@ local function Trainable(profession, snapshot)
 	local targetBase = snapshot.target - profession.modifier
 	local level = UnitLevel("player") or 0
 	for _, recipeID in ipairs(RecipesOf(profession.skillLine)) do
+		ns.PlanCheckpoint()
 		local t = RouteThresholds(recipeID, snapshot)
-		if t then
+		if t and not ns.IsLearned(recipeID) and not Skipped(recipeID) then
 			local training = ns.TrainingFor(profession, recipeID) or VendorTraining(recipeID, targetBase)
-			if
-				training
-				and training[2] < targetBase
-				and (not training[4] or level >= training[4])
-				and not ns.IsLearned(recipeID)
-				and not Skipped(recipeID)
-			then
+			if training and training[2] < targetBase and (not training[4] or level >= training[4]) then
 				local taught = { math.max(t[1], training[2] + profession.modifier), t[2], t[3], t[4] }
 				-- Its reagents join the snapshot's pool before they are priced, so a candidate the bags can make
 				-- is weighed against what using those copies gives up.
@@ -1017,6 +1024,7 @@ local function ExpandRoute(crafts)
 		reserved[index] = Reserve(craft.recipeID, craft.crafts, bags)
 	end
 	for index, craft in ipairs(crafts) do
+		ns.PlanCheckpoint()
 		local sensitive = ns.RecipeUsesStock and ns.RecipeUsesStock(craft.recipeID)
 		local subcrafts, raw, used, held, wholeBatches =
 			Expand(craft.recipeID, craft.crafts, 0, {}, bags, reserved[index], sensitive and ledger or nil, ledger)
@@ -1457,17 +1465,80 @@ local plans = {}
 ---@field bags integer The bag change it was last checked against.
 ---@field epoch integer The plan drop it was planned under.
 ---@field recipes integer The recipe change it was planned under.
+---@field replace? boolean The player explicitly requested a new route.
 
 ---@type table<integer, SkillUpFollowedRoute>
 local committed = {}
+
+---@type table<integer, true>
+local queued = {}
+---@type table<integer, string>
+local failed = {}
+---@type integer?
+local activeSkillLine
+---@type thread?
+local planningThread
+local activeInputs
+local enteredWorld = false
+local ready = false
+local workFrame = CreateFrame("Frame")
+workFrame:Hide()
+
+---@param skillLine integer
+local function Queue(skillLine)
+	queued[skillLine] = true
+	workFrame:Show()
+end
+
+function ns.RoutePlansPending()
+	return next(queued) ~= nil
+end
+
+-- Invalidation can end a slice without losing the request that started it.
+local function RestartPlan()
+	activeSkillLine, planningThread, activeInputs = nil, nil, nil
+end
+
+---@param skillLine integer
+---@param profession SkillUpProfession?
+local function DropPlan(skillLine, profession)
+	plans[skillLine], failed[skillLine] = nil, nil
+	if activeSkillLine == skillLine then
+		RestartPlan()
+	end
+	local kept = committed[skillLine]
+	if kept then
+		kept.epoch = -1
+	end
+	if enteredWorld and profession then
+		Queue(skillLine)
+	end
+end
 
 -- Counts the times the plans were dropped: a route committed under another count was planned from inputs that
 -- have since moved.
 local planEpoch = 0
 
-ns.WhenStale("plans", function()
-	plans = {}
-	planEpoch = planEpoch + 1
+ns.WhenStale("plans", function(priceItems)
+	if not priceItems then
+		plans, failed = {}, {}
+		RestartPlan()
+		planEpoch = planEpoch + 1
+		return
+	end
+	if not next(priceItems) then
+		return
+	end
+	local professions = ns.RouteProfessions()
+	local wanted = {}
+	for _, state in ipairs({ plans, committed, queued, failed }) do
+		for skillLine in pairs(state) do
+			wanted[skillLine] = true
+		end
+	end
+	for skillLine in pairs(ns.PriceAffectedSkillLines(priceItems, wanted)) do
+		DropPlan(skillLine, professions[skillLine])
+	end
 end)
 
 -- Counts the times the recipes themselves moved (one learned, a live grey or a schematic read): what can carry a
@@ -1480,10 +1551,20 @@ end)
 
 ns.WhenStale("replan", function()
 	local skillLine = ns.RoutePriceUpdateSkillLine()
+	local professions = ns.RouteProfessions()
 	if skillLine then
-		committed[skillLine] = nil
+		DropPlan(skillLine, professions[skillLine])
+		local kept = committed[skillLine]
+		if kept then
+			kept.replace = true
+		end
 	else
-		committed = {}
+		for id, kept in pairs(committed) do
+			kept.replace = true
+			if enteredWorld and professions[id] then
+				Queue(id)
+			end
+		end
 	end
 end)
 
@@ -1495,6 +1576,8 @@ end)
 local bagEpoch = 0
 
 ns.WhenStale("bags", function()
+	failed = {}
+	RestartPlan()
 	bagEpoch = bagEpoch + 1
 end)
 
@@ -1518,16 +1601,23 @@ end
 ---@param plan SkillUpPlan
 ---@param expanded SkillUpExpanded[]
 local function RefreshSubcrafts(plan, expanded)
-	planExpansions[plan] = expanded
+	-- Prepare costs before editing the committed route. Cost reads can yield or fail.
+	local materials, cost = {}, plan.cost
+	for index, craft in ipairs(plan.crafts) do
+		local revised = ExpandedMaterialCost(expanded[index])
+		materials[index] = revised
+		if craft.materialCost ~= nil or revised ~= nil then
+			local _, value, net = RecipeCosts(craft.recipeID)
+			local before = PricedStepCost(craft.crafts, craft.materialCost, value, net) or 0
+			local after = PricedStepCost(craft.crafts, revised, value, net) or 0
+			cost = cost - before + after
+		end
+	end
+	plan.cost, planExpansions[plan] = cost, expanded
 	for index, craft in ipairs(plan.crafts) do
 		local part = expanded[index]
 		craft.subcrafts, craft.raw, craft.held = part.subcrafts, part.raw, part.held or nil
-		local materials = ExpandedMaterialCost(part)
-		if craft.materialCost ~= nil or materials ~= nil then
-			local previous = ns.StepCost(craft.recipeID, craft.crafts, craft) or 0
-			craft.materialCost = materials
-			plan.cost = plan.cost - previous + (ns.StepCost(craft.recipeID, craft.crafts, craft) or 0)
-		end
+		craft.materialCost = materials[index]
 	end
 	-- The plan stays the same table while its expansion follows the bags, so the revision follows the expansion.
 	local signature = ExpandedSignature(expanded)
@@ -1608,8 +1698,10 @@ end
 ---@param intent string
 ---@param plan SkillUpPlan
 local function Commit(skillLine, key, intent, plan)
+	failed[skillLine] = nil
 	local entry = committed[skillLine]
 	if entry then
+		entry.replace = nil
 		entry.key, entry.intent, entry.base, entry.cap = key, intent, plan.profession.base, plan.profession.max
 		entry.plan, entry.bags, entry.epoch, entry.recipes = plan, bagEpoch, planEpoch, recipeEpoch
 	else
@@ -1790,23 +1882,34 @@ local function FreshPlan(profession, target)
 	return Finish(profession, target, ns.Model.PlanWithTraining(snapshot, Trainable(profession, snapshot)))
 end
 
+---@param profession SkillUpProfession
+---@return string
+local function Intent(profession)
+	-- The collect mode prices gathered reagents differently (#190), and player level changes usable buffs (#357).
+	return table.concat({
+		profession.modifier,
+		ns.db.routeTargets[profession.skillLine] or "",
+		ns.CollectMode(),
+		UnitLevel("player") or 0,
+	}, ":")
+end
+
 -- The cheapest way to the target from the recipes this character knows, with whatever training
 -- pays for itself and the ranks it passes.
 ---@param profession SkillUpProfession
 ---@return SkillUpPlan
 function ns.PlanRoute(profession)
+	local skillLine = profession.skillLine
+	if queued[skillLine] and (not planningThread or coroutine.running() ~= planningThread) then
+		queued[skillLine] = nil
+		if activeSkillLine == skillLine then
+			RestartPlan()
+		end
+		ready = true
+	end
 	local target = RouteTarget(profession)
-	-- The collect mode is part of the key: a switch that is on prices the reagents this character could gather,
-	-- so a plan made under the other mode is a different route (#190). The level is too: a plan made at another
-	-- level may prefer a buff that level could not use (#357).
-	local level = UnitLevel("player") or 0
-	local intent = table.concat({
-		profession.modifier,
-		ns.db.routeTargets[profession.skillLine] or "",
-		ns.CollectMode(),
-		level,
-	}, ":")
-	local cache = plans[profession.skillLine]
+	local intent = Intent(profession)
+	local cache = plans[skillLine]
 	if not cache then
 		cache = { plans = {}, order = {}, bags = {} }
 		plans[profession.skillLine] = cache
@@ -1814,7 +1917,10 @@ function ns.PlanRoute(profession)
 	-- The route being followed is checked against the bags here, once per bag change: a route a step can no
 	-- longer afford to craft is planned afresh, any other bag change keeps it (#621).
 	---@type SkillUpFollowedRoute?
-	local kept = committed[profession.skillLine]
+	local kept = committed[skillLine]
+	if kept and kept.replace then
+		kept = nil
+	end
 	local advanced, fresh
 	if
 		kept
@@ -1854,14 +1960,13 @@ function ns.PlanRoute(profession)
 	end
 	local key = table.concat({ profession.skill, profession.max, target, intent }, ":")
 	if not advanced and kept and kept.bags ~= bagEpoch then
-		kept.bags = bagEpoch
 		local expanded = ExpandRoute(kept.plan.crafts)
 		if not Affordable(expanded) then
 			Forget(cache, kept.key)
-			committed[profession.skillLine] = nil
 			kept = nil
 		else
 			RefreshSubcrafts(kept.plan, expanded)
+			kept.bags = bagEpoch
 		end
 	end
 	-- A plan made before the last bag change is not today's choice: the bags may now favour another recipe. A
@@ -1909,6 +2014,91 @@ function ns.PlanRoute(profession)
 	end
 	return plan
 end
+
+ns.WhenEvent("PLAYER_ENTERING_WORLD", function()
+	enteredWorld = true
+end)
+
+---@param profession SkillUpProfession
+---@param intent string
+---@return string
+local function PlanInputs(profession, intent)
+	return table.concat({ profession.skill, profession.base, profession.max, intent }, ":")
+end
+
+-- Views can keep showing the last route for this intent while a fresh one is being built.
+---@param profession SkillUpProfession
+---@return SkillUpPlan?
+---@return boolean pending
+function ns.TrackedPlan(profession)
+	if not enteredWorld then
+		return ns.PlanRoute(profession), false
+	end
+	local skillLine = profession.skillLine
+	local intent = Intent(profession)
+	---@type SkillUpFollowedRoute?
+	local kept = committed[skillLine]
+	if kept and kept.intent ~= intent then
+		kept = nil
+	end
+	if
+		kept
+		and not kept.replace
+		and kept.epoch == planEpoch
+		and kept.bags == bagEpoch
+		and kept.base == profession.base
+		and kept.cap == profession.max
+		and kept.plan.profession.skill == profession.skill
+	then
+		return ns.PlanRoute(profession), false
+	end
+	if failed[skillLine] == PlanInputs(profession, intent) then
+		return kept and kept.plan, false
+	end
+	if not queued[skillLine] then
+		Queue(skillLine)
+	end
+	return kept and kept.plan, true
+end
+
+workFrame:SetScript("OnUpdate", function(self)
+	local skillLine = activeSkillLine or next(queued)
+	if not skillLine then
+		self:Hide()
+		if ready then
+			ready = false
+			ns.Changed("planReady")
+		end
+		return
+	end
+	local current = ns.RouteProfessions()[skillLine]
+	if not current then
+		queued[skillLine], committed[skillLine], failed[skillLine] = nil, nil, nil
+		RestartPlan()
+		ns.Changed("planReady")
+		return
+	end
+	local inputs = PlanInputs(current, Intent(current))
+	if not planningThread or activeInputs ~= inputs then
+		activeSkillLine, activeInputs = skillLine, inputs
+		planningThread = coroutine.create(function()
+			ns.PrepareRoutePriceIndex()
+			ns.PlanRoute(current)
+		end)
+	end
+	local thread = planningThread
+	local ok, failure = ns.Model.ResumePlan(thread, debugprofilestop() + SLICE_MS)
+	if not ok or coroutine.status(thread) == "dead" then
+		queued[skillLine] = nil
+		RestartPlan()
+		if not ok then
+			failed[skillLine] = inputs
+			ns.core.RecordError("tracked route", failure, debugstack(thread))
+		end
+		ready = false
+		ns.Changed("planReady")
+	end
+end)
 
 -- Which of a trainer's offers to train next on the way to the target, nil when none helps.
 -- `known` are recipes the trainer shows as learned, which the learned record may not have yet.

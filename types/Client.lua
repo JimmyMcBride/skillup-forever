@@ -9,6 +9,15 @@
 ---@return any
 function pcall(f, ...) end
 
+-- The client also accepts a coroutine without explicit limits, using the default stack range.
+---@param coroutine thread
+---@param start? number
+---@param count1? number
+---@param count2? number
+---@return string description
+---@overload fun(start?: number, count1?: number, count2?: number): string
+function debugstack(coroutine, start, count1, count2) end
+
 -- FrameXML surfaces absent from Ketho's pinned Core annotations. Signatures follow
 -- Gethe/wow-ui-source forever @ c6e89983189e4f626f549204a23c2d2bea93080a.
 -- These declarations never load in the client.

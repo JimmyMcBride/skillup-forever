@@ -24,6 +24,8 @@ ns.Catalogue = C
 local queue = {}
 -- What the reads since the queue last emptied change: `dirty` what a plan reads, `placed` only where an NPC stands.
 local head, tail, running, dirty, placed = 1, 0, false, false, false
+---@type table<integer, true>
+local pricedVendors = {}
 ---@type string?
 local failure
 
@@ -46,12 +48,15 @@ local function Step()
 		return
 	end
 	queue, head, tail, running = {}, 1, 0, false
-	if dirty then
+	local global, vendors, places = dirty, pricedVendors, placed
+	dirty, pricedVendors, placed = false, {}, false
+	if global then
 		ns.Changed("sources")
-	elseif placed then
+	elseif next(vendors) then
+		ns.Changed("sources", nil, vendors)
+	elseif places then
 		ns.Changed("places")
 	end
-	dirty, placed = false, false
 end
 
 ---@param job fun(): boolean?
@@ -595,9 +600,13 @@ end
 -- every other read of vendors, and every read of droppers, is for a line that names them. Replanning every
 -- profession for those froze the client for seconds on the tooltip, tracker line or API call that read them first.
 ---@param itemID integer
----@return 'sources'|'places'
+---@return 'places'|nil
 local function VendorsChange(itemID)
-	return ns.PricesReadVendors(itemID) and "sources" or "places"
+	if ns.PricesReadVendors(itemID) then
+		pricedVendors[itemID] = true
+		return nil
+	end
+	return "places"
 end
 
 -- True once an item's vendors are read, so the nearest can be picked without a read on the way.

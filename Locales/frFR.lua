@@ -5,6 +5,8 @@ if GetLocale() ~= "frFR" then
 	return
 end
 local L = ns.L
+L["Less stutter when logging in, visiting merchants and scanning auctions."] =
+	"Moins de saccades à la connexion, chez les marchands et lors de l’analyse des enchères." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Affiche l'argent à côté de chaque recette. Désactivé, les prix restent dans l'infobulle de la recette." -- mt
 L["Show prices on recipe rows"] = "Afficher les prix sur les lignes de recettes" -- mt
@@ -94,6 +96,7 @@ L["Craft %d× %s"] = "Fabriquer %d× %s" -- mt
 L["Craft %s"] = "Fabriquer %s" -- mt
 L["Craft"] = "Fabriquer"
 L["Craft next"] = "Fabriquer la suivante" -- mt
+L["Only show gear from my professions"] = "Afficher uniquement l’équipement de mes métiers"
 L["Crafted gear"] = "Équipement fabriqué" -- mt
 L["Crafting cost: %s / Auctionator sale: %s"] = "Coût de fabrication : %s / Vente selon Auctionator : %s" -- mt
 L["Crafts"] = "Fabrications" -- mt
@@ -279,8 +282,6 @@ L["What's new after an update"] = "Nouveautés après une mise à jour"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"Où l'infobulle s'affiche quand vous survolez une recette. À côté de la fenêtre, elle ne cache pas les composants." -- mt
 L["Window scale"] = "Échelle de la fenêtre" -- mt
-L["Recipe list options beside the recipe list."] =
-	"Options de la liste des recettes à côté de la liste des recettes." -- mt
 L["World drop"] = "Butin mondial" -- mt
 L["Wrist"] = "Poignets" -- mt
 L["You have it"] = "Vous l'avez"
@@ -575,6 +576,7 @@ L["Sort recipes in one list, learned first, then unlearned. Highest craft profit
 
 L["These reagents have no vendor price. Auction prices need Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger."] =
 	"Ces composants n'ont pas de prix chez les marchands. Les prix aux enchères nécessitent Auctionator/TradeSkillMaster, AHDB, Naowh Forever, Forever Ledger." -- mt
+L["Go back"] = "Revenir" -- mt
 L["Select %s in the recipe list first."] = "Sélectionnez d'abord %s dans la liste des recettes." -- mt
 
 L["Show reagent search"] = "Afficher la recherche de composants"

@@ -10,23 +10,28 @@ local L = ns.L
 -- what its reagents still lack for that many (#142). It only searches; buying stays the player's.
 
 local CALLER = "SkillUp Forever"
--- How many of a recipe to search reagents for: the crafts the route plans for it, else one.
+-- How many of a recipe to search reagents for. Wait only if there is a route to plan.
 ---@param recipeID integer
----@return integer
+---@return integer?
 function ns.PlannedCrafts(recipeID)
 	local recipe = ns.RecipeData[recipeID]
 	local profession = recipe and ns.RouteProfessions()[recipe.skillLine]
+	if not profession then
+		return 1
+	end
+	local plan = ns.TrackedPlan(profession)
+	if not plan then
+		return nil
+	end
 	local total = 0
-	if profession then
-		for _, craft in ipairs(ns.PlanRoute(profession).crafts) do
-			if craft.recipeID == recipeID then
-				total = total + craft.crafts
-			end
-			-- A recipe the route makes reagents with counts its sub-crafts too.
-			for _, sub in ipairs(craft.subcrafts or {}) do
-				if sub.recipeID == recipeID then
-					total = total + sub.crafts
-				end
+	for _, craft in ipairs(plan.crafts) do
+		if craft.recipeID == recipeID then
+			total = total + craft.crafts
+		end
+		-- A recipe the route makes reagents with counts its sub-crafts too.
+		for _, sub in ipairs(craft.subcrafts or {}) do
+			if sub.recipeID == recipeID then
+				total = total + sub.crafts
 			end
 		end
 	end
@@ -369,8 +374,7 @@ local function ShowSearchTooltip(button)
 	tooltip:Show()
 end
 
--- The count is filled in from the route when the bar comes into view for a recipe, not on every selection: the
--- route is planned only at the auction house, and a count the player typed stays while the bar is up.
+-- Fill the count from the ready route once per recipe and auction visit. A count the player types takes priority.
 local seeded = false
 
 local function Refresh()
@@ -381,9 +385,13 @@ local function Refresh()
 	local reagents = recipeID and ns.Reagents(recipeID)
 	local shown = ns.db.auctionSearch and atAuction and reagents ~= nil and #reagents > 0 or false
 	if shown and not seeded and recipeID then
-		bar.Count:SetText(tostring(ns.PlannedCrafts(recipeID)))
-		seeded = true
-	elseif not shown then
+		local crafts = ns.PlannedCrafts(recipeID)
+		if crafts then
+			bar.Count:SetText(tostring(crafts))
+			seeded = true
+		end
+	elseif not shown and seeded then
+		bar.Count:SetText("")
 		seeded = false
 	end
 	bar:SetShown(shown and not ns.IsRecipePreviewShown())
@@ -394,6 +402,9 @@ local function OnRecipeSelected(_, info)
 	local id = info and info.recipeID
 	if id ~= recipeID then
 		recipeID, seeded = id, false
+		if bar then
+			bar.Count:SetText("")
+		end
 	end
 	Refresh()
 end
@@ -425,22 +436,29 @@ function ns.AttachAuctionSearch()
 		return
 	end
 	bar = CreateFrame("Frame", nil, page) --[[@as SkillUpAuctionBar]]
-	bar:SetSize(250, 26)
-	-- Beside the page's own Create All button, below the recipe, clear of its Track Recipe checkbox.
-	if page.CreateAllButton then
-		bar:SetPoint("RIGHT", page.CreateAllButton, "LEFT", -12, 0)
-	else
-		bar:SetPoint("BOTTOMLEFT", form, "BOTTOMLEFT", 160, 8)
-	end
+	bar:SetHeight(26)
+	bar:SetFrameStrata(page:GetFrameStrata())
+	bar:SetFrameLevel(math.max(page:GetFrameLevel(), form:GetFrameLevel()) + 1)
+	bar:SetClipsChildren(true)
+	-- Use the schematic's full width above the Track Recipe footer. On the native window, Create All
+	-- starts at the schematic's left edge, leaving no room for a row beside it.
+	bar:SetPoint("BOTTOMLEFT", form, "BOTTOMLEFT", 4, 38)
+	bar:SetPoint("BOTTOMRIGHT", form, "BOTTOMRIGHT", -4, 38)
 	bar.Label = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	bar.Label:SetPoint("LEFT", bar, "LEFT", 0, 0)
 	bar.Label:SetText(L["Reagents for"])
+	bar.Label:SetJustifyH("LEFT")
+	bar.Label:SetWordWrap(false)
 	bar.Count = CreateFrame("EditBox", nil, bar, "InputBoxTemplate") --[[@as EditBox]]
 	bar.Count:SetSize(36, 20)
-	bar.Count:SetPoint("LEFT", bar.Label, "RIGHT", 10, 0)
 	bar.Count:SetAutoFocus(false)
 	bar.Count:SetNumeric(true)
 	bar.Count:SetMaxLetters(4)
+	bar.Count:SetScript("OnTextChanged", function(_, userInput)
+		if userInput then
+			seeded = true
+		end
+	end)
 	bar.Count:SetScript("OnEnterPressed", function(self)
 		self:ClearFocus()
 		OnSearch()
@@ -449,36 +467,40 @@ function ns.AttachAuctionSearch()
 		self:ClearFocus()
 	end)
 	bar.Crafts = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	bar.Crafts:SetPoint("LEFT", bar.Count, "RIGHT", 4, 0)
 	bar.Crafts:SetText(L["crafts"])
+	bar.Crafts:SetWordWrap(false)
 	bar.Search = CreateFrame("Button", nil, bar, "SharedButtonSmallTemplate") --[[@as Button]]
 	bar.Search:SetText(L["Search"])
 	bar.Search:SetSize(bar.Search:GetTextWidth() + 32, 22)
-	bar.Search:SetPoint("LEFT", bar.Crafts, "RIGHT", 10, 0)
 	bar.Search:SetScript("OnClick", OnSearch)
 	bar.PriceRoute = CreateFrame("Button", nil, bar, "SharedButtonSmallTemplate") --[[@as Button]]
 	bar.PriceRoute:SetText(L["Price route"])
-	local priceWidth = bar.PriceRoute:GetTextWidth() + 32
-	bar.PriceRoute:SetSize(priceWidth, 22)
-	bar.PriceRoute:SetPoint("LEFT", bar.Search, "RIGHT", 4, 0)
+	bar.PriceRoute:SetSize(bar.PriceRoute:GetTextWidth() + 32, 22)
+	bar.PriceRoute:SetPoint("RIGHT", bar, "RIGHT")
+	bar.Search:SetPoint("RIGHT", bar.PriceRoute, "LEFT", -4, 0)
 	bar.PriceRoute:SetEnabled(RoutePriceAPI() ~= nil)
 	bar.PriceRoute:SetMotionScriptsWhileDisabled(true)
 	bar.PriceRoute:SetScript("OnClick", OnPriceRoute)
 	bar.PriceRoute:SetScript("OnEnter", ShowPriceRouteTooltip)
 	bar.PriceRoute:SetScript("OnLeave", ns.HideOwnedTooltip)
-	-- The row's own width, so a longer translated label grows it leftwards instead of over Create All.
-	bar:SetWidth(
-		bar.Label:GetStringWidth()
-			+ 10
-			+ 36
-			+ 4
-			+ bar.Crafts:GetStringWidth()
-			+ 10
-			+ bar.Search:GetTextWidth()
-			+ 32
-			+ 4
-			+ priceWidth
-	)
+	-- Work left from the fixed-width buttons. Only text gives up space when the schematic gets narrower.
+	local controls = bar.Count:GetWidth() + bar.Search:GetWidth() + bar.PriceRoute:GetWidth() + 4
+	local craftsWidth = bar.Crafts:GetStringWidth()
+	bar.Crafts:SetPoint("RIGHT", bar.Search, "LEFT", -10, 0)
+	bar.Count:SetPoint("RIGHT", bar.Crafts, "LEFT", -4, 0)
+	---@param row SkillUpAuctionBar
+	---@param width number
+	local function Layout(row, width)
+		local textWidth = math.max(0, width - controls - 14)
+		local crafts = math.min(craftsWidth, textWidth)
+		row.Crafts:SetWidth(math.max(1, crafts))
+		row.Crafts:SetShown(crafts >= 1)
+		local label = textWidth - crafts - 10
+		row.Label:SetWidth(math.max(1, label))
+		row.Label:SetShown(label >= 1)
+	end
+	bar:SetScript("OnSizeChanged", Layout)
+	Layout(bar, bar:GetWidth())
 	bar.Search:SetScript("OnEnter", ShowSearchTooltip)
 	bar.Search:SetScript("OnLeave", ns.HideOwnedTooltip)
 	bar:Hide()

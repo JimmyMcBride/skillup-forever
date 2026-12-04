@@ -208,6 +208,13 @@ page = {
 		return id == 3275
 	end,
 	NetCost = function() end,
+	-- The price fixture uses bundled outputs and buys its inputs directly, with no subcrafts.
+	RecipeOutput = function(recipeID)
+		return page.RecipeData[recipeID].output
+	end,
+	ItemCostDependencies = function(itemID)
+		return { itemID }
+	end,
 	Reagents = function()
 		return { { itemID = 2589, quantity = 1 } }
 	end,
@@ -217,6 +224,7 @@ page = {
 		return { { recipeID = 3276, source = { item = 6454 }, reach = 115, kindText = "vendor" } }
 	end,
 	ScrollPrice = function() end,
+	RoutePriceUpdateSkillLine = function() end,
 	-- No Questie or AtlasLoot: the one line saying what to install.
 	Catalogue = {
 		RecipeTrainersUnusable = function()
@@ -630,7 +638,26 @@ routeTab = {
 		self.checked = checked
 	end,
 }
+local readTrackedPlan = page.TrackedPlan
+local buildPlan = page.PlanRoute
+page.TrackedPlan = function()
+	return nil, true
+end
+local synchronous = 0
+page.PlanRoute = function(profession)
+	synchronous = synchronous + 1
+	return buildPlan(profession)
+end
 routeTab:Click()
+equal(synchronous, 0, "showing the Route page leaves a pending plan to the frame queue")
+equal(lists[1].messages[1], "…", "the Route page shows its pending state")
+equal(trackButton.checked, false, "Track reflects the selected profession while its route is pending")
+page.TrackedPlan, page.PlanRoute = readTrackedPlan, buildPlan
+lists[1].messages = {}
+page.Changed("planReady")
+while #timers > 0 do
+	table.remove(timers, 1)()
+end
 local reagentList = lists[2]
 equal(reagentList.rows[1] and reagentList.rows[1].text, "item 2589", "an unpriced reagent is listed")
 equal(requested[2589], true, "and its name is asked for")

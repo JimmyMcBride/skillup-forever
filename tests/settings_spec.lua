@@ -269,6 +269,7 @@ local ns = {
 		valueGathered = false,
 		gatheredValueSeen = true,
 		auctionOnly = false,
+		ownProfessionsOnly = false,
 		showBuffsTab = true,
 		windowScale = 100,
 		auctionShoppingLists = true,
@@ -367,7 +368,7 @@ local groups = {
 		"Route and trainer",
 		"checkbox:showTracker slider:windowScale checkbox:trackerAttached slider:trackerScale checkbox:trackerLocked"
 			.. " checkbox:showRouteTab"
-			.. " checkbox:showGearTab checkbox:showBuffsTab"
+			.. " checkbox:showGearTab checkbox:ownProfessionsOnly checkbox:showBuffsTab"
 			.. " checkbox:merchantButton checkbox:auctionSearch checkbox:auctionShoppingLists checkbox:showTrainer",
 	},
 	{
@@ -455,6 +456,12 @@ for _, key in ipairs({ "priceSource", "craftValue", "sortMode", "reagentTooltip"
 		assert(refreshed == before + 1, "one choice is reported once")
 	end
 end
+local gearFilter = Row("ownProfessionsOnly").initializer.setting
+assert(gearFilter:GetValue() == false, "the Gear profession filter defaults off")
+gearFilter:SetValue(true)
+assert(ns.db.ownProfessionsOnly == true, "Settings can turn the Gear filter on")
+gearFilter:SetValue(false)
+assert(ns.db.ownProfessionsOnly == false, "Settings can turn the Gear filter off")
 ns.SetOption("sortMode", "skill")
 assert(Row("sortMode").initializer.setting:GetValue() == "skill", "recipe list sorting updates settings dropdown")
 print("settings: native dropdowns, saved values, defaults, labels, callbacks and external sorting: ok")

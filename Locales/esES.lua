@@ -4,6 +4,8 @@ if GetLocale() ~= "esES" then
 	return
 end
 local L = ns.L
+L["Less stutter when logging in, visiting merchants and scanning auctions."] =
+	"Menos tirones al iniciar sesión, visitar a comerciantes y escanear subastas." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Muestra el dinero junto a cada receta. Si lo desactivas, los precios siguen en el tooltip de la receta." -- mt
 L["Show prices on recipe rows"] = "Mostrar precios en las filas de recetas" -- mt
@@ -94,6 +96,7 @@ L["Craft %d× %s"] = "Crear %d× %s"
 L["Craft %s"] = "Crear %s"
 L["Craft"] = "Crear"
 L["Craft next"] = "Crear la siguiente"
+L["Only show gear from my professions"] = "Mostrar solo equipo de mis profesiones"
 L["Crafted gear"] = "Equipo creado"
 L["Crafting cost: %s / Auctionator sale: %s"] = "Coste de fabricación: %s / Venta según Auctionator: %s" -- mt
 L["Crafts"] = "Creaciones"
@@ -277,7 +280,6 @@ L["What's new after an update"] = "Novedades tras una actualización"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"Dónde aparece la descripción al pasar el cursor sobre una receta. Junto a la ventana, no tapa los componentes."
 L["Window scale"] = "Escala de la ventana" -- mt
-L["Recipe list options beside the recipe list."] = "Opciones de la lista de recetas junto a la lista de recetas." -- mt
 L["World drop"] = "Objeto del mundo"
 L["Wrist"] = "Muñeca"
 L["You have it"] = "Lo tienes"
@@ -572,6 +574,7 @@ L["Sort recipes in one list, learned first, then unlearned. Highest craft profit
 
 L["These reagents have no vendor price. Auction prices need Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger."] =
 	"Estos componentes no tienen precio de vendedor. Los precios de subasta necesitan Auctionator/TradeSkillMaster, AHDB, Naowh Forever, Forever Ledger." -- mt
+L["Go back"] = "Volver" -- mt
 L["Select %s in the recipe list first."] = "Selecciona primero %s en la lista de recetas." -- mt
 
 L["Show reagent search"] = "Mostrar la búsqueda de componentes"

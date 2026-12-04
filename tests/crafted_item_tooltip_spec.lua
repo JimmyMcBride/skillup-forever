@@ -73,13 +73,21 @@ linkTooltip.lines = {}
 post(linkTooltip, link)
 equal(linkTooltip.lines[1], "Crafting cost: 75 / Auctionator sale: 190", "a scan refreshes both prices for chat links")
 
+-- Only the output quote changes, while the selected pricing provider still quotes 1000.
+c.auction[POTION] = 300
+c.AuctionatorScan()
+local saleOnly = Tooltip()
+post(saleOnly, item)
+equal(saleOnly.lines[1], "Crafting cost: 75 / Auctionator sale: 285", "an output-only scan refreshes the sale line")
+equal(c.ns.CraftSaleValues(101).auction.copper, 3800, "recipe comparisons still use the selected provider")
+
 c.auction[HERB] = nil
 c.AuctionatorScan()
 local unknownCost = Tooltip()
 post(unknownCost, item)
 equal(
 	unknownCost.lines[1],
-	"Crafting cost: ? / Auctionator sale: 190",
+	"Crafting cost: ? / Auctionator sale: 285",
 	"a known sale still shows without a reagent price"
 )
 

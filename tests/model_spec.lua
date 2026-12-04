@@ -457,11 +457,9 @@ equal(next(Model.BuildReagentIndex({})), nil, "empty reverse index")
 -- Exercise the runtime seam with a small API stub: a bundled fallback must not
 -- hide a later live schematic, and unknown reagent data must never be free.
 do
-	local live, sell, onEvent = {}, nil, nil
+	local live, sell, onEvent, scan = {}, nil, nil, nil
 	local auction = { [4] = 8 }
 	local runtime = {
-		Model = Model,
-		Readable = ns.Readable,
 		RecipeData = {
 			[10] = { reagents = { { itemID = 1, quantity = 2 } }, output = { itemID = 2, quantity = 3 } },
 			[11] = { reagents = { { itemID = 1, quantity = 2 }, { itemID = 4, quantity = 1 } } },
@@ -471,6 +469,9 @@ do
 		ItemSellPrices = { [2] = 10 },
 		VendorPrices = { [1] = 5 },
 		GatheredBy = {},
+		RoutePlansPending = function()
+			return false
+		end,
 		db = { craftValue = "vendor" },
 		CollectMode = function()
 			return "gather"
@@ -514,6 +515,9 @@ do
 		Auctionator = {
 			API = {
 				v1 = {
+					RegisterForDBUpdate = function(_, callback)
+						scan = callback
+					end,
 					GetAuctionPriceByItemID = function(_, itemID)
 						return auction[itemID]
 					end,
@@ -528,6 +532,7 @@ do
 			return pcall(fn, ...)
 		end,
 	}
+	setfenv(assert(loadfile("Core/Model.lua")), env)("SkillUpForever", runtime)
 	setfenv(assert(loadfile("Core/Changes.lua")), env)("SkillUpForever", runtime)
 	setfenv(assert(loadfile("Integrations/Prices.lua")), env)("SkillUpForever", runtime)
 	runtime.InitPrices()
@@ -563,17 +568,21 @@ do
 	equal(costing(10).value.source, "vendor", "vendor source")
 	equal(costing(10).net, -20, "net cost preserves profit")
 	sell, auction[2] = 30, 100
+	scan()
 	equal(costing(10).value.copper, 90, "vendor value ignores the auction")
 	runtime.db.craftValue = "auction"
 	equal(costing(10).value.copper, 285, "auction value is net of the cut")
 	equal(costing(10).value.source, "auction", "auction source")
 	equal(costing(10).net, -275, "auction net cost")
 	auction[2] = 20
+	scan()
 	equal(costing(10).value.copper, 90, "vendor beats a cheap auction")
 	equal(costing(10).value.source, "vendor", "and is the source")
 	sell, auction[2] = 0, 0
+	scan()
 	equal(costing(10).value.copper, 0, "an auction price of zero still counts")
 	auction[2] = nil
+	scan()
 	equal(costing(10).value, nil, "live zero sell price overrides bundle")
 	equal(costing(10).net, 10, "a worthless item nets to the reagent cost")
 	sell = nil

@@ -968,8 +968,13 @@ end
 -- action record captured before combat, a bag event or a configuration change.
 local function FreshCraft()
 	local profession = selected and ns.RouteProfessions()[selected]
-	return profession and ns.NextCraft(ns.PlanRoute(profession))
-		or { text = L["Craft next"], reason = L["Nothing to craft on this route."] }
+	if not profession then
+		return { text = L["Craft next"], reason = L["Nothing to craft on this route."] }
+	end
+	local plan, planning = ns.TrackedPlan(profession)
+	if plan and not planning then
+		return ns.NextCraft(plan)
+	end
 end
 
 ---@param craft SkillUpCraft
@@ -1054,7 +1059,10 @@ end
 -- The route page owns the button while it shows; a change on the native page is not ours to answer.
 local function RefreshCraft()
 	if currentCraft and page:IsShown() then
-		SetCraft(FreshCraft())
+		local craft = FreshCraft()
+		if craft then
+			SetCraft(craft)
+		end
 	end
 end
 
@@ -1099,7 +1107,10 @@ local function ApplyPendingRoute()
 		page.CraftCount:SetShown(queued.craftShown)
 	end
 	if queued.craft then
-		SetCraft(FreshCraft())
+		local craft = FreshCraft()
+		if craft then
+			SetCraft(craft)
+		end
 	end
 end
 
@@ -1122,16 +1133,17 @@ local function Render()
 	page.Skill:SetShown(profession ~= nil)
 	SetProtected("targetShown", profession ~= nil)
 	SetProtected("trackEnabled", profession ~= nil)
-	ShowCraft(profession ~= nil)
 	SetProtected("collectChecked", ns.CollectMode() == "auction")
 	page.RouteList:Begin()
 	page.ReagentList:Begin()
 	if not profession then
 		currentCraft = nil
+		ShowCraft(false)
 		SetCollectEnabled(false)
 		SetProtected("vendorShown", false)
 		page.vendorItems = {}
 		page.MoneyText:SetText("")
+		page.Money.money, page.Money.unpriced = nil, nil
 		page.RouteList:Message(L["Learn a crafting profession to plan a route."])
 		page.RouteList:Finish()
 		page.ReagentList:Finish()
@@ -1140,7 +1152,22 @@ local function Render()
 	ProfessionsFrame:SetPortraitToAsset(profession.icon)
 	page.Skill:SetFormattedText(L["Skill  %d/%d     Target"], profession.base, profession.max)
 	LayoutHeader()
-	local plan = ns.PlanRoute(profession)
+	SetProtected("trackChecked", ns.IsTracked(selected))
+	local plan, planning = ns.TrackedPlan(profession)
+	if not plan then
+		currentCraft = nil
+		ShowCraft(false)
+		SetCollectEnabled(false)
+		SetProtected("vendorShown", false)
+		page.vendorItems = {}
+		page.MoneyText:SetText("")
+		page.Money.money, page.Money.unpriced = nil, nil
+		page.RouteList:Message(planning and "…" or UNKNOWN)
+		page.RouteList:Finish()
+		page.ReagentList:Finish()
+		return
+	end
+	ShowCraft(not planning)
 	RenderMoney(plan)
 	if not page.Target:HasFocus() then
 		page.Target:SetText(tostring(plan.target))
@@ -1175,8 +1202,9 @@ local function Render()
 	end
 	page.RouteList:Finish()
 	page.ReagentList:Finish()
-	SetProtected("trackChecked", ns.IsTracked(selected))
-	SetCraft(craft)
+	if not planning then
+		SetCraft(craft)
+	end
 end
 
 -- Coalesces bursts of list/skill/price/bag updates into one plan.

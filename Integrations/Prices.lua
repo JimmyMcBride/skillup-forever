@@ -67,47 +67,6 @@ local function AuctionatorPrice(itemID)
 	}
 end
 
--- An explicit route search may change a followed route once a requested observation arrives.
----@type table<integer, SkillUpPrice|false>
-local routeQuotes = {}
----@type integer?
-local routeQuoteSkillLine
----@type integer?
-local routePriceUpdateSkillLine
-
----@return integer?
-function ns.RoutePriceUpdateSkillLine()
-	return routePriceUpdateSkillLine
-end
-
----@param items SkillUpShoppingItem[]
----@param skillLine integer?
-function ns.ExpectRoutePrices(items, skillLine)
-	routeQuoteSkillLine = skillLine
-	routeQuotes = {}
-	for _, item in ipairs(items) do
-		routeQuotes[item.itemID] = AuctionatorPrice(item.itemID) or false
-	end
-end
-
-local function AuctionatorPricesChanged()
-	local skillLine = routeQuoteSkillLine
-	local replan = false
-	for itemID, before in pairs(routeQuotes) do
-		local now = AuctionatorPrice(itemID)
-		if now and (not before or now.copper ~= before.copper or now.days ~= before.days) then
-			routeQuotes[itemID] = nil
-			replan = true
-		end
-	end
-	if not next(routeQuotes) then
-		routeQuoteSkillLine = nil
-	end
-	routePriceUpdateSkillLine = skillLine
-	ns.Changed("prices", replan and "replan" or nil)
-	routePriceUpdateSkillLine = nil
-end
-
 -- AuctionDB's market value of the latest snapshot, which one underpriced listing does not move; the snapshot's
 -- lowest buyout, then the 14-day value, for an item the first has nothing for.
 local TSM_PRICE = "first(DBRecent, DBMinBuyout, DBMarket)"
@@ -248,7 +207,7 @@ end
 -- The chosen observation wins; every other installed provider fills gaps in a fixed order.
 ---@param itemID integer
 ---@return SkillUpPrice?
-local function AuctionPrice(itemID)
+local function ReadAuctionPrice(itemID)
 	local selected = ns.db.priceSource
 	local chosen = PROVIDERS[selected]
 	local price = chosen and chosen(itemID)
@@ -264,6 +223,84 @@ local function AuctionPrice(itemID)
 		end
 	end
 	return nil
+end
+
+-- Keep the last observation even when vendor or inventory inputs drop the derived costs. Providers
+-- report that their database was updated without naming the items, including previously unpriced items.
+---@type table<"preferred"|"auctionator", table<integer, SkillUpPrice|false>>
+local auctionQuotes = { preferred = {}, auctionator = {} }
+
+---@param itemID integer
+---@param auctionatorOnly? boolean
+---@return SkillUpPrice?
+local function AuctionPrice(itemID, auctionatorOnly)
+	local quotes = auctionatorOnly and auctionQuotes.auctionator or auctionQuotes.preferred
+	local quote = quotes[itemID]
+	if quote == nil then
+		local read = auctionatorOnly and AuctionatorPrice or ReadAuctionPrice
+		quote = read(itemID) or false
+		quotes[itemID] = quote
+	end
+	return quote or nil
+end
+
+local function CompareAuctionPrices()
+	local changed, refresh = {}, false
+	for source, quotes in pairs(auctionQuotes) do
+		local read = source == "auctionator" and AuctionatorPrice or ReadAuctionPrice
+		for itemID, before in pairs(quotes) do
+			local now = read(itemID) or false
+			if before ~= now then
+				if not before or not now or before.copper ~= now.copper or before.source ~= now.source then
+					changed[itemID] = true
+					refresh = true
+				elseif before.days ~= now.days or before.ageUnavailable ~= now.ageUnavailable then
+					refresh = true
+				end
+			end
+			quotes[itemID] = now
+		end
+	end
+	return changed, refresh
+end
+
+-- An explicit route search may change a followed route once a requested observation arrives.
+---@type table<integer, SkillUpPrice|false>
+local routeQuotes = {}
+---@type integer?
+local routeQuoteSkillLine
+---@type integer?
+local routePriceUpdateSkillLine
+
+---@return integer?
+function ns.RoutePriceUpdateSkillLine()
+	return routePriceUpdateSkillLine
+end
+
+---@param items SkillUpShoppingItem[]
+---@param skillLine integer?
+function ns.ExpectRoutePrices(items, skillLine)
+	routeQuoteSkillLine = skillLine
+	routeQuotes = {}
+	for _, item in ipairs(items) do
+		routeQuotes[item.itemID] = AuctionPrice(item.itemID, true) or false
+	end
+end
+
+local function ConsumeRouteQuotes()
+	local skillLine = routeQuoteSkillLine
+	local replan = false
+	for itemID, before in pairs(routeQuotes) do
+		local now = AuctionPrice(itemID, true)
+		if now and (not before or now.copper ~= before.copper or now.days ~= before.days) then
+			routeQuotes[itemID] = nil
+			replan = true
+		end
+	end
+	if not next(routeQuotes) then
+		routeQuoteSkillLine = nil
+	end
+	return skillLine, replan
 end
 
 -- TradeSkillMaster's regional sale average, from the sale and purchase accounting its desktop app collects in the
@@ -324,6 +361,20 @@ local function SellPrice(itemID)
 	return sell
 end
 
+-- Keep the sell input used by derived costs so a scan can detect a changed fallback.
+---@type table<integer, number|false>
+local sellQuotes = {}
+
+---@param itemID integer
+---@return number?
+local function ObservedSellPrice(itemID)
+	local sell = SellPrice(itemID)
+	if sellQuotes[itemID] == nil then
+		sellQuotes[itemID] = sell or false
+	end
+	return sell
+end
+
 -- Auction value is net of the house's 5% cut and only counts when it beats the vendor.
 local AUCTION_CUT = 0.05
 
@@ -331,7 +382,7 @@ local AUCTION_CUT = 0.05
 ---@param itemID integer
 ---@return number?
 function ns.AuctionatorSalePrice(itemID)
-	local price = AuctionatorPrice(itemID)
+	local price = AuctionPrice(itemID, true)
 	return price and price.copper * (1 - AUCTION_CUT) or nil
 end
 
@@ -344,7 +395,7 @@ end
 local function SaleValue(itemID)
 	local ah = AuctionPrice(itemID)
 	local resale = ah and ah.copper * (1 - AUCTION_CUT)
-	local sell = SellPrice(itemID)
+	local sell = ObservedSellPrice(itemID)
 	if ah and resale and (not sell or resale > sell) then
 		return resale, "auction", ah.source
 	end
@@ -649,6 +700,25 @@ local function LiveRecipe(recipeID)
 	return recipe
 end
 
+-- Live schematics stay cached once read. Keep their reverse edges beside the bundle's index
+-- so a scoped price change finds them without scanning every profession's recipes.
+---@type table<integer, table<integer, true>>
+local liveReagents = {}
+---@type table<integer, table<integer, true>>
+local liveOutputs = {}
+
+---@param index table<integer, table<integer, true>>
+---@param itemID integer
+---@param recipeID integer
+local function IndexUser(index, itemID, recipeID)
+	local users = index[itemID]
+	if not users then
+		users = {}
+		index[itemID] = users
+	end
+	users[recipeID] = true
+end
+
 ---@param recipeID integer
 ---@return SkillUpSchematic?
 local function Recipe(recipeID)
@@ -656,9 +726,15 @@ local function Recipe(recipeID)
 	local recipe = recipes[recipeID]
 	if recipe == nil then
 		recipe = LiveRecipe(recipeID)
-		-- An empty live schematic is what a recipe outside the open profession can
-		-- look like: use the bundled reagents, or leave the cost unknown, never free.
-		if not recipe then
+		if recipe then
+			for _, reagent in ipairs(recipe.reagents) do
+				IndexUser(liveReagents, reagent.itemID, recipeID)
+			end
+			if recipe.output then
+				IndexUser(liveOutputs, recipe.output.itemID, recipeID)
+			end
+		else
+			-- A closed profession can give an empty schematic. Fall back to the bundle.
 			recipe = ns.RecipeData and ns.RecipeData[recipeID] or false
 			fromBundle[recipeID] = true
 		end
@@ -694,13 +770,19 @@ function ns.RecipeOutput(recipeID)
 	return recipe and recipe.output or nil
 end
 
+local function ReagentIndex()
+	if not reagentIndex and ns.RecipeData then
+		local built = ns.Model.BuildReagentIndex(ns.RecipeData)
+		reagentIndex = reagentIndex or built
+	end
+	return reagentIndex
+end
+
 ---@param itemID integer
 ---@return integer[]
 function ns.UsedIn(itemID)
-	if not reagentIndex and ns.RecipeData then
-		reagentIndex = ns.Model.BuildReagentIndex(ns.RecipeData)
-	end
-	return reagentIndex and reagentIndex[itemID] or {}
+	local index = ReagentIndex()
+	return index and index[itemID] or {}
 end
 
 -- Sub-crafting: a reagent a recipe this character knows can make is obtained by crafting it when
@@ -813,14 +895,125 @@ end
 -- and reagents the data names. Both the market choice here and the planner's held inputs (#858) ask this.
 ---@param recipeID integer
 ---@return boolean
+local function MakerKnown(recipeID)
+	return ns.IsLearned(recipeID) and not (ns.IsSkipped and ns.IsSkipped(recipeID))
+end
+
 local function UsableMaker(recipeID)
-	if not ns.IsLearned(recipeID) or (ns.IsSkipped and ns.IsSkipped(recipeID)) then
+	if not MakerKnown(recipeID) then
 		return false
 	end
 	local quantity, reagents = OutputQuantity(recipeID), ns.Reagents(recipeID)
 	return quantity ~= nil and quantity > 0 and reagents ~= nil and #reagents > 0
 end
 ns.UsableMaker = UsableMaker
+
+---@type table<integer, table<integer, true>>?
+local routePurchases
+
+-- Warm the shared reverse index within the first sliced plan's budget, so a market event
+-- does not have to build it. Publish the purchase index only once it is complete.
+function ns.PrepareRoutePriceIndex()
+	if routePurchases then
+		return routePurchases
+	end
+	ReagentIndex()
+	local purchases = {}
+	for recipeID, scroll in pairs(ns.RecipeScrolls) do
+		ns.PlanCheckpoint()
+		local recipe = ns.RecipeData[recipeID]
+		if recipe then
+			IndexUser(purchases, scroll[1], recipe.skillLine)
+		end
+	end
+	for skillLine, ranks in pairs(ns.RankBooks) do
+		for _, rank in ipairs(ranks) do
+			IndexUser(purchases, rank[2], skillLine)
+		end
+	end
+	routePurchases = purchases
+	return purchases
+end
+
+---@param items table<integer, true>
+---@param wanted table<integer, true> consumed as matching skills are found
+---@return table<integer, true>
+function ns.PriceAffectedSkillLines(items, wanted)
+	local affected = {}
+	if not next(wanted) then
+		return affected
+	end
+	local function Mark(skillLine)
+		if wanted[skillLine] then
+			affected[skillLine], wanted[skillLine] = true, nil
+		end
+	end
+	local purchases = ns.PrepareRoutePriceIndex()
+	local seen, frontier = {}, {}
+	for itemID in pairs(items) do
+		seen[itemID] = true
+		frontier[#frontier + 1] = itemID
+		for skillLine in pairs(purchases[itemID] or NO_MAKERS) do
+			Mark(skillLine)
+		end
+		for _, recipeID in ipairs(MakersOf(itemID)) do
+			if not recipes[recipeID] or fromBundle[recipeID] then
+				Mark(ns.RecipeData[recipeID].skillLine)
+			end
+		end
+		for recipeID in pairs(liveOutputs[itemID] or NO_MAKERS) do
+			local recipe = ns.RecipeData[recipeID]
+			if recipe then
+				Mark(recipe.skillLine)
+			end
+		end
+		if not next(wanted) then
+			return affected
+		end
+	end
+
+	-- Walk reagent edges backwards through usable subcrafts, with the same depth as ObtainCost.
+	-- Only a direct price change can affect a recipe's sale. Propagated items affect reagent costs.
+	local function ReagentUser(recipeID, depth)
+		local bundled = ns.RecipeData[recipeID]
+		if not bundled then
+			return
+		end
+		Mark(bundled.skillLine)
+		local output = bundled.output and bundled.output.itemID
+		if output and depth < MAX_SUB_DEPTH and not seen[output] then
+			local schematic = recipes[recipeID] or bundled
+			local quantity = schematic.output and schematic.output.quantity
+			if quantity and quantity > 0 and #schematic.reagents > 0 and MakerKnown(recipeID) then
+				seen[output] = true
+				frontier[#frontier + 1] = output
+			end
+		end
+	end
+	local first = 1
+	for depth = 0, MAX_SUB_DEPTH do
+		local last = #frontier
+		for index = first, last do
+			local itemID = frontier[index]
+			for _, recipeID in ipairs(ns.UsedIn(itemID)) do
+				if not recipes[recipeID] or fromBundle[recipeID] then
+					ReagentUser(recipeID, depth)
+				end
+			end
+			for recipeID in pairs(liveReagents[itemID] or NO_MAKERS) do
+				ReagentUser(recipeID, depth)
+			end
+			if not next(wanted) then
+				return affected
+			end
+		end
+		if last == #frontier then
+			break
+		end
+		first = last + 1
+	end
+	return affected
+end
 
 -- Only dependencies whose stock can be spent need an allocation ledger during pricing.
 local UsesStock
@@ -1255,6 +1448,7 @@ end
 ---@return SkillUpMakerChoice?
 ---@return table<integer, number>? after
 ObtainCost = function(itemID, count, depth, stack, remaining, take, forPurchases, stableQuotes)
+	ns.PlanCheckpoint()
 	if stack and stack[itemID] then
 		return nil
 	end
@@ -1553,7 +1747,7 @@ local function CraftValue(recipeID)
 	if mode == "none" then
 		return nil
 	end
-	local sell = SellPrice(output.itemID)
+	local sell = ObservedSellPrice(output.itemID)
 	---@type number?
 	local market = nil
 	---@type 'auction'|'sale'?
@@ -1714,6 +1908,7 @@ end
 -- unit price isn't known, so the last one seen stays. The vendor is noted as a seller of what it shows, and
 -- as the latest word on its stock: what the window says replaces the bundled limit for that vendor.
 ---@return SkillUpChange?
+---@return table<integer, true>?
 local function RecordMerchant()
 	local npcID = MerchantNPC()
 	-- MERCHANT_UPDATE arrives for what this addon does not read too (another tab, a restock elsewhere). A
@@ -1721,8 +1916,10 @@ local function RecordMerchant()
 	if ns.MerchantOffers.Unchanged(npcID) then
 		return nil
 	end
-	local changed, stocked, evidence, availabilityChanged, sold = false, false, false, false, {}
+	local changed, sold = {}, {}
+	local evidence = false
 	local offers, lastByItem = {}, {}
+	local previousSeller = npcID and ns.db.sellers[npcID]
 	for index = 1, GetMerchantNumItems() do
 		local itemID = GetMerchantItemID(index)
 		local info = ns.MerchantOffers.Read(index, itemID, npcID)
@@ -1731,12 +1928,12 @@ local function RecordMerchant()
 		if itemID and info.infoPresent then
 			lastByItem[itemID] = info.rawInfo
 			if npcID and Integral(info.numAvailable, -1) and RecordStock(itemID, npcID, info.numAvailable) then
-				stocked = true
+				changed[itemID] = true
 			end
 			local each = MoneyQuote(info.rawInfo)
 			if each and each > 0 and ns.db.vendor[itemID] ~= each then
 				ns.db.vendor[itemID] = each
-				changed = true
+				changed[itemID] = true
 			end
 		end
 	end
@@ -1752,7 +1949,7 @@ local function RecordMerchant()
 						or (previous and previous.unitCopper or nil) ~= MoneyQuote(info)
 					) and (MarketGood(itemID) and ns.db.stock[itemID] ~= nil)
 				then
-					availabilityChanged = true
+					changed[itemID] = true
 				end
 			end
 		end
@@ -1762,11 +1959,48 @@ local function RecordMerchant()
 	if evidence then
 		ns.Changed("sourceEvidence")
 	end
-	return (changed or stocked or availabilityChanged) and "prices" or seen and "sources" or nil
+	local change = next(changed) and "prices" or seen and "sources" or nil
+	if seen then
+		for _, itemID in ipairs(sold) do
+			changed[itemID] = true
+		end
+		for itemID in pairs(previousSeller and previousSeller.items or {}) do
+			changed[itemID] = true
+		end
+	end
+	if change then
+		return change, changed
+	end
+end
+
+local auctionPending, entered = false, false
+local function PublishAuctionPrices()
+	auctionPending = false
+	local changed, refresh = CompareAuctionPrices()
+	for itemID, before in pairs(sellQuotes) do
+		if (SellPrice(itemID) or false) ~= before then
+			changed[itemID], refresh = true, true
+		end
+	end
+	local skillLine, replan = ConsumeRouteQuotes()
+	if refresh or replan then
+		routePriceUpdateSkillLine = skillLine
+		ns.Changed("prices", replan and "replan" or nil, changed)
+		routePriceUpdateSkillLine = nil
+	end
 end
 
 local function PricesChanged()
-	ns.Changed("prices")
+	if not entered then
+		PublishAuctionPrices()
+	elseif not auctionPending then
+		auctionPending = true
+		C_Timer.After(0, function()
+			if auctionPending then
+				PublishAuctionPrices()
+			end
+		end)
+	end
 end
 
 function ns.InitPrices()
@@ -1792,8 +2026,11 @@ function ns.InitPrices()
 		stockVendors, limitedQuotes = {}, {}
 		ResetCraftCosts()
 	end)
-	ns.WhenStale("prices", function()
-		priceCache, linearCosts, stockVendors, limitedQuotes = {}, {}, {}, {}
+	ns.WhenStale("prices", function(priceItems)
+		if not priceItems then
+			auctionQuotes = { preferred = {}, auctionator = {} }
+		end
+		priceCache, linearCosts, stockVendors, limitedQuotes, sellQuotes = {}, {}, {}, {}, {}
 		professions = nil
 		ResetCraftCosts()
 	end)
@@ -1831,9 +2068,12 @@ function ns.InitPrices()
 	-- A sell price a price was made without arrived. It changes prices only when it differs from the value used
 	-- meanwhile, and every arrival in a frame shares one change.
 	local repricing = false
+	local repricedItems = {}
 	local function Reprice()
 		repricing = false
-		PricesChanged()
+		local items = repricedItems
+		repricedItems = {}
+		ns.Changed("prices", nil, items)
 	end
 	ns.WhenEvent("GET_ITEM_INFO_RECEIVED", function(itemID, success)
 		local used = awaitingSell[itemID]
@@ -1842,24 +2082,32 @@ function ns.InitPrices()
 		end
 		awaitingSell[itemID] = nil
 		local sell = success and ns.Readable((select(11, C_Item.GetItemInfo(itemID))))
-		if sell == nil or sell == used or repricing then
+		if sell == nil or sell == used then
 			return nil
 		end
-		repricing = true
-		C_Timer.After(0, Reprice)
+		repricedItems[itemID] = true
+		if not repricing then
+			repricing = true
+			C_Timer.After(0, Reprice)
+		end
 	end)
 	-- On this client Auctionator fires this after a search or a full scan has filed its prices.
 	local api = AuctionatorAPI()
 	if api and api.RegisterForDBUpdate then
-		api.RegisterForDBUpdate(addonName, AuctionatorPricesChanged)
+		api.RegisterForDBUpdate(addonName, PricesChanged)
 		ns.WhenEvent("AUCTION_HOUSE_CLOSED", function()
+			if auctionPending then
+				PublishAuctionPrices()
+			end
 			ns.ExpectRoutePrices({})
 		end)
 	end
 	-- Installed price addons finish loading their databases at login. Drop any early misses once on entering the world.
 	if ns.HasAHDB() and type(AuctionDB.Listen) == "function" then
-		pcall(AuctionDB.Listen, AuctionDB, "SCAN_DATA", PricesChanged)
-		pcall(AuctionDB.Listen, AuctionDB, "HISTORY_MERGED", PricesChanged)
+		-- AHDB publishes completed scans and merged snapshots. Price readers can use them
+		-- immediately, while tracked plans still run in the planner's frame queue.
+		pcall(AuctionDB.Listen, AuctionDB, "SCAN_DATA", PublishAuctionPrices)
+		pcall(AuctionDB.Listen, AuctionDB, "HISTORY_MERGED", PublishAuctionPrices)
 	end
 	-- These providers expose quotes without a database update callback.
 	if ns.HasTradeSkillMaster() or ns.HasNaowhForever() or ns.HasForeverLedger() then
@@ -1868,7 +2116,6 @@ function ns.InitPrices()
 		end)
 	end
 	if api or ns.HasTradeSkillMaster() or ns.HasAHDB() or ns.HasNaowhForever() or ns.HasForeverLedger() then
-		local entered = false
 		ns.WhenEvent("PLAYER_ENTERING_WORLD", function()
 			if entered then
 				return nil

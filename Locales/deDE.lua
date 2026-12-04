@@ -4,6 +4,8 @@ if GetLocale() ~= "deDE" then
 	return
 end
 local L = ns.L
+L["Less stutter when logging in, visiting merchants and scanning auctions."] =
+	"Weniger Ruckler beim Einloggen, beim Besuch von Händlern und beim Scannen von Auktionen." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Zeigt Gold neben jedem Rezept. Ausgeschaltet bleiben die Preise im Rezept-Tooltip." -- mt
 L["Show prices on recipe rows"] = "Preise in Rezeptzeilen zeigen" -- mt
@@ -98,6 +100,7 @@ L["Craft %d× %s"] = "%d× %s herstellen"
 L["Craft %s"] = "%s herstellen"
 L["Craft"] = "Herstellen"
 L["Craft next"] = "Als Nächstes herstellen"
+L["Only show gear from my professions"] = "Nur Ausrüstung aus meinen Berufen anzeigen"
 L["Crafted gear"] = "Hergestellte Ausrüstung"
 L["Crafting cost: %s / Auctionator sale: %s"] = "Herstellungskosten: %s / Verkauf laut Auctionator: %s" -- mt
 L["Crafts"] = "Herstellungen"
@@ -278,7 +281,6 @@ L["What's new after an update"] = "Neuerungen nach einem Update"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"Wo der Tooltip erscheint, wenn Ihr mit der Maus über ein Rezept fahrt. Neben dem Fenster verdeckt er die Reagenzien nicht."
 L["Window scale"] = "Fensterskalierung" -- mt
-L["Recipe list options beside the recipe list."] = "Rezeptlisten-Optionen direkt neben der Rezeptliste." -- mt
 L["World drop"] = "Weltbeute"
 L["Wrist"] = "Handgelenke"
 L["You have it"] = "Ihr habt es"
@@ -567,6 +569,7 @@ L["Sort recipes in one list, learned first, then unlearned. Highest craft profit
 
 L["These reagents have no vendor price. Auction prices need Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger."] =
 	"Diese Reagenzien haben keinen Händlerpreis. Auktionspreise brauchen Auctionator/TradeSkillMaster, AHDB, Naowh Forever, Forever Ledger." -- mt
+L["Go back"] = "Zurück" -- mt
 L["Select %s in the recipe list first."] = "Wähle zuerst %s in der Rezeptliste aus." -- mt
 
 L["Show reagent search"] = "Reagenziensuche anzeigen"

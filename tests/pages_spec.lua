@@ -63,6 +63,9 @@ local function NewRegion(parent, frameType)
 	function region:GetSize()
 		return self:GetWidth(), self:GetHeight()
 	end
+	function region:SetMouseMotionEnabled(enabled)
+		self.motion = enabled
+	end
 	function region:SetWidth(width)
 		self.width = width
 	end
@@ -430,5 +433,61 @@ ProfessionsFrame:Hide()
 Flush()
 equal(coreTab:IsChecked(), false, "closing the window unchecks the side tab")
 equal(ns.Pages.BottomTab("buffs").shown, false, "and hides the page tabs")
+
+-- The shared client is enough to model hover routing at a point where only the two overlapping pages participate.
+local Client = dofile("tests/client.lua")
+local c = Client.load({ boot = true })
+local G = c.G
+G.Professions = {
+	GetProfessionInfo = function()
+		return nil
+	end,
+}
+local window = G.CreateFrame("Frame", "ProfessionsFrame", G.UIParent)
+local native = G.CreateFrame("Frame", nil, window)
+window.CraftingPage = native
+window.Pages = { native }
+window.rightProfessionTabs = {}
+window.RefreshRightTabs = function() end
+local custom = G.CreateFrame("Frame", nil, window)
+custom:SetFrameStrata("HIGH")
+custom:Hide()
+local function TrackMotion(frame)
+	function frame:SetMouseMotionEnabled(enabled)
+		self.motion = enabled
+	end
+end
+TrackMotion(custom)
+local nativeWidget = G.CreateFrame("Button", nil, native)
+nativeWidget.motion = true
+local hovers = 0
+nativeWidget:SetScript("OnEnter", function()
+	hovers = hovers + 1
+end)
+local function Hover()
+	for _, frame in ipairs({ custom, nativeWidget }) do
+		if frame:IsShown() and frame.motion then
+			if frame.scripts.OnEnter then
+				frame.scripts.OnEnter(frame)
+			end
+			return
+		end
+	end
+end
+c.ns.Pages.Register({
+	id = "test",
+	title = "Test",
+	page = custom,
+	setting = function()
+		return true
+	end,
+})
+c.ns.Pages.Select("test")
+equal(native:GetAlpha(), 0, "the native page is still present underneath the selected page")
+Hover()
+equal(hovers, 0, "moving over the selected SkillUp page never reaches the native widget")
+G.ForeverCore.ProfessionTabs.ShowNative()
+Hover()
+equal(hovers, 1, "handback lets the native widget receive hover again")
 
 print("pages_spec: " .. checks .. " checks passed")

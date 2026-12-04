@@ -1,9 +1,6 @@
 -- luacheck: read globals scenario ADDON Sim
 -- #1081: sorting, the buff filter and unlearned recipes draw SkillUp's own list over the client's recipe rows.
--- Replacing the client's data provider made Professions refresh its item context from addon code, and the bank and
--- bag item buttons then read that tainted state (#1061, #1062). The overlay only reads the client's list, so a
--- click on one of its lines finds the recipe through the client's search box, and bag use and the first bank tab
--- purchase stay secure (the guard checks both after each case).
+-- The overlay steps aside for the native row without changing the search.
 local guarded = dofile("tests/sim/guarded_scenario.lua")(scenario, ADDON)
 local ForeverCore = dofile("tests/forever_core.lua")
 local Watch = dofile("tests/sim/frame_mutation_guard.lua")
@@ -63,17 +60,38 @@ local function Find(lines, text)
 	end
 end
 
-guarded("Sorted list with unlearned recipes selects through the client's search", {
+local function OptionsButton(frame)
+	local recipeList, rankBar = frame.CraftingPage.RecipeList, frame.CraftingPage.RankBar
+	for _, child in ipairs({ recipeList:GetChildren() }) do
+		local _, relativeTo = child:GetPoint(1)
+		if child:GetObjectType() == "Button" and relativeTo == rankBar then
+			return child
+		end
+	end
+end
+
+local function MenuRow(menu, text)
+	for _, row in ipairs(assert(menu, "the menu is open").rows) do
+		if row:IsShown() and row:GetText() == text then
+			return row
+		end
+	end
+end
+
+guarded("Sorted list with unlearned recipes preserves the search", {
 	addons = ForeverCore.addons(),
 }, function(sim)
 	local stopWatching = Watch(sim, ADDON)
 	local frame = OpenBlacksmithing(sim, { sortMode = "newest", showUnlearned = true })
 	local recipeList = frame.CraftingPage.RecipeList
+	sim:input(function()
+		recipeList.SearchBox:SetText("Stone")
+	end)
+	sim:advance(0.5)
 	local lines = OverlayLines(recipeList)
 	local stone, stoneAt = Find(lines, "Rough Sharpening Stone")
 	local weight, weightAt = Find(lines, "Coarse Weightstone")
 	assert(stone and weight, "both learned recipes are listed")
-	assert(#lines > 2, "unlearned recipes from the bundle are listed too")
 	assert(weightAt < stoneAt, "newest first: Coarse Weightstone is learned at 65, the sharpening stone at 1")
 	assert(recipeList.ScrollBox:GetDataProvider() ~= nil, "the client's list keeps its own provider")
 
@@ -85,26 +103,60 @@ guarded("Sorted list with unlearned recipes selects through the client's search"
 	sim:hover(stone.frame)
 	sim:click(stone.frame, "LeftButton")
 	sim:advance(0.5)
-	assert(recipeList.SearchBox:GetText() == "Rough Sharpening Stone", "the client's search finds the recipe")
-	local now = frame.CraftingPage.SchematicForm:GetRecipeInfo()
-	if not (now and now.recipeID == 2660) then
-		-- The overlay steps aside until the player selects the one row the search leaves.
-		assert(#OverlayLines(recipeList) == 0, "the overlay steps aside for the found row")
-		local target
+	assert(recipeList.SearchBox:GetText() == "Stone", "the player's search is preserved")
+	assert(#OverlayLines(recipeList) == 0, "the overlay steps aside")
+	local function DrawnTarget()
 		for _, row in ipairs(sim:recipeRows()) do
 			if row.recipeInfo.recipeID == 2660 then
-				target = row.frame
+				return row.frame
 			end
 		end
-		sim:click(assert(target, "the found row is listed"), "LeftButton")
-		sim:advance(0.3)
-		now = frame.CraftingPage.SchematicForm:GetRecipeInfo()
 	end
-	assert(now and now.recipeID == 2660, "Rough Sharpening Stone is selected")
-	sim:advance(0.1)
-	assert(recipeList.SearchBox:GetText() == "", "the player's own empty search comes back once the row is selected")
+	local function HighlightFor(target)
+		for _, child in ipairs({ recipeList:GetChildren() }) do
+			if sim.widgets.state[child].creator == ADDON then
+				for _, region in ipairs({ child:GetRegions() }) do
+					if region:IsObjectType("Texture") and region:IsShown() then
+						local _, relativeTo = region:GetPoint()
+						if relativeTo == target then
+							return child
+						end
+					end
+				end
+			end
+		end
+	end
+	local highlight = assert(HighlightFor(assert(DrawnTarget())), "the requested row has an addon-owned highlight")
+	assert(not highlight:IsMouseClickEnabled(), "the highlight leaves native rows clickable")
+	sim:click(assert(OptionsButton(frame)))
+	sim:click(assert(MenuRow(sim.G.ForeverCoreContextMenu, "Go back"), "the reveal can be cancelled"))
+	stone = assert(Find(OverlayLines(recipeList), "Rough Sharpening Stone"), "Go back restores the overlay")
+	-- A short native viewport keeps the recipe offscreen while SkillUp's list still draws it.
+	local scrollBox = recipeList.ScrollBox
+	sim:input(function()
+		scrollBox:ClearAllPoints()
+		scrollBox:SetPoint("TOPLEFT", recipeList, "TOPLEFT", 0, -50)
+		scrollBox:SetSize(220, 30)
+		scrollBox:ScrollToBegin(true)
+	end)
+	sim:click(stone.frame)
+	assert(not DrawnTarget(), "the native target starts offscreen")
+	for _, region in ipairs({ highlight:GetRegions() }) do
+		assert(not region:IsShown(), "the highlight stays hidden while the row is offscreen")
+	end
+	sim:input(function()
+		scrollBox:ScrollToEnd(true)
+	end)
+	sim:advance(0.3)
+	local target = assert(DrawnTarget(), "scrolling draws the target")
+	assert(HighlightFor(target) == highlight, "scrolling reveals the addon-owned highlight on the native row")
+	sim:click(target, "LeftButton")
+	sim:advance(0.3)
+	local now = frame.CraftingPage.SchematicForm:GetRecipeInfo()
+	assert(now and now.recipeID == 2660, "the native click selects Rough Sharpening Stone")
+	assert(recipeList.SearchBox:GetText() == "Stone", "selection also preserves the search")
 	local after = OverlayLines(recipeList)
-	assert(Find(after, "Coarse Weightstone"), "the overlay draws the full list again, not the search result")
+	assert(Find(after, "Coarse Weightstone"), "the overlay returns with the same search results")
 	local violations = stopWatching()
 	assert(violations == "", violations)
 end)
@@ -268,24 +320,6 @@ end)
 
 -- #1099: SkillUp's button left of the skill bar holds the recipe list options. Each writes through its setting, the
 -- overlay follows, and the button stays off a list that is not the player's own and off SkillUp's side pages.
-local function OptionsButton(frame)
-	local recipeList, rankBar = frame.CraftingPage.RecipeList, frame.CraftingPage.RankBar
-	for _, child in ipairs({ recipeList:GetChildren() }) do
-		local _, relativeTo = child:GetPoint(1)
-		if child:GetObjectType() == "Button" and relativeTo == rankBar then
-			return child
-		end
-	end
-end
-
-local function MenuRow(menu, text)
-	for _, row in ipairs(assert(menu, "the menu is open").rows) do
-		if row:IsShown() and row:GetText() == text then
-			return row
-		end
-	end
-end
-
 guarded("The list options button sets every recipe list option through its setting", {
 	addons = ForeverCore.addons(),
 }, function(sim)
@@ -353,4 +387,60 @@ guarded("The list options button sets every recipe list option through its setti
 	assert(not button:IsShown(), "a linked window lists someone else's recipes: no options")
 	local violations = stopWatching()
 	assert(violations == "", violations)
+end)
+
+guarded("A learned potion revealed by the overlay crafts securely", {
+	addons = ForeverCore.addons(),
+}, function(sim, probe)
+	sim.world.professions = {
+		{
+			skillLineID = 171,
+			name = "Alchemy",
+			skill = 70,
+			max = 75,
+			categories = { { id = 1, name = "Potions" } },
+			recipes = {
+				{ id = 2330, name = "Minor Healing Potion", category = 1, itemID = 118 },
+				{ id = 2335, name = "Swiftness Potion", category = 1, itemID = 2459, reagents = { { 2450, 1 } } },
+			},
+		},
+	}
+	local itemCount = sim.impl["C_Item.GetItemCount"]
+	sim.impl["C_Item.GetItemCount"] = function(itemID, ...)
+		return itemID == 2450 and 5 or itemCount(itemID, ...)
+	end
+	local crafted
+	sim.impl["C_TradeSkillUI.CraftRecipe"] = function(recipeID, count)
+		assert(sim.taint.current == nil, "the potion craft is secure")
+		assert(count == 1, "Create makes one potion")
+		crafted = recipeID
+	end
+	sim:login({ savedVariables = { SkillUpForeverDB = { sortMode = "skill" } } })
+	local page = sim:openProfessions(171).CraftingPage
+	sim:advance(0.3)
+	-- Put the other recipe on the schematic first so that clicking the potion must reveal the native list.
+	for _, row in ipairs(sim:recipeRows()) do
+		if row.recipeInfo.recipeID == 2330 then
+			sim:click(row.frame)
+			break
+		end
+	end
+	local lines = OverlayLines(page.RecipeList)
+	local potion = assert(Find(lines, "Swiftness Potion"), "the sorted list draws the potion")
+	sim:click(potion.frame)
+	assert(page.RecipeList.SearchBox:GetText() == "", "the reveal leaves the empty search alone")
+	assert(#OverlayLines(page.RecipeList) == 0, "the native rows are uncovered")
+	for _, row in ipairs(sim:recipeRows()) do
+		if row.recipeInfo.recipeID == 2335 then
+			-- Native selection dispatches registered addon callbacks. Probe the protected craft below.
+			sim:click(row.frame)
+			break
+		end
+	end
+	assert(page.SchematicForm:GetRecipeInfo().recipeID == 2335, "the native row selects Swiftness Potion")
+	probe("craft Swiftness Potion", function()
+		sim:click(page.CreateButton)
+	end)
+	assert(crafted == 2335, "the native Create button crafts Swiftness Potion")
+	sim:closeProfessions()
 end)

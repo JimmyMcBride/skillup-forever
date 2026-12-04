@@ -36,10 +36,11 @@ scenario("the tracker's vendor line uses the running ForeverCore's line template
 		end
 		return nearestVendor(itemID, ...)
 	end
+	local waitForRoute = dofile("tests/sim/route_ready.lua")(sim, ns)
 	sim.run(function()
 		ns.SetTrackedByPlayer(185, true)
 	end)
-	sim:advance(1)
+	waitForRoute()
 	sim:expectNoErrors(ADDON)
 	-- The tracker lays out under the addon's SafeCall, so a CreateFrame error lands in its journal, as players saw it.
 	for _, caught in pairs(sim.G.SkillUpForeverDB.errors or {}) do
