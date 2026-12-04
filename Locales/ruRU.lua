@@ -4,8 +4,8 @@ if GetLocale() ~= "ruRU" then
 	return
 end
 local L = ns.L
-L["A stray click in the sorted recipe list no longer selects the wrong recipe."] =
-	"Случайный щелчок в отсортированном списке рецептов больше не выбирает не тот рецепт." -- mt
+L["The recipe list hint no longer covers other recipes."] =
+	"Подсказка в списке рецептов больше не закрывает другие рецепты." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Показывать деньги рядом с каждым рецептом. Если выключить, цены останутся в подсказке рецепта." -- mt
 L["Show prices on recipe rows"] = "Показывать цены в строках рецептов" -- mt

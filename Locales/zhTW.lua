@@ -4,8 +4,7 @@ if GetLocale() ~= "zhTW" then
 	return
 end
 local L = ns.L
-L["A stray click in the sorted recipe list no longer selects the wrong recipe."] =
-	"在排序後的配方列表中誤點不會再選中錯誤的配方。" -- mt
+L["The recipe list hint no longer covers other recipes."] = "配方列表的提示不再遮擋其他配方。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每個配方旁顯示金錢。關閉後價格仍顯示在配方滑鼠提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行顯示價格" -- mt

@@ -153,6 +153,37 @@ local function Inside(sim, frame, container)
 		and rect[2] + rect[4] <= box[2] + box[4]
 end
 
+local function Overlaps(a, b)
+	return a[1] < b[1] + b[3] and b[1] < a[1] + a[3] and a[2] < b[2] + b[4] and b[2] < a[2] + a[4]
+end
+
+-- The cue lives in the list's header band, above the ScrollBox, and covers no recipe row it draws.
+local function HeaderCue(sim, recipeList, cue, text)
+	assert(cue:IsShown() and cue:GetText() == text, text)
+	local scrollBox = recipeList.ScrollBox
+	assert(cue:GetBottom() >= scrollBox:GetTop() - 0.5, "the cue starts below the recipe rows")
+	assert(cue:GetTop() <= recipeList:GetTop() + 0.5, "the cue stays inside the list's header")
+	local cueRect = assert(sim.widgets.rect(cue), "the cue has a rect")
+	local box = assert(sim.widgets.rect(scrollBox), "the scroll box has a rect")
+	local boxLeft, boxBottom = box[1], box[2]
+	local boxRight, boxTop = boxLeft + box[3], boxBottom + box[4]
+	scrollBox:ForEachFrame(function(row)
+		if row:IsShown() then
+			local rect = sim.widgets.rect(row)
+			if rect then
+				-- Only the part the ScrollBox draws counts: a row clipped by its edge is not on screen in the header.
+				local left = math.max(rect[1], boxLeft)
+				local bottom = math.max(rect[2], boxBottom)
+				local right = math.min(rect[1] + rect[3], boxRight)
+				local top = math.min(rect[2] + rect[4], boxTop)
+				if right > left and top > bottom then
+					assert(not Overlaps(cueRect, { left, bottom, right - left, top - bottom }), "the cue covers no row")
+				end
+			end
+		end
+	end)
+end
+
 -- Whether SkillUp's own overlay frame is shown over the client's rows, empty or not.
 local function OverlayShown(sim, recipeList)
 	for _, child in ipairs({ recipeList:GetChildren() }) do
@@ -242,10 +273,7 @@ guarded("Sorted list with unlearned recipes preserves the search", {
 	local highlight = assert(HighlightFor(target), "the requested row has an addon-owned highlight")
 	assert(not highlight:IsMouseClickEnabled(), "the highlight leaves native rows clickable")
 	local cue = assert(Cue(sim, recipeList), "the reveal draws a cue")
-	assert(cue:IsShown() and cue:GetText() == IN_VIEW_CUE, "a drawn row says to click it")
-	local cuePoint, cueRelative = cue:GetPoint()
-	assert(cuePoint == "BOTTOMLEFT" and cueRelative == target, "the cue sits on the shield above the marked row")
-	assert(cue:GetNumPoints() == 2, "the cue spans the row, so a long translation wraps inside the list")
+	HeaderCue(sim, recipeList, cue, IN_VIEW_CUE)
 
 	-- The client's order is not the sorted list's: a click where the player saw a SkillUp line must not select
 	-- whatever native row happens to be under the pointer.
@@ -270,7 +298,30 @@ guarded("Sorted list with unlearned recipes preserves the search", {
 	sim:click(stone.frame)
 	sim:advance(0.5)
 	assert(#OverlayLines(recipeList) == 0, "the reveal steps aside again")
-	assert(cue:IsShown() and cue:GetText() == IN_VIEW_CUE, "re-arming shows the cue again")
+	HeaderCue(sim, recipeList, cue, IN_VIEW_CUE)
+
+	-- The header band takes the cancel click too, and never writes the client's search box (#1105).
+	local search = recipeList.SearchBox
+	local searchShield = assert(ClickableAt(sim, Center(sim, search)), "the search box position has a top frame")
+	assert(sim.widgets.state[searchShield].creator == ADDON, "the header dim covers the search box")
+	assert(searchShield ~= search, "the search box itself is not under the pointer")
+	local filter = recipeList.FilterDropdown
+	local filterRect = assert(sim.widgets.rect(filter), "the filter dropdown has a rect")
+	local filterShield = assert(
+		ClickableAt(sim, filterRect[1] + filterRect[3] - 4, filterRect[2] + filterRect[4] / 2),
+		"the filter button's right edge has a top frame"
+	)
+	assert(sim.widgets.state[filterShield].creator == ADDON, "the header shield covers the filter button's right edge")
+	assert(filterShield ~= filter, "the filter button itself is not under the pointer")
+	local keptSearch = search:GetText()
+	Press(sim, searchShield)
+	assert(search:GetText() == keptSearch, "the header click leaves the search text alone")
+	assert(not cue:IsShown(), "the header click cancels the reveal")
+	stone = assert(Find(OverlayLines(recipeList), "Rough Sharpening Stone"), "the header click returns the overlay")
+	sim:click(stone.frame)
+	sim:advance(0.5)
+	HeaderCue(sim, recipeList, cue, IN_VIEW_CUE)
+
 	sim:click(assert(OptionsButton(frame)))
 	sim:click(assert(MenuRow(sim.G.ForeverCoreContextMenu, "Go back"), "the reveal can be cancelled"))
 	assert(not cue:IsShown(), "Go back hides the cue")
@@ -325,7 +376,7 @@ guarded("Sorted list with unlearned recipes preserves the search", {
 	for _, region in ipairs({ highlight:GetRegions() }) do
 		assert(not region:IsShown(), "the highlight stays hidden while the row is offscreen")
 	end
-	assert(cue:IsShown() and cue:GetText() == SCROLL_CUE, "an offscreen target asks for a scroll")
+	HeaderCue(sim, recipeList, cue, SCROLL_CUE)
 	local viewportX, viewportY = Center(sim, scrollBox)
 	local whole = ClickableAt(sim, viewportX, viewportY)
 	assert(
@@ -341,7 +392,7 @@ guarded("Sorted list with unlearned recipes preserves the search", {
 	sim:advance(0.3)
 	local partial = assert(DrawnTarget(), "scrolling draws the target")
 	assert(not Inside(sim, partial, scrollBox), "the target is only partly inside the viewport")
-	assert(cue:IsShown() and cue:GetText() == SCROLL_CUE, "a partly clipped row still asks for a scroll")
+	HeaderCue(sim, recipeList, cue, SCROLL_CUE)
 	for _, region in ipairs({ highlight:GetRegions() }) do
 		assert(not region:IsShown(), "the highlight stays hidden while the row is partly clipped")
 	end
@@ -360,9 +411,7 @@ guarded("Sorted list with unlearned recipes preserves the search", {
 	sim:advance(0.3)
 	local tight = assert(DrawnTarget(), "the tight viewport draws the target")
 	assert(Inside(sim, tight, scrollBox), "the target is fully inside the tight viewport")
-	assert(cue:IsShown() and cue:GetText() == IN_VIEW_CUE, "the drawn row still says to click it")
-	local belowPoint, belowRelative = cue:GetPoint()
-	assert(belowPoint == "TOPLEFT" and belowRelative == tight, "with no room above the cue sits under the row")
+	HeaderCue(sim, recipeList, cue, IN_VIEW_CUE)
 
 	-- A viewport tall enough draws the whole row: the hole and the in-view cue return above it.
 	sim:input(function()
@@ -373,7 +422,7 @@ guarded("Sorted list with unlearned recipes preserves the search", {
 	local target2 = assert(DrawnTarget(), "the taller viewport draws the target whole")
 	assert(Inside(sim, target2, scrollBox), "the target is fully inside the viewport")
 	assert(HighlightFor(target2) == highlight, "the whole row gets the addon-owned highlight")
-	assert(cue:IsShown() and cue:GetText() == IN_VIEW_CUE, "the drawn row's cue returns")
+	HeaderCue(sim, recipeList, cue, IN_VIEW_CUE)
 	assert(ClickableAt(sim, Center(sim, target2)) == target2, "the uncovered hole follows the drawn row")
 	local wideX, wideY = Center(sim, scrollBox)
 	local covered = ClickableAt(sim, wideX, wideY)
@@ -442,7 +491,7 @@ guarded("A recipe in a collapsed category uncovers its header", {
 		"the collapsed category's header is drawn"
 	)
 	local cue = assert(Cue(sim, recipeList), "the reveal draws a cue")
-	assert(cue:IsShown() and cue:GetText() == OPEN_CUE, "a collapsed category says to open it")
+	HeaderCue(sim, recipeList, cue, OPEN_CUE)
 	assert(ClickableAt(sim, Center(sim, header)) == header, "the header stays the client's own clickable row")
 
 	sim:click(header, "LeftButton")
@@ -455,7 +504,7 @@ guarded("A recipe in a collapsed category uncovers its header", {
 		end),
 		"the opened category draws the recipe"
 	)
-	assert(cue:IsShown() and cue:GetText() == IN_VIEW_CUE, "the opened row says to click it")
+	HeaderCue(sim, recipeList, cue, IN_VIEW_CUE)
 	assert(ClickableAt(sim, Center(sim, target)) == target, "the hole moves to the recipe's row")
 	sim:click(target, "LeftButton")
 	sim:advance(0.3)

@@ -4,8 +4,8 @@ if GetLocale() ~= "deDE" then
 	return
 end
 local L = ns.L
-L["A stray click in the sorted recipe list no longer selects the wrong recipe."] =
-	"Ein versehentlicher Klick in der sortierten Rezeptliste wählt kein falsches Rezept mehr aus." -- mt
+L["The recipe list hint no longer covers other recipes."] =
+	"Der Hinweis in der Rezeptliste verdeckt keine anderen Rezepte mehr." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Zeigt Gold neben jedem Rezept. Ausgeschaltet bleiben die Preise im Rezept-Tooltip." -- mt
 L["Show prices on recipe rows"] = "Preise in Rezeptzeilen zeigen" -- mt
