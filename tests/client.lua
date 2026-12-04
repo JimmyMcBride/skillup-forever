@@ -468,6 +468,9 @@ function Client.load(options)
 	function Methods.GetStringHeight()
 		return 20
 	end
+	function Methods.GetLineHeight()
+		return 12
+	end
 	function Methods:SetChecked(checked)
 		self.checked = checked and true or false
 	end
