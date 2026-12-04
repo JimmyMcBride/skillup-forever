@@ -242,10 +242,35 @@ local function OwnList()
 	return not (C_TradeSkillUI.IsTradeSkillLinked() or C_TradeSkillUI.IsTradeSkillGuild() or ns.GamepadUI())
 end
 
+-- The client's data provider the buff filter last answered for, and that answer: Sync asks every frame, and
+-- GetBaseProfessionInfo allocates a table, so the provider (new on each profession switch) is the cache key.
+---@type SkillUpTreeProvider?
+local buffProvider
+local buffApplies = false
+
+-- Whether the buff filter narrows the open list. Only a profession with buff recipes is narrowed: one with
+-- none keeps its full list, and with no other list option on the client's own list stays uncovered (#1118).
+---@return boolean
+local function BuffFilter()
+	local db = ns.db
+	if not db.buffsOnly then
+		return false
+	end
+	local provider = recipeList.ScrollBox:GetDataProvider()
+	if provider == buffProvider then
+		return buffApplies
+	end
+	local base = C_TradeSkillUI.GetBaseProfessionInfo()
+	buffProvider = provider
+	buffApplies = base ~= nil
+		and ns.BuffProfessionLines()[ns.ProfessionSkillLine(base.professionName, base.professionID)] == true
+	return buffApplies
+end
+
 ---@return boolean
 local function OverlayWanted()
 	local db = ns.db
-	return (db.sortMode ~= "blizzard" or db.buffsOnly or db.showUnlearned) and OwnList()
+	return (db.sortMode ~= "blizzard" or BuffFilter() or db.showUnlearned) and OwnList()
 end
 
 -- The client's recipe search is a case-insensitive name filter it applies to its own rows. A bundled recipe the
@@ -453,24 +478,25 @@ local function Build(provider, search)
 	local ctx = ns.SkillContext()
 	local selected = shownRecipe
 	local level = UnitLevel("player") or 0
+	local buffs = BuffFilter()
 	local items, seen = {}, {}
 	Collect(provider:GetRootNode(), items, seen)
 	local learned, unlearned = {}, {}
 	for _, item in ipairs(items) do
 		local info = item.info
-		if info and (not ns.db.buffsOnly or ns.UsableBuff(info.recipeID, level)) then
+		if info and (not buffs or ns.UsableBuff(info.recipeID, level)) then
 			local list = info.learned and learned or unlearned
 			list[#list + 1] = info
 		end
 	end
 	if ns.db.showUnlearned and ctx then
 		for _, info in ipairs(UnlearnedMissing(seen, ctx, search)) do
-			if not ns.db.buffsOnly or ns.UsableBuff(info.recipeID, level) then
+			if not buffs or ns.UsableBuff(info.recipeID, level) then
 				unlearned[#unlearned + 1] = info
 			end
 		end
 	end
-	local key = SORT_KEYS[ns.db.sortMode] or (ns.db.buffsOnly and BuffLevelKey or nil)
+	local key = SORT_KEYS[ns.db.sortMode] or (buffs and BuffLevelKey or nil)
 	local unlearnedKey = SORT_KEYS[ns.db.unlearnedSortMode] or SORT_KEYS.skill
 	overlayList:Begin()
 	if key then
@@ -484,7 +510,7 @@ local function Build(provider, search)
 		for _, item in ipairs(items) do
 			if item.heading then
 				heading = item.heading
-			elseif item.info.learned and (not ns.db.buffsOnly or ns.UsableBuff(item.info.recipeID, level)) then
+			elseif item.info.learned and (not buffs or ns.UsableBuff(item.info.recipeID, level)) then
 				if heading then
 					overlayList:Heading(heading)
 					heading = nil

@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.19.1] - 2026-12-04
+
+### Fixed
+
+- **Only buffs for your level no longer empties professions without buffs.** Mining and other professions with no buff recipes list every recipe as usual while the option is on.
+
 ## [1.19.0] - 2026-12-04
 
 <!-- discord-image: docs/screenshots/gear.png -->

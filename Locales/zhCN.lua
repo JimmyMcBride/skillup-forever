@@ -4,8 +4,8 @@ if GetLocale() ~= "zhCN" then
 	return
 end
 local L = ns.L
-L["Less stutter when logging in, visiting merchants and scanning auctions."] =
-	"登录、访问商人和扫描拍卖行时更加流畅。" -- mt
+L["Only buffs for your level no longer empties professions without buffs."] =
+	"仅显示适合你等级的增益不再清空没有增益的专业。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每个配方旁显示金钱。关闭后价格仍显示在配方鼠标提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行显示价格" -- mt

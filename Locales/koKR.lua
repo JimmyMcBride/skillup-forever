@@ -4,8 +4,8 @@ if GetLocale() ~= "koKR" then
 	return
 end
 local L = ns.L
-L["Less stutter when logging in, visiting merchants and scanning auctions."] =
-	"접속하거나 상인을 방문하거나 경매장을 스캔할 때 끊김이 줄어듭니다." -- mt
+L["Only buffs for your level no longer empties professions without buffs."] =
+	"내 레벨에 맞는 버프만 켜도 버프가 없는 전문 기술이 비워지지 않습니다." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"각 제조법 옆에 금액을 표시합니다. 끄면 가격은 제조법 툴팁에만 표시됩니다." -- mt
 L["Show prices on recipe rows"] = "제조법 줄에 가격 표시" -- mt

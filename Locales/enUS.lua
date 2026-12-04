@@ -14,8 +14,8 @@ L["How recipes you have not learned are ordered. Learned recipes keep the select
 L["Only show gear from my professions"] = "Only show gear from my professions"
 L["Select %s in the recipe list first."] = "Select %s in the recipe list first."
 L["Go back"] = "Go back"
-L["Less stutter when logging in, visiting merchants and scanning auctions."] =
-	"Less stutter when logging in, visiting merchants and scanning auctions."
+L["Only buffs for your level no longer empties professions without buffs."] =
+	"Only buffs for your level no longer empties professions without buffs."
 ns.L = L
 L["This route is mostly %s: %d recipes are left out until their costs or sale values are known."] =
 	"This route is mostly %s: %d recipes are left out until their costs or sale values are known."

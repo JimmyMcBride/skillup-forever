@@ -23,6 +23,8 @@ local c = Client.load({
 			[21] = { skillLine = 164, reagents = {}, output = { itemID = 121, quantity = 1 } },
 			[22] = { skillLine = 333, reagents = {}, output = { itemID = 122, quantity = 1 } },
 			[23] = { skillLine = 171, reagents = {}, output = { itemID = 123, quantity = 1 } },
+			-- Tailoring's only buff asks for level 20, above this character.
+			[24] = { skillLine = 197, reagents = {}, output = { itemID = 112, quantity = 1 } },
 		},
 		-- Strength, Agility, Attack Power, spell damage and both armour effects; item 106 is no buff, and
 		-- item 107 belongs to Alchemy.
@@ -38,6 +40,7 @@ local c = Client.load({
 			[109] = 504,
 			[110] = 505,
 			[111] = 506,
+			[112] = 500,
 			[120] = 500,
 			[121] = 500,
 			[122] = 501,
@@ -69,6 +72,7 @@ local c = Client.load({
 			[121] = { 20 },
 			[122] = { 0 },
 			[123] = { 0 },
+			[112] = { 20 },
 		},
 		-- The skill each recipe is learned at, as the pattern or recipe item asks.
 		RecipeScrolls = {
@@ -88,6 +92,7 @@ local c = Client.load({
 			[21] = { 9021, 50 },
 			[22] = { 9022, 1 },
 			[23] = { 9023, 1 },
+			[24] = { 9024, 1 },
 		},
 		TrainerFees = {},
 		TrainerRanks = { [185] = { { 150, 100, 125, 0 } } },
@@ -109,6 +114,24 @@ c.level = 12
 local key = ns.CharacterKey()
 ns.db.learned[key] = { [23] = true }
 local profession = ns.PlayerProfessions()[185]
+
+-- Which professions have a buff recipe at all, whatever level its buff asks for (#1118): the recipe list's
+-- buff filter narrows only these.
+equal(ns.BuffProfessionLines()[171], true, "Alchemy has a buff recipe")
+equal(ns.BuffProfessionLines()[164], true, "Blacksmithing has buff recipes")
+equal(ns.BuffProfessionLines()[186], nil, "Mining has none")
+local recipeData = ns.RecipeData
+ns.RecipeData = { [99] = { skillLine = 186, reagents = {}, output = { itemID = 100, quantity = 1 } } }
+equal(ns.BuffProfessionLines()[186], true, "a replaced recipe table rebuilds the buff professions")
+ns.RecipeData = recipeData
+equal(ns.BuffProfessionLines()[171], true, "and the restored one rebuilds them again")
+
+-- A profession whose only buff recipe asks for a higher level than the character still counts: the recipe
+-- list's buff filter stays on for it, even though no buff passes the level switch at this level (#1118).
+local tailoring = { skillLine = 197, name = "Tailoring", skill = 10, base = 0, max = 75, modifier = 0 }
+equal(ns.BuffProfessionLines()[197], true, "Tailoring's buff recipe counts at any level")
+equal(#ns.BuffRows(tailoring, c.level, false), 1, "the page lists its buff unfiltered")
+equal(#ns.BuffRows(tailoring, c.level, true), 0, "the level switch leaves the buff out at 12, yet the filter stays on")
 
 ---@param label string
 ---@return SkillUpBuffRow?
@@ -285,9 +308,10 @@ local own, others = ns.BuffProfessions(ns.PlayerProfessions())
 equal(#own, 2, "two of the character's professions make buff items")
 equal(own[1].name, "Alchemy", "the own list is by name")
 equal(own[2].name, "Cooking", "so Cooking follows Alchemy")
-equal(#others, 2, "two other crafters make buff items")
+equal(#others, 3, "three other crafters make buff items")
 equal(others[1].name, "Blacksmithing", "the other list is by name")
 equal(others[2].name, "Enchanting", "and only professions with buff items are there")
+equal(others[3].name, "Tailoring", "including one whose buff this level cannot use")
 equal(others[1].other, true, "an other crafter carries the other flag")
 
 -- The default selection: the one used last, else the open window's when it makes buffs, else the first own,

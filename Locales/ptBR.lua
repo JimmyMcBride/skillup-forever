@@ -4,8 +4,8 @@ if GetLocale() ~= "ptBR" then
 	return
 end
 local L = ns.L
-L["Less stutter when logging in, visiting merchants and scanning auctions."] =
-	"Menos travamentos ao entrar no jogo, visitar comerciantes e escanear leilões." -- mt
+L["Only buffs for your level no longer empties professions without buffs."] =
+	"Apenas melhorias para o seu nível não esvazia mais profissões sem melhorias." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Mostra o dinheiro ao lado de cada receita. Desligado, os preços continuam na dica da receita." -- mt
 L["Show prices on recipe rows"] = "Mostrar preços nas linhas de receitas" -- mt

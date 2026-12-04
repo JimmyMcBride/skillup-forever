@@ -4,8 +4,8 @@ if GetLocale() ~= "ruRU" then
 	return
 end
 local L = ns.L
-L["Less stutter when logging in, visiting merchants and scanning auctions."] =
-	"Меньше подтормаживаний при входе в игру, посещении торговцев и сканировании аукциона." -- mt
+L["Only buffs for your level no longer empties professions without buffs."] =
+	"Только положительные эффекты для вашего уровня больше не очищает профессии без таких эффектов." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Показывать деньги рядом с каждым рецептом. Если выключить, цены останутся в подсказке рецепта." -- mt
 L["Show prices on recipe rows"] = "Показывать цены в строках рецептов" -- mt
