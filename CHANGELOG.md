@@ -10,6 +10,14 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.19.4] - 2026-12-05
+
+### Fixed
+
+- **Recipe names get more room.** The default list shows the name first and fits the skill-up chance and cost beside it. Long names can wrap in the sorted list. Thanks to TheCyberKnight for the report.
+- **Replan keeps using the materials you already bought.** Held reagents in your bags and bank now cost nothing, so Replan spends them on the recipes they fit before switching to a route that needs a new auction trip. It still switches when the other route buys less even with those holdings counted, thanks to cursebandit for the report.
+- **The reagent search follows the recipe you selected.** With ForeverRecipes or another addon changing the recipe instead of the game's own selection, Search now looks for the reagents of the recipe the window shows.
+
 ## [1.19.3] - 2026-12-04
 
 ### Fixed

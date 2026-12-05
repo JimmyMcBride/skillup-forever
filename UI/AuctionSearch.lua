@@ -207,8 +207,44 @@ end
 
 ---@type SkillUpAuctionBar?
 local bar
+---@type SkillUpSchematicForm?
+local form
 ---@type integer?
 local recipeID
+
+-- A count the player types takes priority over the route's own, for this recipe and auction visit.
+local seeded = false
+
+-- The recipe the crafting page's schematic shows now. Another addon can change it by its own path, without the
+-- client's selection event, so every read goes through the schematic rather than a value cached from one event.
+---@return integer?
+local function ShownRecipeID()
+	local info = form and form.GetRecipeInfo and form:GetRecipeInfo()
+	return info and info.recipeID
+end
+
+-- Take a new recipe: its count starts unseeded, so it is filled from that recipe's route step.
+---@param id integer?
+local function SyncRecipe(id)
+	if id ~= recipeID then
+		recipeID, seeded = id, false
+		if bar then
+			bar.Count:SetText("")
+		end
+	end
+end
+
+-- Fill the count from the ready route once per recipe and auction visit. A count the player types takes priority.
+local function SeedCount()
+	if not (bar and recipeID and not seeded) then
+		return
+	end
+	local crafts = ns.PlannedCrafts(recipeID)
+	if crafts then
+		bar.Count:SetText(tostring(crafts))
+		seeded = true
+	end
+end
 
 ---@return SkillUpAuctionatorAPI?
 local function RoutePriceAPI()
@@ -294,6 +330,7 @@ local function OnPriceRoute()
 		ns.Print(L["Wait for Auctionator to finish searching."])
 		return
 	end
+	SyncRecipe(ShownRecipeID())
 	local recipe = recipeID and ns.RecipeData[recipeID]
 	local profession = recipe and ns.RouteProfessions()[recipe.skillLine]
 	local short = profession and RoutePriceReagents(ns.PlanRoute(profession)) or {}
@@ -345,9 +382,11 @@ local function Count()
 end
 
 local function ShowSearchTooltip(button)
+	SyncRecipe(ShownRecipeID())
 	if not recipeID then
 		return
 	end
+	SeedCount()
 	local tooltip = ns.OwnTooltip(button, "ANCHOR_TOP")
 	GameTooltip_SetTitle(tooltip, L["Reagents still needed"])
 	local short, elsewhere = ns.ReagentShortfall(recipeID, Count())
@@ -375,44 +414,41 @@ local function ShowSearchTooltip(button)
 end
 
 -- Fill the count from the ready route once per recipe and auction visit. A count the player types takes priority.
-local seeded = false
-
-local function Refresh()
+local function Redraw()
 	if not bar then
 		return
 	end
 	local atAuction = AuctionHouseFrame and AuctionHouseFrame:IsShown()
 	local reagents = recipeID and ns.Reagents(recipeID)
 	local shown = ns.db.auctionSearch and atAuction and reagents ~= nil and #reagents > 0 or false
-	if shown and not seeded and recipeID then
-		local crafts = ns.PlannedCrafts(recipeID)
-		if crafts then
-			bar.Count:SetText(tostring(crafts))
-			seeded = true
-		end
-	elseif not shown and seeded then
+	if shown then
+		SeedCount()
+	elseif seeded then
 		bar.Count:SetText("")
 		seeded = false
 	end
 	bar:SetShown(shown and not ns.IsRecipePreviewShown())
 end
 
+local function Refresh()
+	SyncRecipe(ShownRecipeID())
+	Redraw()
+end
+
 ---@param info TradeSkillRecipeInfo?
 local function OnRecipeSelected(_, info)
-	local id = info and info.recipeID
-	if id ~= recipeID then
-		recipeID, seeded = id, false
-		if bar then
-			bar.Count:SetText("")
-		end
-	end
-	Refresh()
+	-- The event's own recipe updates the row at once: the crafting page may hear the same event after us, so the
+	-- schematic can still show the previous recipe here. Later reads ask the schematic again.
+	SyncRecipe(info and info.recipeID or ShownRecipeID())
+	Redraw()
 end
 
 local function OnSearch()
+	SyncRecipe(ShownRecipeID())
 	if not recipeID then
 		return
 	end
+	SeedCount()
 	local how, item = ns.SearchReagents(recipeID, Count())
 	if how == "none" then
 		ns.Print(L["your bags and bank already hold the reagents for that many."])
@@ -429,10 +465,13 @@ local function OnSearch()
 end
 
 function ns.AttachAuctionSearch()
+	if bar then
+		return
+	end
 	local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
 	---@cast page SkillUpCraftingPage
-	local form = page and page.SchematicForm
-	if bar or not page or not form then
+	form = page and page.SchematicForm
+	if not page or not form then
 		return
 	end
 	bar = CreateFrame("Frame", nil, page) --[[@as SkillUpAuctionBar]]

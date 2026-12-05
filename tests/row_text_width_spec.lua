@@ -1,8 +1,9 @@
 -- Run from the repository root: luajit tests/row_text_width_spec.lua
--- A recipe row's value text is capped so a wide value truncates instead of drawing over the recipe name (#979).
+-- A native recipe row gives its name and count first claim on the width, then draws only the annotation that fits.
 local function noop() end
 
 local rowCallback
+local craftable = 0
 local box = {}
 function box.RegisterCallback(_) end
 function box.GetDataProvider()
@@ -45,8 +46,8 @@ local ns = {
 	Describe = function()
 		return { chance = 1, perSkillUp = 8 }
 	end,
-	FormatRow = function()
-		return "100% (+3) · 1g 20s 30c · 8 per skill-up"
+	FormatRow = function(_, chanceOnly)
+		return chanceOnly and "63%" or "63% · -5"
 	end,
 	RowColor = function()
 		return { GetRGB = noop }
@@ -89,7 +90,7 @@ local env = setmetatable({
 	},
 	C_TradeSkillUI = {
 		GetCraftableCount = function()
-			return 0
+			return craftable
 		end,
 	},
 	ScrollUtil = {
@@ -110,33 +111,48 @@ ns.AttachRecipeList()
 assert(rowCallback, "the row callback must be registered")
 
 -- One recipe row, with a value FontString whose natural (drawn) width is what the spec sets.
-local function Row(valueWidth)
+local function Row(valueWidth, name, countWidth, locked)
 	local row = { valueWidth = valueWidth, HookScript = noop }
-	function row.GetWidth()
-		return 304
+	function row.GetRight()
+		return name and 276 or 304
 	end
-	row.Label = { width = 100 }
+	row.GetWidth = row.GetRight
+	row.Label = { width = name and #name * 7 or 100 }
+	function row.Label.GetLeft()
+		return 21
+	end
+	function row.Label.GetUnboundedStringWidth()
+		return name and #name * 7 or 100
+	end
 	function row.Label:GetWidth()
 		return self.width
 	end
 	function row.Label:SetWidth(width)
 		self.width = width
 	end
-	row.Count = {
-		IsShown = function()
-			return false
-		end,
-		GetStringWidth = function()
-			return 0
-		end,
-		Hide = noop,
-	}
+	row.Count = { shown = false }
+	function row.Count:IsShown()
+		return self.shown
+	end
+	function row.Count.GetStringWidth()
+		return countWidth or 0
+	end
+	row.Count.SetFormattedText = noop
+	function row.Count:Show()
+		self.shown = true
+	end
+	function row.Count:Hide()
+		self.shown = false
+	end
 	row.LockedIcon = {
 		IsShown = function()
-			return false
+			return locked == true
 		end,
 		GetWidth = function()
-			return 0
+			return 17
+		end,
+		GetLeft = function()
+			return row:GetRight() - 17
 		end,
 	}
 	row.SkillUps = {
@@ -144,33 +160,60 @@ local function Row(valueWidth)
 			return 0
 		end,
 	}
-	function row:CreateFontString()
-		local text = { naturalWidth = self.valueWidth, width = nil }
+	function row.CreateFontString()
+		local text = {}
 		function text.ClearAllPoints() end
-		function text.SetPoint() end
+		function text:SetPoint(_, anchor, edge, x)
+			self.right = (edge == "LEFT" and anchor:GetLeft() or anchor:GetRight()) + x
+		end
 		function text.SetJustifyH() end
-		function text.SetText() end
+		function text:SetText(value)
+			self.value = value
+		end
 		function text.SetTextColor() end
-		function text.Show() end
-		-- The client's GetStringWidth is bounded by the width the string carries; GetUnboundedStringWidth is
-		-- the one that answers the string's own width (#979).
-		function text.GetStringWidth(font)
-			if font.width and font.width > 0 then
-				return math.min(font.naturalWidth, font.width)
-			end
-			return font.naturalWidth
+		function text:Show()
+			self.shown = true
 		end
-		function text.GetUnboundedStringWidth(font)
-			return font.naturalWidth
+		function text:Hide()
+			self.shown = false
 		end
-		function text.SetWidth(font, width)
-			font.width = width
+		function text:GetUnboundedStringWidth()
+			return self.value == "63%" and 21 or row.valueWidth
 		end
+		text.SetWidth = noop
 		row.text = text
 		return text
 	end
 	return row
 end
+
+local strength = "Enchant Bracer - Minor Strength"
+local stamina = "Enchant Bracer - Minor Stamina"
+local function VisibleName(name)
+	local row = Row(105, name)
+	rowCallback(box, row, {
+		GetData = function()
+			return { recipeInfo = { recipeID = 1, name = name, learned = true } }
+		end,
+	})
+	return name:sub(1, math.floor(row.Label:GetWidth() / 7)), row
+end
+
+local visibleStrength, strengthRow = VisibleName(strength)
+local visibleStamina, staminaRow = VisibleName(stamina)
+assert(visibleStrength ~= visibleStamina, "both native rows display the same prefix: " .. visibleStrength)
+assert(visibleStrength == strength and visibleStamina == stamina, "both native names fit in full alongside the chance")
+local function AssertFit(row, expected)
+	assert(row.text.shown and row.text.value == expected, "the row draws the annotation that fits")
+	local count = row.Count:IsShown() and row.Count:GetStringWidth() or 0
+	local labelEnd = row.Label:GetLeft() + row.Label:GetWidth() + count
+	assert(
+		labelEnd + 4 <= row.text.right - row.text:GetUnboundedStringWidth(),
+		"annotation never overlaps the name or count"
+	)
+end
+AssertFit(strengthRow, "63%")
+AssertFit(staminaRow, "63%")
 
 local data = {
 	GetData = function()
@@ -178,34 +221,23 @@ local data = {
 	end,
 }
 
-local function decorate(valueWidth)
-	local row = Row(valueWidth)
-	rowCallback(box, row, data)
-	return row
-end
+local roomy = Row(100, nil, 30, true)
+craftable = 30
+rowCallback(box, roomy, data)
+AssertFit(roomy, "63% · -5")
+assert(roomy.text.right == roomy.LockedIcon:GetLeft() - 2, "annotation leaves room for the lock")
 
--- 1. A wide value text is capped to leave the label its 40: 304 - 14 - 40 = 250.
-local wide = decorate(400)
-assert(wide.Label.width >= 40, "the wide value text must leave the label at least 40")
-assert(wide.text.width ~= nil, "the wide value text must be given a width")
-assert(wide.text.width <= 304 - 14 - 40, "the wide value text is capped at the row's remaining space")
+local tight = Row(105, strength, 20)
+rowCallback(box, tight, data)
+assert(tight.Label:GetWidth() == #strength * 7, "a count still leaves room for the full name")
+assert(not tight.text.shown, "hide the annotation if even chance would overlap")
 
--- 2. A narrow value text keeps auto width: SetWidth(0) is the client's natural-width restore.
-local narrow = decorate(100)
-assert(narrow.text.width == 0, "a short value text keeps its natural width, got " .. tostring(narrow.text.width))
+strengthRow.valueWidth = 22
+craftable = 0
+rowCallback(box, strengthRow, data)
+AssertFit(strengthRow, "63% · -5")
+ns.db.showRowText = false
+rowCallback(box, strengthRow, data)
+assert(not strengthRow.text.shown, "a recycled row clears an annotation when disabled")
 
--- 3. The label is never clamped below 40, however wide the value text is.
-local huge = decorate(4000)
-assert(huge.Label.width == 40, "the label keeps its 40 floor, got " .. tostring(huge.Label.width))
-assert(huge.text.width <= 304 - 14 - 40, "the widest value text still leaves the label its 40")
-
--- 4. A recycled row decorated again with the same wide value keeps its cap: the bounded GetStringWidth must not
--- read the truncated value as short and hand its width back.
-local recycled = Row(400)
-rowCallback(box, recycled, data)
-local firstWidth = recycled.text.width
-rowCallback(box, recycled, data)
-assert(firstWidth and firstWidth <= 304 - 14 - 40, "the recycled row's value is capped, got " .. tostring(firstWidth))
-assert(recycled.text.width == firstWidth, "the cap survives a second decoration, got " .. tostring(recycled.text.width))
-
-print("row_text_width_spec: value text capped, short values auto-width, label floor kept: ok")
+print("row_text_width_spec: native names, no overlap, annotation fallback and row reuse: ok")

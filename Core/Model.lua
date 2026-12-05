@@ -768,7 +768,7 @@ local function Planner(snapshot)
 		return pooledRecipe
 	end
 
-	-- What `crafts` crafts' reagents cost: held copies at what using them gives up, the rest at the buy price.
+	-- What `crafts` crafts' reagents cost: held copies nothing, the rest at the buy price.
 	-- Nil when a unit it still needs has no price, as Rank's own cost is.
 	---@param recipe SkillUpCandidate
 	---@param crafts number
@@ -1092,7 +1092,7 @@ function Model.BudgetRoute(route, confidence, restockCost)
 end
 
 -- Inputs are already filtered to learned recipes of one profession, with prices
--- frozen by the caller. The bags and bank choose too: a held reagent is priced at what using it gives up,
+-- frozen by the caller. The bags and bank choose too: a held reagent costs nothing, since it was bought already,
 -- so a recipe the player can make from what they hold can win over a cheaper market one.
 ---@param snapshot SkillUpSnapshot
 ---@return SkillUpRoute

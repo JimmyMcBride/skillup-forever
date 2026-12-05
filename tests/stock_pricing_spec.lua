@@ -75,7 +75,7 @@ do
 	c.Fire("BAG_UPDATE_DELAYED")
 	c.Advance(0)
 	p = plan(c)
-	Client.equal(p.cost, 40, "retained route includes held opportunity cost")
+	Client.equal(p.cost, 20, "retained route prices only what it still buys")
 	Client.equal(ns.StepCost(R, 8, p.crafts[1]), p.cost, "step and route agree")
 	Client.equal(ns.PlanMoney(p).buy, 20, "only four vendor units are purchased")
 end

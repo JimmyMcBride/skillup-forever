@@ -4,7 +4,7 @@ if GetLocale() ~= "zhCN" then
 	return
 end
 local L = ns.L
-L["The recipe list hint no longer covers other recipes."] = "配方列表的提示不再遮挡其他配方。" -- mt
+L["Recipe names get more room."] = "配方名称有了更多空间。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每个配方旁显示金钱。关闭后价格仍显示在配方鼠标提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行显示价格" -- mt

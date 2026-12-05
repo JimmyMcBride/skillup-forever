@@ -46,6 +46,13 @@ equal(
 	"and prices a recipe that no longer gives skill"
 )
 equal(ns.FormatRow({ thresholds = T, chance = 0.5 }), "50%", "an unpriced recipe shows only its chance")
+ns.db.showSkill = true
+equal(
+	ns.FormatRow({ thresholds = T, chance = 0.625, net = 200, perSkillUp = 800 }, true),
+	"63%",
+	"the compact fallback rounds the chance and leaves off skill and cost"
+)
+ns.db.showSkill = false
 
 -- The separator between the parts is a phrase of its own, so a locale whose font has no middle dot draws its
 -- own: the Russian client gets a bullet (#692).

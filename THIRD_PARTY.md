@@ -47,6 +47,8 @@ Credit for the reports and requests behind the addon.
 
 | Who | What | Notes |
 |---|---|---|
+| TheCyberKnight | Recipe names stay readable beside the skill-up chance | CurseForge; thread 100067037; #1126 |
+| cursebandit | Replan keeps using the materials already bought | CurseForge; thread 100066777; #1127 |
 | makubob | A stray click in the sorted list no longer picks the wrong recipe | Discord; messages 1578438375462011061, 1578438659613524008; #1120 |
 | xh43k | Track works without Auctionator | CurseForge; comment 100033221; #1063 |
 | user_u14t41nfioo0lomr | Auctionator lists left alone | CurseForge; comment 100028884; #1065 |

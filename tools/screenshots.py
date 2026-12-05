@@ -1707,13 +1707,15 @@ def money(copper):
     return coin_texture_string(math.floor(copper + 0.5), COIN_HEIGHT)
 
 
-def format_row(d):
+def format_row(d, chance_only=False):
     """Core/Core.lua ns.FormatRow with the default settings (showSkill off, showCost on, rowCost per skill-up)."""
     if not d["thresholds"]:
         return "?"
     if d["chance"] is None:
         return str(d["thresholds"][0])
     parts = [f"{math.floor(d['chance'] * 100 + 0.5)}%"]
+    if chance_only:
+        return parts[0]
     if d["perSkillUp"] is not None:
         per = d["perSkillUp"]
         parts.append(
@@ -1875,14 +1877,22 @@ def recipe_row(canvas, x, y, w, recipe_id, bags):
     color = WHITE if recipe_id == HOVERED else PROFESSION_RECIPE_COLOR
     count = craftable_count(recipe_id, bags)
     count_text = f" ({count}) " if count > 0 else ""
-    text = format_row(d)
-    # FitLabel in UI/RecipeList.lua keeps 14 units clear in addition to the arrow, count and SkillUp value.
-    label_space = w - SKILL_UP_WIDTH - canvas.text_width(count_text, F_ROW) - canvas.text_width(text, F_ROW) - 14
-    label = fit_text(canvas, recipe_name(recipe_id), F_ROW, max(label_space, 40))
+    # FitLabel in UI/RecipeList.lua: the name and count take their width first, from the label's left edge to
+    # 4 units inside the row; SkillUp's text gets what is left past a 4 unit gap, the chance alone when the full
+    # text does not fit, and nothing when even that does not.
+    available = w - 4 - (label_x - x) - canvas.text_width(count_text, F_ROW)
+    name = recipe_name(recipe_id)
+    name_w = max(1, min(canvas.text_width(name, F_ROW), available))
+    label = fit_text(canvas, name, F_ROW, name_w)
     label_w = canvas.text(label_x, y, label, F_ROW, color, box_height=ROW_H)
     if count > 0:
         canvas.text(label_x + label_w, y, count_text, F_ROW, color, box_height=ROW_H)
-    canvas.text(x, y, text, F_ROW, row_color(d), box_height=ROW_H, justify="RIGHT", width=w - 4)
+    remaining = available - name_w - 4
+    text = format_row(d)
+    if canvas.text_width(text, F_ROW) > remaining and d["chance"] is not None:
+        text = format_row(d, chance_only=True)
+    if remaining > 0 and canvas.text_width(text, F_ROW) <= remaining:
+        canvas.text(x, y, text, F_ROW, row_color(d), box_height=ROW_H, justify="RIGHT", width=w - 4)
     if recipe_id == SELECTED:
         overlay = ui.atlas("Professions_Recipe_Active")
         canvas.draw(overlay, x + (w - overlay.width) / 2, y + (ROW_H - overlay.height) / 2 + 1)

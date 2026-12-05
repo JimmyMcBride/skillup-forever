@@ -612,9 +612,10 @@ shopNs.Changed("prices")
 equal(Crafts(ShopPlan()), "101 102", "and a scan that makes another recipe cheaper does not swap them")
 equal(shopNs.StepCost(101, 1), 100, "while the money a step shows is today's price")
 
--- Asking for the route afresh, or a step it can no longer walk, does plan a different one.
+-- Asking for the route afresh still spends the reagent the player bought: held copies cost nothing, so the
+-- cheaper market recipe waits until they run out.
 shopNs.Changed("replan")
-equal(Crafts(ShopPlan()), "102", "the page's Replan takes the cheaper recipe now")
+equal(Crafts(ShopPlan()), "101 102", "the page's Replan still spends the bought reagent first")
 shopNs.db.vendor[1000], shopNs.db.vendor[1001] = 10, 11
 shopNs.Changed("prices")
 shopNs.Changed("replan")

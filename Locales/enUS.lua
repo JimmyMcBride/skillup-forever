@@ -17,7 +17,7 @@ L["Go back"] = "Go back"
 L["Click the highlighted recipe to select it."] = "Click the highlighted recipe to select it."
 L["Scroll to the highlighted recipe, then click it."] = "Scroll to the highlighted recipe, then click it."
 L["Open the highlighted category, then click the recipe."] = "Open the highlighted category, then click the recipe."
-L["The recipe list hint no longer covers other recipes."] = "The recipe list hint no longer covers other recipes."
+L["Recipe names get more room."] = "Recipe names get more room."
 ns.L = L
 L["This route is mostly %s: %d recipes are left out until their costs or sale values are known."] =
 	"This route is mostly %s: %d recipes are left out until their costs or sale values are known."

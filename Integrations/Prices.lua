@@ -817,8 +817,6 @@ local linearCosts = {}
 local unitCosts = {}
 ---@type table<integer, SkillUpMakerChoice>
 local unitMakers = {}
----@type table<integer, number|false>
-local heldCost = {}
 ---@type table<integer, integer[]>?
 local craftMakers
 ---@type table<integer, table<integer, boolean>>
@@ -827,8 +825,7 @@ local stockSensitive = {}
 local recipeStock = {}
 
 local function ResetCraftCosts()
-	obtainCost, reaches, periods, heldCost, stockSensitive, unitCosts, unitMakers, recipeStock =
-		{}, {}, {}, {}, {}, {}, {}, {}
+	obtainCost, reaches, periods, stockSensitive, unitCosts, unitMakers, recipeStock = {}, {}, {}, {}, {}, {}, {}
 end
 
 -- An item no recipe makes shares this one empty list: MakersOf runs for every priced item, and callers only read it.
@@ -1641,30 +1638,6 @@ function ns.SubCraft(itemID, count, remaining, depth, stack)
 	end
 	local _, maker = ObtainCost(itemID, count or 1, depth or MAX_SUB_DEPTH, stack, remaining, nil, remaining ~= nil)
 	return maker
-end
-
--- What using one held unit of `itemID` gives up: the lesser of selling it (SaleValue: auction after the cut,
--- with the vendor's price as the floor) and obtaining another (ObtainCost). Selling and buying back never costs
--- more than replacing it, so a held copy is never worth more than its ordinary acquisition cost. A sale value
--- known to be zero makes the copy free to use; an unknown sale value falls back to ObtainCost, so unknown is
--- never free. Nil when neither is known.
----@param itemID integer
----@return number?
-function ns.HeldCost(itemID)
-	local cached = heldCost[itemID]
-	if cached == nil then
-		local obtain = ObtainCost(itemID, 1, MAX_SUB_DEPTH)
-		local sale = SaleValue(itemID)
-		if sale == nil then
-			cached = obtain or false
-		elseif obtain == nil then
-			cached = sale
-		else
-			cached = math.min(sale, obtain)
-		end
-		heldCost[itemID] = cached
-	end
-	return cached or nil
 end
 
 ---@param reagent SkillUpReagent

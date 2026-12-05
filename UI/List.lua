@@ -22,7 +22,9 @@ local BAR_FILL_HEIGHT = 15
 local BAR_INSET = 6
 local SOURCE_SIZE = 16
 local LINE_HEIGHT = 24
+local LINE_DETAIL_HEIGHT = 44
 local LINE_ICON = 18
+local LINE_INSET = 8
 local BAND_HEIGHT = 30
 local BAND_BAR_WIDTH = 170
 local BAND_BAR_HEIGHT = 29
@@ -339,14 +341,11 @@ local function BuildLine(line)
 	line.Current:SetAllPoints(line)
 	line.Current:Hide()
 	line.Icon = line:CreateTexture(nil, "ARTWORK")
-	line.Icon:SetPoint("LEFT", 8, 0)
+	line.Icon:SetPoint("LEFT", LINE_INSET, 0)
 	line.Detail = line:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	line.Detail:SetJustifyH("RIGHT")
-	line.Detail:SetPoint("RIGHT", line, "RIGHT", -8, 0)
-	-- One line high: a long name truncates before the detail instead of running under it.
+	-- Ordinary lines keep the annotation on the right; recipe lines opt into a wrapped name and put it below.
 	line.Text = line:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	line.Text:SetJustifyH("LEFT")
-	line.Text:SetWordWrap(false)
 end
 
 ---@param line SkillUpListLine
@@ -357,6 +356,7 @@ local function InitializeLine(line, elementData)
 		BuildLine(line)
 	end
 	local entry = elementData.entry --[[@as SkillUpListEntry]]
+	local detailBelow = entry.detailBelow == true and entry.detail ~= nil
 	line.entry = entry
 	if entry.icon then
 		ns.Art.Icon(line.Icon, entry.icon, LINE_ICON)
@@ -366,15 +366,28 @@ local function InitializeLine(line, elementData)
 	end
 	line.Text:SetText(entry.text)
 	line.Text:SetTextColor((entry.color or NORMAL_FONT_COLOR):GetRGB())
+	line.Text:SetWordWrap(detailBelow)
+	line.Text:SetMaxLines(detailBelow and 2 or 1)
 	line.Detail:SetText(entry.detail or "")
 	line.Detail:SetShown(entry.detail ~= nil)
 	line.Detail:SetTextColor((entry.detailColor or GRAY_FONT_COLOR):GetRGB())
+	line.Detail:SetJustifyH(detailBelow and "LEFT" or "RIGHT")
 	line.Text:ClearAllPoints()
-	line.Text:SetPoint("LEFT", line.Icon, "RIGHT", 8, 0)
-	if entry.detail then
-		line.Text:SetPoint("RIGHT", line.Detail, "LEFT", -6, 0)
+	line.Detail:ClearAllPoints()
+	if detailBelow then
+		local textInset = LINE_ICON + 2 * LINE_INSET
+		line.Text:SetPoint("TOPLEFT", line, "TOPLEFT", textInset, -2)
+		line.Text:SetPoint("TOPRIGHT", line, "TOPRIGHT", -LINE_INSET, -2)
+		line.Detail:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", textInset, 2)
+		line.Detail:SetPoint("BOTTOMRIGHT", line, "BOTTOMRIGHT", -LINE_INSET, 2)
 	else
-		line.Text:SetPoint("RIGHT", line, "RIGHT", -8, 0)
+		line.Text:SetPoint("LEFT", line.Icon, "RIGHT", LINE_INSET, 0)
+		if entry.detail then
+			line.Detail:SetPoint("RIGHT", line, "RIGHT", -LINE_INSET, 0)
+			line.Text:SetPoint("RIGHT", line.Detail, "LEFT", -6, 0)
+		else
+			line.Text:SetPoint("RIGHT", line, "RIGHT", -LINE_INSET, 0)
+		end
 	end
 	line.Current:SetShown(entry.current == true)
 	line.tooltip = entry.tooltip
@@ -410,7 +423,7 @@ function ns.CreateList(parent)
 		elseif elementData.kind == "band" then
 			return BAND_HEIGHT
 		elseif elementData.kind == "line" then
-			return LINE_HEIGHT
+			return elementData.entry.detailBelow and elementData.entry.detail and LINE_DETAIL_HEIGHT or LINE_HEIGHT
 		elseif elementData.kind == "heading" then
 			return HEADING_HEIGHT
 		end

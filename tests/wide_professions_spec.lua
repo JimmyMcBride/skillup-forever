@@ -317,12 +317,7 @@ local row = {
 			return false
 		end,
 	},
-	SkillUps = {
-		GetWidth = function()
-			return 26
-		end,
-	},
-	GetWidth = function()
+	GetRight = function()
 		return 276
 	end,
 	CreateFontString = function()
@@ -331,6 +326,10 @@ local row = {
 		return text
 	end,
 }
+function row.Label.GetLeft()
+	return 21
+end
+row.Label:SetText("Camp Tent")
 counts[2] = 3
 decorate(ns, row, {
 	GetData = function()
@@ -346,17 +345,21 @@ decorate(ns, row, {
 })
 assert(not count:IsShown(), "nothing craftable shows no count")
 
--- With the row text on, FitLabel still shrinks the name so the two never overlap.
+-- If the name and count fill the row, the row text yields.
 ns.db.showRowText = true
-row.Label = Font()
 row.Label.width = 260
 counts[3] = 12
+local longName = string.rep("F", 60)
+row.Label:SetText(longName)
 decorate(ns, row, {
 	GetData = function()
-		return { recipeInfo = { recipeID = 3, name = string.rep("F", 60) } }
+		return { recipeInfo = { recipeID = 3, name = longName } }
 	end,
 })
-assert(row.Label.width < 260, "FitLabel keeps the name clear of the row text")
-assert(rowTexts[#rowTexts]:IsShown(), "the row text is drawn")
+assert(
+	row.Label.width == row:GetRight() - 4 - row.Label:GetLeft() - count:GetStringWidth(),
+	"the name fills the row next to its count"
+)
+assert(not rowTexts[#rowTexts]:IsShown(), "the annotation hides when the name and count fill the row")
 assert(row.SkillUpText == nil, "the row text lives off the client's row, not on it (#350)")
 print("wide_professions_spec: room, stability, another profession, settings, combat, count and FitLabel: ok")

@@ -5,8 +5,7 @@ if GetLocale() ~= "frFR" then
 	return
 end
 local L = ns.L
-L["The recipe list hint no longer covers other recipes."] =
-	"L'indication de la liste des recettes ne masque plus d'autres recettes." -- mt
+L["Recipe names get more room."] = "Les noms des recettes ont plus de place." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Affiche l'argent à côté de chaque recette. Désactivé, les prix restent dans l'infobulle de la recette." -- mt
 L["Show prices on recipe rows"] = "Afficher les prix sur les lignes de recettes" -- mt

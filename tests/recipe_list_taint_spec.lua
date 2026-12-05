@@ -216,12 +216,7 @@ local row = {
 			return false
 		end,
 	},
-	SkillUps = {
-		GetWidth = function()
-			return 26
-		end,
-	},
-	GetWidth = function()
+	GetRight = function()
 		return 276
 	end,
 	CreateFontString = function()
@@ -230,6 +225,10 @@ local row = {
 		return text
 	end,
 }
+function row.Label.GetLeft()
+	return 21
+end
+row.Label:SetText("Camp Tent")
 ns.db.showRowText = true
 decorate(ns, row, {
 	GetData = function()

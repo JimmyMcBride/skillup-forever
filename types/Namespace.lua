@@ -59,7 +59,7 @@
 ---@field PlayerProfessions fun(): table<integer, SkillUpProfession>
 ---@field IsLearned fun(recipeID: integer): boolean
 ---@field Describe fun(recipeInfo: TradeSkillRecipeInfo|SkillUpRecipeInfo, ctx?: SkillUpContext): SkillUpDescription
----@field FormatRow fun(d: SkillUpDescription): string
+---@field FormatRow fun(d: SkillUpDescription, chanceOnly?: boolean): string
 ---@field RowColor fun(d: SkillUpDescription): ColorMixin
 ---@field Price fun(itemID: integer): SkillUpPrice?
 ---@field PriceSource fun(itemID: integer): SkillUpPriceSource?
@@ -78,7 +78,6 @@
 ---@field StockFor fun(ledger: table<integer, number>, caps?: table<integer, number>): table<integer, number>
 ---@field SpendStock fun(ledger: table<integer, number>, stock: table<integer, number>, caps?: table<integer, number>)
 ---@field PriceRecipeReagent fun(reagent: SkillUpReagent, remaining?: table<integer, number>): number?, SkillUpMakerChoice?, SkillUpPrice?
----@field HeldCost fun(itemID: integer): number? what using one held unit gives up: the lesser of its sale value and ObtainCost
 ---@field LiveSchematicsArrived fun(recipeIDs: integer[]): boolean
 ---@field Reagents fun(recipeID: integer): SkillUpReagent[]?
 ---@field RecipeOutput fun(recipeID: integer): SkillUpRecipeOutput?
@@ -716,6 +715,7 @@ SkillUpForeverDB = nil
 ---@class SkillUpListEntry
 ---@field text string The name shown beside the icon.
 ---@field detail? string The supporting facts under the name, in the stock body font.
+---@field detailBelow? boolean Give the name the full line and place the detail below it.
 ---@field color? ColorMixin The name's colour.
 ---@field icon? fileID|string
 ---@field iconColor? ColorMixin The stock icon border's tint, the item's quality where it has one.

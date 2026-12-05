@@ -477,4 +477,71 @@ for _, auctionator in ipairs({ false, true }) do
 	end
 end
 
+-- #1128: another addon can change the schematic without the client's recipe selection event. The Search still
+-- reads the recipe the schematic shows now, not the one the last event named.
+do
+	local other = Load({})
+	other.ns.SetCollectMode("gather")
+	local current = { recipeID = BANDAGE }
+	local page = other.G.CreateFrame("Frame")
+	page:SetFrameStrata("HIGH")
+	page:SetFrameLevel(3)
+	local schematic = other.G.CreateFrame("Frame", nil, page)
+	schematic:SetWidth(360)
+	function schematic.GetRecipeInfo()
+		return current
+	end
+	page.SchematicForm = schematic
+	other.G.ProfessionsFrame = { CraftingPage = page }
+	other.ns.AttachAuctionSearch()
+	local searchBar
+	for _, child in ipairs(page.children) do
+		if child.Search then
+			searchBar = child
+		end
+	end
+	searchBar = assert(searchBar)
+	-- The client's event selects the bandage.
+	for _, callback in ipairs(other.callbacks["ProfessionsRecipeListMixin.Event.OnRecipeSelected"]) do
+		callback.callback(callback.owner, current)
+	end
+	-- The other addon changes the schematic to the heavier recipe with no event.
+	current = { recipeID = HEAVY }
+	searchBar.Search.scripts.OnClick(searchBar.Search)
+	local schematicTerms = other.auctionSearches[#other.auctionSearches]
+	assert(schematicTerms and #schematicTerms == 2, "the schematic's recipe is searched, not the event's")
+	equal(schematicTerms[1], "Linen Clothx2", "with the newly shown recipe's first reagent")
+	equal(schematicTerms[2], "Coarse Threadx1", "and its second")
+	equal(searchBar.Count:GetText(), "1", "the count seeds for the recipe the schematic now shows")
+end
+
+-- The crafting page can hear the selection event after this row, while its schematic still shows the previous
+-- recipe: the event's recipe is the one the row seeds for.
+do
+	local other = Load({})
+	other.ns.SetCollectMode("gather")
+	local page = other.G.CreateFrame("Frame")
+	page:SetFrameStrata("HIGH")
+	page:SetFrameLevel(3)
+	local schematic = other.G.CreateFrame("Frame", nil, page)
+	schematic:SetWidth(360)
+	function schematic.GetRecipeInfo()
+		return { recipeID = BANDAGE }
+	end
+	page.SchematicForm = schematic
+	other.G.ProfessionsFrame = { CraftingPage = page }
+	other.ns.AttachAuctionSearch()
+	local searchBar
+	for _, child in ipairs(page.children) do
+		if child.Search then
+			searchBar = child
+		end
+	end
+	searchBar = assert(searchBar)
+	for _, callback in ipairs(other.callbacks["ProfessionsRecipeListMixin.Event.OnRecipeSelected"]) do
+		callback.callback(callback.owner, { recipeID = HEAVY })
+	end
+	equal(searchBar.Count:GetText(), "1", "the count seeds for the event's recipe, not the stale schematic's")
+end
+
 Client.report("auction_search_spec")

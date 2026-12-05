@@ -4,6 +4,8 @@ local _, ns = ...
 
 ns.Credits = {
 	players = {
+		{ name = "TheCyberKnight", what = "Recipe names stay readable beside the skill-up chance" },
+		{ name = "cursebandit", what = "Replan keeps using the materials already bought" },
 		{ name = "makubob", what = "A stray click in the sorted list no longer picks the wrong recipe" },
 		{ name = "xh43k", what = "Track works without Auctionator" },
 		{ name = "user_u14t41nfioo0lomr", what = "Auctionator lists left alone" },

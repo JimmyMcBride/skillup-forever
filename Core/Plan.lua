@@ -259,11 +259,11 @@ function ns.StepCost(recipeID, crafts, craft)
 	return PricedStepCost(crafts, craft and craft.materialCost, value, net)
 end
 
--- A recipe's reagents for the planner's held pool: what buying each unit costs, and what using a held copy
--- gives up. Only a reagent the bags or bank actually hold gets the second price: an unheld one is never read
--- from the pool, and pricing it anyway would ask the client for item data a plan does not otherwise need. A
--- recipe with nothing held therefore keeps nil, and with nothing held anywhere it costs no table and no read
--- at all: the planner uses `reagents` for nothing else.
+-- A recipe's reagents for the planner's held pool: what buying each unit costs, and that a held copy costs
+-- nothing because it was bought already. Only a reagent the bags or bank actually hold gets the second price:
+-- an unheld one is never read from the pool, and pricing it anyway would ask the client for item data a plan
+-- does not otherwise need. A recipe with nothing held therefore keeps nil, and with nothing held anywhere it
+-- costs no table and no read at all: the planner uses `reagents` for nothing else.
 ---@param recipeID integer
 ---@param reagents SkillUpReagent[]? Already read, when the caller has them.
 ---@param held table<integer, integer>? The snapshot's held counts, entries only for what is held.
@@ -291,7 +291,7 @@ local function PricedReagents(recipeID, reagents, held)
 			itemID = itemID,
 			quantity = reagent.quantity,
 			buy = ns.ObtainCost and ns.ObtainCost(itemID, reagent.quantity) or nil,
-			held = held[itemID] and ns.HeldCost and ns.HeldCost(itemID) or nil,
+			held = held[itemID] and 0 or nil,
 		}
 	end
 	return priced
@@ -545,7 +545,7 @@ local function Trainable(profession, snapshot)
 			if training and training[2] < targetBase and (not training[4] or level >= training[4]) then
 				local taught = { math.max(t[1], training[2] + profession.modifier), t[2], t[3], t[4] }
 				-- Its reagents join the snapshot's pool before they are priced, so a candidate the bags can make
-				-- is weighed against what using those copies gives up.
+				-- is weighed with its held copies costing nothing.
 				local reagents = ns.Reagents and ns.Reagents(recipeID)
 				local held = CountHeld(snapshot, reagents)
 				local reagentCost, value, netCost = RecipeCosts(recipeID)
@@ -762,29 +762,25 @@ local NONE_USED = {}
 ---@param bags table<integer, number>
 ---@return integer?, number?, {itemID: integer, quantity: number}[]?, integer?
 local function HeldMaker(itemID, bags)
-	---@type integer?, number?, {itemID: integer, quantity: number}[]?, integer?, number?
-	local bestID, bestQuantity, bestReagents, bestCrafts, bestCost
+	---@type integer?, number?, {itemID: integer, quantity: number}[], integer?
+	local bestID, bestQuantity, bestReagents, bestCrafts
 	for _, makerID in ipairs(ns.MakersOf and ns.MakersOf(itemID) or {}) do
 		if ns.UsableMaker(makerID) then
 			local quantity, reagents = ns.RecipeOutput(makerID).quantity, ns.Reagents(makerID) or {}
-			---@type number, number?
-			local crafts, cost = math.huge, 0
+			local crafts = math.huge
 			-- A schematic can list one item in two slots, so what a craft takes of each item is summed first.
 			local per = {}
 			for _, reagent in ipairs(reagents) do
 				per[reagent.itemID] = (per[reagent.itemID] or 0) + reagent.quantity
-				local each = cost and ns.HeldCost and ns.HeldCost(reagent.itemID)
-				cost = each and cost + each * reagent.quantity or nil
 			end
 			for input, total in pairs(per) do
 				bags[input] = bags[input] or ns.Have(input)
 				crafts = math.min(crafts, math.floor(bags[input] / total))
 			end
-			-- Of the makers the bags cover, the one whose held inputs give up least per item made; an input with
-			-- no known worth ranks its maker after every priced one, and a tie keeps the lower recipe ID.
-			local unit = cost and cost / quantity
-			if crafts > 0 and (not bestID or (unit and (not bestCost or unit < bestCost))) then
-				bestID, bestQuantity, bestReagents, bestCrafts, bestCost = makerID, quantity, reagents, crafts, unit
+			-- The inputs are held, so every maker the bags cover is free: the lowest recipe ID, as MakersOf orders
+			-- them, makes it.
+			if crafts > 0 and not bestID then
+				bestID, bestQuantity, bestReagents, bestCrafts = makerID, quantity, reagents, crafts
 			end
 		end
 	end
@@ -1043,11 +1039,11 @@ end
 ---@type table<SkillUpPlan, SkillUpExpanded[]>
 local planExpansions = setmetatable({}, { __mode = "k" })
 
--- The same acquisition rows price trial routes and displayed route steps.
+-- The same acquisition rows price trial routes and displayed route steps. Held copies cost nothing: they were
+-- bought already, and the expansion spent each one no more than once.
 ---@param raw SkillUpRawInput[]
----@param used {itemID: integer, count: number}[]
 ---@return number?
-local function ExpansionCost(raw, used)
+local function ExpansionCost(raw)
 	local total = 0
 	for _, item in ipairs(raw) do
 		local price = item.price or ns.Price(item.itemID)
@@ -1056,13 +1052,6 @@ local function ExpansionCost(raw, used)
 		end
 		total = total + price.copper * item.count
 	end
-	for _, item in ipairs(used) do
-		local each = ns.HeldCost(item.itemID)
-		if not each then
-			return nil
-		end
-		total = total + each * item.count
-	end
 	return total
 end
 -- A partial batch costs a whole craft up front, and its leftover units are already paid for.
@@ -1070,7 +1059,7 @@ end
 ---@return number|false|nil
 local function ExpandedMaterialCost(part)
 	if part.stockSensitive or part.wholeBatches then
-		return ExpansionCost(part.raw, part.used) or false
+		return ExpansionCost(part.raw) or false
 	end
 end
 
@@ -1084,8 +1073,8 @@ NewStockReagentCost = function()
 	local emptyStock = {}
 	return function(recipeID, crafts, pool, stock, take)
 		if take then
-			local _, raw, used = Expand(recipeID, crafts, 0, {}, pool, nil, stock)
-			return ExpansionCost(raw, used)
+			local _, raw = Expand(recipeID, crafts, 0, {}, pool, nil, stock)
+			return ExpansionCost(raw)
 		end
 		local items = dependencies[recipeID]
 		if not items then
@@ -1129,8 +1118,8 @@ NewStockReagentCost = function()
 			balances[itemID], stockBefore[itemID] = available, available
 			balances[-itemID], stockBefore[-itemID] = spare, spare
 		end
-		local _, raw, used = Expand(recipeID, crafts, 0, {}, bags, nil, balances)
-		local cost = ExpansionCost(raw, used)
+		local _, raw = Expand(recipeID, crafts, 0, {}, bags, nil, balances)
+		local cost = ExpansionCost(raw)
 		byCount[crafts] = { bags = bagsBefore, stock = stockBefore, cost = cost }
 		return cost
 	end

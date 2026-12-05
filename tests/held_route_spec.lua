@@ -52,16 +52,6 @@ c.level = 20
 c.items[2002] = { sell = 1 }
 c.items[2001] = { sell = 5 }
 
--- What using a held copy gives up is the lesser of selling it and buying another.
-equal(ns.HeldCost(2002), 1, "a held copy costs what selling it brings when that beats buying another")
-equal(ns.HeldCost(2001), 5, "and never more than either")
-ns.db.vendor[2003] = 7
-ns.Changed("prices")
-equal(ns.HeldCost(2003), 7, "an unknown sale value falls back to the buy price, never free")
-c.items[2003] = { sell = 0 }
-ns.Changed("prices")
-equal(ns.HeldCost(2003), 0, "a known zero sale value makes a held copy free to use")
-
 local function Profession()
 	return ns.RouteProfessions()[SKILL]
 end
@@ -85,8 +75,8 @@ local function Crafts(plan)
 end
 
 -- A market recipe costs 10 a craft, the held one 12 while its reagent is bought. With the bags holding that
--- reagent at a 1c sale value, using a copy gives up 1c, so the held recipe wins; empty bags pick the cheaper
--- market one.
+-- reagent, using a copy costs nothing because it was bought already, so the held recipe wins; empty bags pick the
+-- cheaper market one.
 c.bags[2002] = 1000
 local held = Fresh()
 equal(Crafts(held), tostring(BAGS), "a recipe the bags can make wins over a cheaper market one")
@@ -95,18 +85,6 @@ c.bags[2002] = nil
 local market = Fresh()
 equal(Crafts(market), tostring(MARKET), "with the bags empty the cheaper market recipe is chosen")
 equal(market.crafts[1].held, nil, "and no step claims held materials")
-
--- A held copy that would sell for more than the market route's whole cost is not free to use: its opportunity
--- cost makes the market recipe cheaper again.
-c.items[2002].sell = 10000
-ns.db.vendor[2002] = 50
-ns.Changed("prices")
-c.bags[2002] = 1000
-local expensive = Fresh()
-equal(Crafts(expensive), tostring(MARKET), "a held copy worth more than buying another is not used")
-c.items[2002].sell = 1
-ns.db.vendor[2002] = 12
-ns.Changed("prices")
 
 -- Only two held copies: the route crafts the held recipe for those points, then falls back to the market one.
 c.bags[2002] = 2

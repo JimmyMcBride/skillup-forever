@@ -21,26 +21,49 @@ local function CraftableCount(recipeID)
 	return ns.Readable(C_TradeSkillUI.GetCraftableCount(recipeID)) or 0
 end
 
--- The row's own Init sized the label for Blizzard's right-hand widgets only;
--- shrink it again so a long recipe name truncates instead of running under our text.
+-- The native count starts where the label ends. Fit both before offering the remaining space to our text.
 ---@param row SkillUpRecipeRow
 ---@param text FontString
-local function FitLabel(row, text)
-	-- The string's own width, not the drawn width: once the value carries a cap, GetStringWidth returns the
-	-- truncated width, and a recycled row would then read as short and have its cap released (#979).
-	local value = text:GetUnboundedStringWidth()
+---@param detail SkillUpDescription?
+local function FitLabel(row, text, detail)
+	local locked = row.LockedIcon:IsShown()
+	---@type Region
+	local anchor = row
+	local inset, right = 4, row:GetRight()
+	if locked then
+		anchor, inset, right = row.LockedIcon, 2, row.LockedIcon:GetLeft()
+	end
+	local left = row.Label:GetLeft()
+	if not (left and right) then
+		text:Hide()
+		return
+	end
 	local count = row.Count:IsShown() and row.Count:GetStringWidth() or 0
-	local locked = row.LockedIcon:IsShown() and row.LockedIcon:GetWidth() + 2 or 0
-	local available = row:GetWidth() - row.SkillUps:GetWidth() - count - locked - value - 14
-	if row.Label:GetWidth() > available then
-		row.Label:SetWidth(math.max(available, 40))
+	local available = right - inset - left - count
+	local nameWidth = math.max(1, math.min(row.Label:GetUnboundedStringWidth(), available))
+	if row.Label:GetWidth() ~= nameWidth then
+		row.Label:SetWidth(nameWidth)
 	end
-	local maxText = math.max(row:GetWidth() - row.SkillUps:GetWidth() - count - locked - 14 - 40, 40)
-	if value > maxText then
-		text:SetWidth(maxText)
-	else
-		text:SetWidth(0)
+	local remaining = available - nameWidth - 4
+	if not detail or remaining <= 0 then
+		text:Hide()
+		return
 	end
+	text:SetText(ns.FormatRow(detail))
+	-- Measure the natural text every time, including when the row is recycled (#979).
+	local width = text:GetUnboundedStringWidth()
+	if width > remaining and detail.chance then
+		text:SetText(ns.FormatRow(detail, true))
+		width = text:GetUnboundedStringWidth()
+	end
+	if width > remaining then
+		text:Hide()
+		return
+	end
+	text:ClearAllPoints()
+	text:SetPoint("RIGHT", anchor, locked and "LEFT" or "RIGHT", -inset, 0)
+	text:SetTextColor(ns.RowColor(detail):GetRGB())
+	text:Show()
 end
 
 -- Our row text, keyed by the client's row rather than stored on it: a field an addon writes into a Blizzard
@@ -86,22 +109,7 @@ local function DecorateRow(row, elementData)
 		text:SetJustifyH("RIGHT")
 		rowTexts[row] = text
 	end
-	if not ns.db.showRowText then
-		text:Hide()
-		return
-	end
-
-	local d = ns.Describe(recipeInfo, ns.SkillContext())
-	text:ClearAllPoints()
-	if row.LockedIcon:IsShown() then
-		text:SetPoint("RIGHT", row.LockedIcon, "LEFT", -2, 0)
-	else
-		text:SetPoint("RIGHT", row, "RIGHT", -4, 0)
-	end
-	text:SetText(ns.FormatRow(d))
-	text:SetTextColor(ns.RowColor(d):GetRGB())
-	text:Show()
-	FitLabel(row, text)
+	FitLabel(row, text, ns.db.showRowText and ns.Describe(recipeInfo, ns.SkillContext()) or nil)
 end
 
 -- Redraws the rows on screen from what they hold. A settings, price or profession change used to rebuild
@@ -609,6 +617,7 @@ local function Entry(recipeInfo, ctx, selected)
 	if ns.db.showRowText then
 		entry.detail = ns.FormatRow(d)
 		entry.detailColor = ns.RowColor(d)
+		entry.detailBelow = true
 	end
 	return entry
 end

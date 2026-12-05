@@ -73,6 +73,12 @@ local function Region()
 		SetWordWrap = function(self, wrap)
 			self.wordWrap = wrap
 		end,
+		SetJustifyH = function(self, justify)
+			self.justify = justify
+		end,
+		SetMaxLines = function(self, maxLines)
+			self.maxLines = maxLines
+		end,
 		SetScript = function(self, name, script)
 			self.scripts[name] = script
 		end,
@@ -332,6 +338,30 @@ line.scripts.OnClick(line, "RightButton")
 equal(#lineClicks, 1, "a line's right-click is not a left click")
 equal(menus[#menus].owner, line, "a line opens its menu on itself")
 equal(menus[#menus].generator, LineMenu, "filled by the line's menu")
+
+-- Recipe lines give the name the full row width and put the chance and cost below it, so a long shared prefix
+-- does not hide the distinguishing suffix.
+list:Begin()
+list:Line({
+	text = "Enchant Bracer - Minor Strength and Stamina",
+	detail = "63% . -5",
+	detailBelow = true,
+})
+list:Finish()
+local recipeLine = Materialize(list.rows[1])
+equal(view.extent(1, list.rows[1]), 44, "a recipe line has room for two name lines and its annotation")
+equal(recipeLine.Text.text, "Enchant Bracer - Minor Strength and Stamina", "the full recipe name stays in the text")
+equal(recipeLine.Text.wordWrap, true, "the recipe name can wrap")
+equal(recipeLine.Text.maxLines, 2, "the recipe name uses at most two lines")
+equal(Anchor(recipeLine.Text, "TOPRIGHT")[2], recipeLine, "the recipe name uses the full line width")
+equal(Anchor(recipeLine.Text, "TOPLEFT")[3], "TOPLEFT", "the name starts at the top of the recipe line")
+equal(recipeLine.Detail.justify, "LEFT", "the annotation reads below the name")
+equal(
+	Anchor(recipeLine.Detail, "BOTTOMLEFT")[4],
+	Anchor(recipeLine.Text, "TOPLEFT")[4],
+	"the annotation aligns with the name"
+)
+equal(Anchor(recipeLine.Detail, "BOTTOMLEFT")[3], "BOTTOMLEFT", "the annotation sits at the bottom of the recipe line")
 
 -- The skill band follows the client's ColoredProgressBarTemplate: its fill keeps the progress as
 -- its width and crops the texture to the same fraction, so an empty band draws nothing even where
