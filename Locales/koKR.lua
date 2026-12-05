@@ -4,7 +4,8 @@ if GetLocale() ~= "koKR" then
 	return
 end
 local L = ns.L
-L["Recipe names get more room."] = "제조법 이름이 더 넓은 공간을 차지합니다." -- mt
+L["The recipe list sorts in place again, and one click selects a recipe."] =
+	"제조법 목록이 다시 제자리에서 정렬되며, 한 번 클릭하면 제조법이 선택됩니다." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"각 제조법 옆에 금액을 표시합니다. 끄면 가격은 제조법 툴팁에만 표시됩니다." -- mt
 L["Show prices on recipe rows"] = "제조법 줄에 가격 표시" -- mt

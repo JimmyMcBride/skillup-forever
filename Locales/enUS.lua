@@ -13,7 +13,8 @@ L["How recipes you have not learned are ordered. Learned recipes keep the select
 	"How recipes you have not learned are ordered. Learned recipes keep the selected recipe order."
 L["Only show gear from my professions"] = "Only show gear from my professions"
 L["Select %s in the recipe list first."] = "Select %s in the recipe list first."
-L["Recipe names get more room."] = "Recipe names get more room."
+L["The recipe list sorts in place again, and one click selects a recipe."] =
+	"The recipe list sorts in place again, and one click selects a recipe."
 ns.L = L
 L["This route is mostly %s: %d recipes are left out until their costs or sale values are known."] =
 	"This route is mostly %s: %d recipes are left out until their costs or sale values are known."

@@ -10,6 +10,14 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.20.0] - 2026-12-05
+
+<!-- discord-image: docs/screenshots/window-sorted.png -->
+
+### Changed
+
+- **The recipe list sorts in place again, and one click selects a recipe.** Sorting, unlearned recipes and the buff filter reorder the game's own recipe list as they did in 1.15.8, so a click on a sorted recipe selects it straight away and Create works. The options are back at the bottom of the recipe list's Filter menu. With the gamepad interface on the list keeps the game's order, as sorting it then could block the game's own buttons. Sorting can stop the game buying your free first bank tab; if the bank says the action was blocked, /reload and open it again. Thanks to pawelpl1971, grosdawson, Kal66, prokn4h, BlaugranaGames and Fasteddie315 for the reports.
+
 ## [1.19.4] - 2026-12-05
 
 ### Fixed

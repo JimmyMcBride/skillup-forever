@@ -4,7 +4,8 @@ if GetLocale() ~= "zhTW" then
 	return
 end
 local L = ns.L
-L["Recipe names get more room."] = "配方名稱有了更多空間。" -- mt
+L["The recipe list sorts in place again, and one click selects a recipe."] =
+	"配方列表重新在原位排序，單擊即可選取配方。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每個配方旁顯示金錢。關閉後價格仍顯示在配方滑鼠提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行顯示價格" -- mt
