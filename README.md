@@ -18,8 +18,9 @@ SkillUp Forever shows skill-up chances, recipe costs and colour thresholds in th
 - Trainer fees, requirements and drop chances come from Classic databases, as the game lists none until you visit.
 - Gathering nodes and corpses have no colour in the game, so theirs is an estimate.
 - Skill-up estimates include gear bonuses; whether the game counts them is unconfirmed.
-- Some Demonsage may show no required skill, as one of the two game objects with that name lists none.
-- A click in the sorted list selects through the game's own list, as reordering that list would break the Create button.
+- Some Demonsage may show no required skill, as one of its two game objects lists none.
+- With the gamepad interface on, the recipe list keeps the game's own order.
+- Sorting the recipe list can block buying your free first bank tab; /reload, then open the bank again.
 - On non-English clients, herb and ore node tooltips may show no required skill, as the bundled node names are English.
 - Prices need an auction scan or a price addon; until then, steps show a price unknown.
 - Working Overtime's bonus (4% per rank, 20% at 5/5) is not confirmed as added points or a multiplier, so the estimate is off by default; turn on Include Working Overtime estimate to see the additive reading.
@@ -43,7 +44,7 @@ The tooltip draws the thresholds on the game's bar, then each reagent's price an
 - **Sorting** orders recipes by difficulty range start, chance, cheapest skill-ups, highest craft profit or newest learned first; unlearned ones sort separately.
 - **Unlearned recipes** can sit under the learned ones, greyed and marked with their trainer or recipe item, and the search box and *Has skill up* filter narrow them. Click one to preview its read-only details in the crafting pane. Your route also shows them; right-click an unlearned step and choose **Preview recipe**.
 - **Buffs only** filters the list to the buffs you can use at your level.
-- **List options** sit on the SkillUp button left of the skill bar: sorting, unlearned recipes, their order and buffs only, the same settings as in the SkillUp options.
+- **List options** sit at the bottom of the recipe list's Filter menu with mouse and keyboard: sorting, unlearned recipes, their order and buffs only, the same settings as in the SkillUp options.
 - **Levelling routes** list the crafts, trainer visits, skill books and rank quests to your target skill, in order, each with its amount and cost. [Route details](docs/route.md#levelling-route).
 - **Shopping lists** count reagents against bags and bank and keep an Auctionator list current. At the auction house, click *Search* in the Professions window to find the reagents still needed for the crafts you choose. [Shopping details](docs/route.md#shopping-list).
 - **Trainer annotations** show chance and cost, with a green arrow on the best recipe for your route.

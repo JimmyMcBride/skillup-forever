@@ -77,7 +77,6 @@ L["Cheapest skill-up"] = "最便宜的技能提升"
 L["Chest"] = "胸部"
 L["Click for a waypoint to %s."] = "點擊設定前往%s的導航點。"
 L["Click for a waypoint."] = "點擊設定導航點。"
-L["Click the highlighted recipe to select it."] = "點選醒目標示的配方以選擇它。" -- mt
 L["Click to craft %d."] = "點擊製造%d個。"
 L["Click to open the recipe."] = "點擊開啟配方。"
 L["Click to show a recipe again."] = "點擊恢復顯示一個配方。"
@@ -207,8 +206,6 @@ L["Scales the shared Forever tracker. 100% matches the game's own tracker."] =
 L["Scan the auction house with Auctionator, or visit a vendor, to price reagents."] =
 	"用Auctionator掃描拍賣場或造訪商人來取得材料價格。"
 L["Scroll"] = "配方"
-L["Scroll to the highlighted recipe, then click it."] = "捲動到醒目標示的配方，然後點選它。" -- mt
-L["Open the highlighted category, then click the recipe."] = "展開醒目標示的類別，然後點選配方。" -- mt
 L["Search"] = "搜尋"
 L["Sells for"] = "售價"
 L["Sells for x%g"] = "售價 x%g"
@@ -567,7 +564,6 @@ L["Sort recipes in one list, learned first, then unlearned. Highest craft profit
 
 L["These reagents have no vendor price. Auction prices need Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger."] =
 	"這些材料沒有商人價格。拍賣價需要Auctionator/TradeSkillMaster, AHDB, Naowh Forever, Forever Ledger。" -- mt
-L["Go back"] = "返回" -- mt
 L["Select %s in the recipe list first."] = "請先在配方清單中選取%s。" -- mt
 
 L["Show reagent search"] = "顯示材料搜尋"
@@ -585,7 +581,5 @@ L["Wait for Auctionator to finish searching."] = "請等待 Auctionator 完成�
 L["No missing or old reagent prices."] = "所有材料價格皆為最新。" -- mt
 L["Auctionator could not start the route search."] = "Auctionator 無法開始搜尋路線材料。" -- mt
 L["Farm gathered materials in Gathering Guide"] = "在 Gathering Guide 中採集材料" -- mt
-L["Recipe list options"] = "配方列表選項" -- mt
-L["Sort recipes, list unlearned recipes or show only buffs for your level."] =
-	"排序配方、列出未學配方或只顯示適合你等級的增益。" -- mt
-L["All SkillUp settings"] = "所有 SkillUp 設定" -- mt
+L["The list keeps the game's own order while the gamepad interface is on."] =
+	"啟用手把介面時，清單會保持遊戲本身的順序。" -- mt

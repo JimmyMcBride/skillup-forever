@@ -47,10 +47,29 @@ local function Watch(sim, addon)
 		claim(frame)
 	end
 
+	-- The recipe list's ScrollBox loads with Blizzard_Professions, after the guard starts: name its callback tables so
+	-- the allowlist can permit SkillUp's one registration there by event.
+	local function recipeListCallbacks(target)
+		local page = rawget(G, "ProfessionsFrame") and G.ProfessionsFrame.CraftingPage
+		local box = page and page.RecipeList and page.RecipeList.ScrollBox
+		local tables = box and rawget(box, "callbackTables")
+		for index, callbacks in ipairs(tables or {}) do
+			for event, owners in next, callbacks do
+				if owners == target then
+					return ("RecipeListScrollBox.callbackTables.%d.%s"):format(index, tostring(event))
+				end
+			end
+		end
+	end
+
 	local function path(target)
 		local frame = sim.widgets.state[target]
 		if itemContextPaths[target] then
 			return itemContextPaths[target]
+		end
+		local callbacks = recipeListCallbacks(target)
+		if callbacks then
+			return callbacks
 		end
 		return (target == G.SlashCmdList and "SlashCmdList")
 			or T.tablePath(target)

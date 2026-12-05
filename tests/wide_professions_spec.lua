@@ -83,6 +83,8 @@ local function Box()
 	end
 	function box:SetDataProvider(provider)
 		self.provider = provider
+		local entry = self.callbacks.OnDataProviderReassigned
+		entry.callback(entry.owner, self)
 	end
 	return box
 end
@@ -121,7 +123,7 @@ local events, stale, decorate = {}, {}, nil
 local ns = {
 	Art = { Fit = function() end, Icon = function() end },
 	L = {},
-	db = { wideRecipeList = true, showRowText = false },
+	db = { sortMode = "blizzard", wideRecipeList = true, showRowText = false },
 	Readable = function(value)
 		return value
 	end,
@@ -145,6 +147,9 @@ local ns = {
 	Print = function(message)
 		error(message)
 	end,
+	SetOption = function()
+		error("unexpected sort failure")
+	end,
 	SkillContext = function()
 		return {}
 	end,
@@ -159,19 +164,6 @@ local ns = {
 	end,
 }
 local env = setmetatable({
-	-- The overlay's watcher and the list options button; these specs never draw either, so every widget method is a
-	-- no-op that returns another such widget.
-	CreateFrame = function()
-		local widget
-		widget = setmetatable({}, {
-			__index = function()
-				return function()
-					return widget
-				end
-			end,
-		})
-		return widget
-	end,
 	ProfessionsFrame = frame,
 	Professions = {
 		GetHighestLearnedRecipe = function(info)
@@ -310,6 +302,8 @@ local count = Font()
 local rowTexts = {}
 local row = {
 	HookScript = function() end,
+	EnableMouse = function() end,
+	SetMouseMotionEnabled = function() end,
 	Count = count,
 	Label = Font(),
 	LockedIcon = {

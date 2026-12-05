@@ -48,10 +48,6 @@ function PanelTemplates_DeselectTab(tab) end
 ---@param absoluteTextSize number?
 function PanelTemplates_TabResize(tab, padding, absoluteSize, minWidth, maxWidth, absoluteTextSize) end
 
--- The client's heading over unlearned recipes in its list (GlobalStrings).
----@type string
-PROFESSIONS_CATEGORY_UNLEARNED = ""
-
 -- The client's words for a buff effect's stat, armour, spell and resistance rows (GlobalStrings).
 ---@type string
 STAT_ATTACK_POWER = ""
@@ -103,7 +99,6 @@ ITEM_MIN_SKILL = "Requires %s (%d)"
 -- The window's crafting page, as SkillUp reads it: its recipe list and the schematic form beside it.
 ---@class SkillUpCraftingPage : ForeverProfessionPage
 ---@field RecipeList SkillUpRecipeList
----@field RankBar Frame
 ---@field SchematicForm SkillUpSchematicForm
 ---@field CreateButton? Button
 ---@field CreateAllButton? Button
@@ -171,8 +166,7 @@ AuctionHouseFrame = nil
 ---@field GetData fun(self: SkillUpTreeNode): SkillUpRecipeNodeData
 ---@field GetNodes fun(self: SkillUpTreeNode): SkillUpTreeNode[]
 ---@field Insert fun(self: SkillUpTreeNode, data: SkillUpRecipeNodeData): SkillUpTreeNode
----@field IsCollapsed fun(self: SkillUpTreeNode): boolean?
----@field GetParent fun(self: SkillUpTreeNode): SkillUpTreeNode?
+---@field IsCollapsed? fun(self: SkillUpTreeNode): boolean
 ---@field SetCollapsed? fun(self: SkillUpTreeNode, collapsed: boolean)
 
 -- The shape the client's tree and list data providers share.

@@ -174,13 +174,12 @@ end
 equal(Anchor(scrollBox, "TOPLEFT")[2], 4, "the scroll box is inset 4 from the left")
 equal(Anchor(scrollBox, "BOTTOMRIGHT")[2], -18, "and leaves room for the scroll bar")
 
--- Fills the list with one of each kind: a row with facts, a row without, a heading and two messages, one
+-- Fills the list with one of each kind: a row with facts, a row without and two messages, one
 -- short and one long enough to wrap to a second line.
 local function Fill()
 	list:Begin()
 	list:Add({ icon = 134400, text = "Heavy Linen Bandage", detail = "18 crafts to 90, 54s" })
 	list:Add({ text = "Total 54s" })
-	list:Heading("Head")
 	list:Message("Nothing to buy.")
 	list:Message("A message long enough to wrap onto a second line in the list.")
 	list:Finish()
@@ -188,22 +187,19 @@ end
 Fill()
 
 -- The elements are what the caller added, in order, and the scroll box was handed them to draw itself.
-equal(#list.rows, 5, "the last render holds every element")
+equal(#list.rows, 4, "the last render holds every element")
 equal(list.rows[1].kind, "row", "a row is its own kind")
 equal(list.rows[1].entry.text, "Heavy Linen Bandage", "with the entry the caller added")
 equal(list.rows[2].kind, "row", "a second row is a row too")
-equal(list.rows[3].kind, "heading", "a heading is its own kind")
-equal(list.rows[3].text, "Head", "with its text")
-equal(list.rows[4].kind, "message", "a message is its own kind")
-equal(list.rows[4].text, "Nothing to buy.", "with its text")
+equal(list.rows[3].kind, "message", "a message is its own kind")
+equal(list.rows[3].text, "Nothing to buy.", "with its text")
 equal(provider.elements, list.rows, "the scroll box draws the last render's elements")
 equal(retained, true, "keeping the scroll position between renders")
 
 -- Each kind is laid out at its own height; a message is as tall as its wrapped text, with a floor.
 equal(view.extent(1, list.rows[1]), 46, "a row is the game's item height")
-equal(view.extent(3, list.rows[3]), 26, "a heading is its stock line's height")
-equal(view.extent(4, list.rows[4]), 20, "a one-line message keeps the minimum height")
-equal(view.extent(5, list.rows[5]), 32, "a wrapped message is as tall as its lines")
+equal(view.extent(3, list.rows[3]), 20, "a one-line message keeps the minimum height")
+equal(view.extent(4, list.rows[4]), 32, "a wrapped message is as tall as its lines")
 
 -- The factory picks a template a kind, so the scroll box's pools stay apart.
 local function Materialize(elementData, frame)
@@ -248,15 +244,11 @@ equal(row.kind, "row", "the redrawn frame is still a row")
 equal(pooled.Detail, detail, "the scroll box's frame is reused")
 equal(pooled.Detail.shown, false, "a row without facts shows no detail")
 
--- A heading is a stock line and a message is wrapped, measured text.
-local heading, headingTemplate = Materialize(list.rows[3])
-equal(headingTemplate, "SkillUpForeverListHeadingTemplate", "a heading is built from the heading template")
-equal(heading.kind, "heading", "and knows it is a heading")
-equal(heading.Text.text, "Head", "with its text")
-local message, messageTemplate = Materialize(list.rows[5])
+-- A message is wrapped, measured text.
+local message, messageTemplate = Materialize(list.rows[4])
 equal(messageTemplate, "SkillUpForeverListMessageTemplate", "a message is built from the message template")
 equal(message.kind, "message", "and knows it is a message")
-equal(message.Text.text, list.rows[5].text, "with its text")
+equal(message.Text.text, list.rows[4].text, "with its text")
 equal(message.Text.wordWrap, true, "wrapped")
 
 -- The row that is the next step keeps its own gold highlight; every other row leaves it hidden (#574).
@@ -338,30 +330,6 @@ line.scripts.OnClick(line, "RightButton")
 equal(#lineClicks, 1, "a line's right-click is not a left click")
 equal(menus[#menus].owner, line, "a line opens its menu on itself")
 equal(menus[#menus].generator, LineMenu, "filled by the line's menu")
-
--- Recipe lines give the name the full row width and put the chance and cost below it, so a long shared prefix
--- does not hide the distinguishing suffix.
-list:Begin()
-list:Line({
-	text = "Enchant Bracer - Minor Strength and Stamina",
-	detail = "63% . -5",
-	detailBelow = true,
-})
-list:Finish()
-local recipeLine = Materialize(list.rows[1])
-equal(view.extent(1, list.rows[1]), 44, "a recipe line has room for two name lines and its annotation")
-equal(recipeLine.Text.text, "Enchant Bracer - Minor Strength and Stamina", "the full recipe name stays in the text")
-equal(recipeLine.Text.wordWrap, true, "the recipe name can wrap")
-equal(recipeLine.Text.maxLines, 2, "the recipe name uses at most two lines")
-equal(Anchor(recipeLine.Text, "TOPRIGHT")[2], recipeLine, "the recipe name uses the full line width")
-equal(Anchor(recipeLine.Text, "TOPLEFT")[3], "TOPLEFT", "the name starts at the top of the recipe line")
-equal(recipeLine.Detail.justify, "LEFT", "the annotation reads below the name")
-equal(
-	Anchor(recipeLine.Detail, "BOTTOMLEFT")[4],
-	Anchor(recipeLine.Text, "TOPLEFT")[4],
-	"the annotation aligns with the name"
-)
-equal(Anchor(recipeLine.Detail, "BOTTOMLEFT")[3], "BOTTOMLEFT", "the annotation sits at the bottom of the recipe line")
 
 -- The skill band follows the client's ColoredProgressBarTemplate: its fill keeps the progress as
 -- its width and crops the texture to the same fraction, so an empty band draws nothing even where

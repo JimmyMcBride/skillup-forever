@@ -423,6 +423,8 @@ function ns.RegisterSettings()
 			L["Sort recipes"],
 			ns.SORT_OPTIONS,
 			L["Sort recipes in one list, learned first, then unlearned. Highest craft profit includes grey recipes. Default restores categories."]
+				.. " "
+				.. L["The list keeps the game's own order while the gamepad interface is on."]
 		)
 	end)
 

@@ -78,7 +78,6 @@ L["Cheapest skill-up"] = "Subida de habilidad más barata"
 L["Chest"] = "Pecho"
 L["Click for a waypoint to %s."] = "Haz clic para un punto de ruta a %s."
 L["Click for a waypoint."] = "Haz clic para un punto de ruta."
-L["Click the highlighted recipe to select it."] = "Haz clic en la receta resaltada para seleccionarla." -- mt
 L["Click to craft %d."] = "Haz clic para crear %d."
 L["Click to open the recipe."] = "Haz clic para abrir la receta."
 L["Click to show a recipe again."] = "Haz clic para volver a mostrar una receta."
@@ -210,9 +209,6 @@ L["Scales the shared Forever tracker. 100% matches the game's own tracker."] =
 L["Scan the auction house with Auctionator, or visit a vendor, to price reagents."] =
 	"Escanea la casa de subastas con Auctionator o visita a un vendedor para poner precio a los componentes."
 L["Scroll"] = "Receta"
-L["Scroll to the highlighted recipe, then click it."] = "Desplázate hasta la receta resaltada y haz clic en ella." -- mt
-L["Open the highlighted category, then click the recipe."] =
-	"Abre la categoría resaltada y luego haz clic en la receta." -- mt
 L["Search"] = "Buscar"
 L["Sells for"] = "Se vende por"
 L["Sells for x%g"] = "Se vende por x%g"
@@ -577,7 +573,6 @@ L["Sort recipes in one list, learned first, then unlearned. Highest craft profit
 
 L["These reagents have no vendor price. Auction prices need Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger."] =
 	"Estos componentes no tienen precio de vendedor. Los precios de subasta necesitan Auctionator/TradeSkillMaster, AHDB, Naowh Forever, Forever Ledger." -- mt
-L["Go back"] = "Volver" -- mt
 L["Select %s in the recipe list first."] = "Selecciona primero %s en la lista de recetas." -- mt
 
 L["Show reagent search"] = "Mostrar la búsqueda de reactivos"
@@ -595,7 +590,5 @@ L["Wait for Auctionator to finish searching."] = "Espera a que Auctionator termi
 L["No missing or old reagent prices."] = "Todos los precios de los componentes están al día." -- mt
 L["Auctionator could not start the route search."] = "Auctionator no pudo iniciar la búsqueda de la ruta." -- mt
 L["Farm gathered materials in Gathering Guide"] = "Farmear materiales recolectados en Gathering Guide" -- mt
-L["Recipe list options"] = "Opciones de la lista de recetas" -- mt
-L["Sort recipes, list unlearned recipes or show only buffs for your level."] =
-	"Ordena las recetas, muestra las recetas no aprendidas o solo los beneficios para tu nivel." -- mt
-L["All SkillUp settings"] = "Todas las opciones de SkillUp" -- mt
+L["The list keeps the game's own order while the gamepad interface is on."] =
+	"La lista mantiene el orden propio del juego mientras la interfaz de control está activa." -- mt

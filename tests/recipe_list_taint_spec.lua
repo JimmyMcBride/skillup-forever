@@ -1,5 +1,5 @@
 -- Run from the repository root: luajit tests/recipe_list_taint_spec.lua
--- A settings, price or profession change redraws the recipe rows in place. It must not
+-- A settings, price or profession change redraws the recipe rows and re-sorts them in place. It must not
 -- rebuild the crafting page through Blizzard's Init, and the decoration must not write a field on the
 -- client's recipe row: both ran from addon code on a row's click path and tainted the recipe selection the
 -- craft and item-use paths read (#350).
@@ -57,13 +57,42 @@ local function Tree(nodes)
 	}
 end
 
+-- The client's tree provider, as CreateTreeDataProvider makes one.
+local function Provider()
+	local nodes = {}
+	return {
+		Insert = function(_, data)
+			nodes[#nodes + 1] = {
+				GetData = function()
+					return data
+				end,
+				GetNodes = function()
+					return {}
+				end,
+			}
+		end,
+		GetRootNode = function()
+			return {
+				GetNodes = function()
+					return nodes
+				end,
+			}
+		end,
+	}
+end
+
 local function Box()
-	local box = { frames = {} }
+	local box = { callbacks = {}, frames = {}, Show = function() end, Hide = function() end }
+	function box:RegisterCallback(event, callback, owner)
+		self.callbacks[event] = { callback = callback, owner = owner }
+	end
 	function box:GetDataProvider()
 		return self.provider
 	end
 	function box:SetDataProvider(provider)
 		self.provider = provider
+		local entry = self.callbacks.OnDataProviderReassigned
+		entry.callback(entry.owner, self)
 	end
 	function box:ForEachFrame(callback)
 		for _, pair in ipairs(self.frames) do
@@ -101,12 +130,13 @@ function frame:SetWidth(width)
 	self.width = width
 end
 
-local stale, decorate = {}, nil
+local stale, events, decorate = {}, {}, nil
+local gamepad = false
 local craftable = 0
 local ns = {
 	Art = { Fit = function() end, Icon = function() end },
 	L = {},
-	db = { wideRecipeList = false, showRowText = false },
+	db = { sortMode = "blizzard", wideRecipeList = false, showRowText = false },
 	Model = {
 		Get = function()
 			return { 1 }
@@ -115,9 +145,11 @@ local ns = {
 	Readable = function(value)
 		return value
 	end,
-	WhenEvent = noop,
+	WhenEvent = function(event, callback)
+		events[event] = callback
+	end,
 	GamepadUI = function()
-		return false
+		return gamepad
 	end,
 	WhenStale = function(name, callback)
 		stale[name] = callback
@@ -134,6 +166,9 @@ local ns = {
 	Print = function(message)
 		error(message)
 	end,
+	SetOption = function()
+		error("sorting must not fail here")
+	end,
 	SkillContext = noop,
 	Describe = function()
 		return { thresholds = { 1, 2, 3, 4 }, chance = 0.5, perSkillUp = 3 }
@@ -145,20 +180,11 @@ local ns = {
 		return { GetRGB = noop }
 	end,
 }
+-- The sort's range start: this harness holds no learn source, so the bundle's first threshold is the start (#519).
+function ns.RangeThresholds(_, recipeID)
+	return ns.Model.Get(recipeID)
+end
 local env = setmetatable({
-	-- The overlay's watcher and the list options button; these specs never draw either, so every widget method is a
-	-- no-op that returns another such widget.
-	CreateFrame = function()
-		local widget
-		widget = setmetatable({}, {
-			__index = function()
-				return function()
-					return widget
-				end
-			end,
-		})
-		return widget
-	end,
 	ProfessionsFrame = frame,
 	Professions = {
 		GetHighestLearnedRecipe = function(info)
@@ -193,6 +219,7 @@ local env = setmetatable({
 	EventRegistry = { RegisterCallback = noop },
 	Menu = { ModifyMenu = noop },
 	ScrollBoxConstants = { RetainScrollPosition = true },
+	CreateTreeDataProvider = Provider,
 	hooksecurefunc = function()
 		error("native recipe methods must stay unhooked")
 	end,
@@ -205,6 +232,8 @@ ns.AttachRecipeList()
 -- is the taint the row's own click path carried (#350).
 local created, scripts = {}, {}
 local row = {
+	EnableMouse = noop,
+	SetMouseMotionEnabled = noop,
 	HookScript = function(_, name, hook)
 		assert(not scripts[name], "redrawing a row does not hook the same script twice")
 		scripts[name] = hook
@@ -260,6 +289,39 @@ local native = Tree({
 	},
 })
 box:SetDataProvider(native)
+-- A sort replaces the client's provider; Default puts the client's own back in place, with no Init.
+ns.db.sortMode = "skill"
+box:SetDataProvider(native)
+assert(box:GetDataProvider() ~= native, "a chosen sort replaces the client's provider")
+local sortedNodes = box:GetDataProvider():GetRootNode():GetNodes()
+assert(sortedNodes[1]:GetData() == clientData, "the sort keeps the client's own node data in the list")
+-- A redraw that builds the same rows keeps the shown provider: replacing it clears the client's row selection.
+local shownSorted = box:GetDataProvider()
+stale.recipeList()
+assert(box:GetDataProvider() == shownSorted, "a redraw with the same rows keeps the shown provider")
+ns.db.sortMode = "blizzard"
+stale.recipeList()
+assert(inits == 0, "a settings change never rebuilds Blizzard's crafting page")
+assert(box:GetDataProvider() == native, "Default restores the client's own provider")
+
+-- With the gamepad interface on, Create was refused after the list was replaced (#313): the client's list stays.
+ns.db.sortMode = "skill"
+gamepad = true
+box:SetDataProvider(native)
+assert(box:GetDataProvider() == native, "the gamepad interface keeps the client's own list")
+-- Switching to the gamepad interface with a sorted list up puts the client's own provider back, once.
+gamepad = false
+box:SetDataProvider(native)
+assert(box:GetDataProvider() ~= native, "mouse and keyboard sort the list")
+gamepad = true
+events.INPUT_DEVICE_INTERFACE_TRANSITION()
+assert(box:GetDataProvider() == native, "switching to the gamepad interface restores the client's own list")
+gamepad = false
+events.INPUT_DEVICE_INTERFACE_TRANSITION()
+assert(box:GetDataProvider() ~= native, "switching back sorts the list again")
+ns.db.sortMode = "blizzard"
+stale.recipeList()
+
 -- A row setting change redraws the rows on screen without rebuilding the page either.
 ns.db.showRowText = false
 craftable = 3
@@ -271,4 +333,4 @@ assert(row.Count:IsShown() and row.Count:GetText() == " (3) ", "the rows redraw 
 assert(scripts.OnLeave == ns.HideOwnedTooltip, "leaving a row dismisses its addon tooltip")
 assert(scripts.OnHide == ns.HideOwnedTooltip, "hiding a row also dismisses its addon tooltip")
 
-print("recipe_list_taint_spec: 11 checks passed")
+print("recipe_list_taint_spec: 19 checks passed")

@@ -10,8 +10,9 @@ Free, with nothing locked behind it. If it saves you time, you can [sponsor me o
 - Trainer fees, requirements and drop chances come from Classic databases, as the game lists none until you visit.
 - Gathering nodes and corpses have no colour in the game, so theirs is an estimate.
 - Skill-up estimates include gear bonuses; whether the game counts them is unconfirmed.
-- Some Demonsage may show no required skill, as one of the two game objects with that name lists none.
-- A click in the sorted list selects through the game's own list, as reordering that list would break the Create button.
+- Some Demonsage may show no required skill, as one of its two game objects lists none.
+- With the gamepad interface on, the recipe list keeps the game's own order.
+- Sorting the recipe list can block buying your free first bank tab; /reload, then open the bank again.
 - On non-English clients, herb and ore node tooltips may show no required skill, as the bundled node names are English.
 - Prices need an auction scan or a price addon; until then, steps show a price unknown.
 - Working Overtime's bonus (4% per rank, 20% at 5/5) may be added points or a multiplier, so its estimate is off by default.

@@ -69,19 +69,6 @@ local ns = {
 }
 
 local env = setmetatable({
-	-- The overlay's watcher and the list options button; these specs never draw either, so every widget method is a
-	-- no-op that returns another such widget.
-	CreateFrame = function()
-		local widget
-		widget = setmetatable({}, {
-			__index = function()
-				return function()
-					return widget
-				end
-			end,
-		})
-		return widget
-	end,
 	ProfessionsFrame = frame,
 	Professions = {
 		GetHighestLearnedRecipe = function(info)
@@ -112,7 +99,7 @@ assert(rowCallback, "the row callback must be registered")
 
 -- One recipe row, with a value FontString whose natural (drawn) width is what the spec sets.
 local function Row(valueWidth, name, countWidth, locked)
-	local row = { valueWidth = valueWidth, HookScript = noop }
+	local row = { valueWidth = valueWidth, HookScript = noop, EnableMouse = noop, SetMouseMotionEnabled = noop }
 	function row.GetRight()
 		return name and 276 or 304
 	end

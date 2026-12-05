@@ -86,6 +86,8 @@ local function registrationReason(target)
 	local registry, event = target:match("^(%w+)%.callbackTables%.[12]%.(.+)$")
 	if registry == "EventRegistry" then
 		return events[event]
+	elseif registry == "RecipeListScrollBox" and event == "OnDataProviderReassigned" then
+		return "Sort or filter each list the client gives its recipe list, in place (WFA-38 waiver, #1129)."
 	elseif registry == "SettingsCallbackRegistry" and event:match("^SkillUpForever_") then
 		return "Listen for changes to SkillUp's own settings."
 	elseif

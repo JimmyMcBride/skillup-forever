@@ -317,10 +317,6 @@ page = {
 	-- The route page hides the gear page when it takes over; this spec loads the route file alone.
 	-- The profession picker's gamepad wrapper comes from Core/Core.lua, which this spec leaves out.
 	StepDropdownUnderGamepad = function() end,
-	-- The recipe list's overlay, in UI/RecipeList.lua, which this spec leaves out.
-	FindingRecipe = function(name, recipeID)
-		page.finding = { name = name, recipeID = recipeID }
-	end,
 	GamepadUI = function()
 		return gamepadUI
 	end,

@@ -80,8 +80,6 @@ L["Cheapest skill-up"] = "Самый дешевый рост навыка"
 L["Chest"] = "Грудь"
 L["Click for a waypoint to %s."] = "Щелкните, чтобы поставить точку маршрута: %s."
 L["Click for a waypoint."] = "Щелкните, чтобы поставить точку маршрута."
-L["Click the highlighted recipe to select it."] =
-	"Нажмите на выделенный рецепт, чтобы выбрать его." -- mt
 L["Click to craft %d."] = "Щелкните, чтобы создать %d."
 L["Click to open the recipe."] = "Щелкните, чтобы открыть рецепт."
 L["Click to show a recipe again."] = "Щелкните, чтобы вернуть рецепт."
@@ -224,10 +222,6 @@ L["Scales the shared Forever tracker. 100% matches the game's own tracker."] =
 L["Scan the auction house with Auctionator, or visit a vendor, to price reagents."] =
 	"Просканируйте аукцион с Auctionator или посетите торговца, чтобы узнать цены реагентов."
 L["Scroll"] = "Рецепт"
-L["Scroll to the highlighted recipe, then click it."] =
-	"Прокрутите к выделенному рецепту и нажмите на него." -- mt
-L["Open the highlighted category, then click the recipe."] =
-	"Откройте выделенную категорию, затем щёлкните по рецепту." -- mt
 L["Search"] = "Поиск"
 L["Sells for"] = "Продается за"
 L["Sells for x%g"] = "Продается за x%g"
@@ -613,7 +607,6 @@ L["Sort recipes in one list, learned first, then unlearned. Highest craft profit
 
 L["These reagents have no vendor price. Auction prices need Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger."] =
 	"У этих реагентов нет цены у торговца. Для цен аукциона нужен Auctionator, TradeSkillMaster, AHDB, Naowh Forever или Forever Ledger."
-L["Go back"] = "Назад" -- mt
 L["Select %s in the recipe list first."] = "Сначала выберите %s в списке рецептов." -- mt
 
 L["Show reagent search"] = "Показывать поиск реагентов"
@@ -633,7 +626,5 @@ L["Auctionator could not start the route search."] =
 	"Auctionator не удалось начать поиск по маршруту." -- mt
 L["Farm gathered materials in Gathering Guide"] =
 	"Фармить собираемые материалы в Gathering Guide" -- mt
-L["Recipe list options"] = "Параметры списка рецептов" -- mt
-L["Sort recipes, list unlearned recipes or show only buffs for your level."] =
-	"Сортировка рецептов, список неизученных рецептов или только усиления для вашего уровня." -- mt
-L["All SkillUp settings"] = "Все настройки SkillUp" -- mt
+L["The list keeps the game's own order while the gamepad interface is on."] =
+	"Список сохраняет порядок игры, пока включён интерфейс геймпада." -- mt

@@ -238,10 +238,3 @@ guarded("priced recipe tooltip leaves protected bag and bank actions secure", {
 	sim:leave()
 	assert(not tooltip:IsShown(), "leaving the native recipe row dismissed SkillUp's tooltip")
 end)
-
-guarded("legacy recipe sort reaches the first bank-tab purchase securely", {
-	addons = ForeverCore.addons(),
-}, function(sim)
-	OpenBlacksmithing(sim, { sortMode = "skill" })
-	sim:closeProfessions()
-end)

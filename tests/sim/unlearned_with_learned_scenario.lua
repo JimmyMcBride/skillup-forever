@@ -1,9 +1,7 @@
 -- luacheck: read globals scenario ADDON Sim
--- #1099: a player reported that turning List unlearned recipes on hid their learned recipes. The overlay lists the
--- client's learned rows first, in the client's categories, and the bundled unlearned recipes after them, as 1.15.8
--- did; these cases hold that with several categories, more unlearned recipes than fit on screen, and the setting
--- turned on while the window is open.
-local guarded = dofile("tests/sim/guarded_scenario.lua")(scenario, ADDON)
+-- #1099: a player reported that turning List unlearned recipes on hid their learned recipes. The client's list keeps
+-- its learned rows first and gains the bundled unlearned recipes after them, as 1.15.8 did; these cases hold that with
+-- several categories, a sorted list, and the setting turned on while the window is open.
 local ForeverCore = dofile("tests/forever_core.lua")
 
 local LEARNED = {
@@ -30,72 +28,52 @@ local function Open(sim, settings)
 	end
 	sim:login({ savedVariables = { SkillUpForeverDB = settings } })
 	sim:event("ADDON_LOADED", "Blizzard_TokenUI")
-	local frame = sim:openProfessions(164)
+	sim:openProfessions(164)
 	sim:tick(0.3)
-	return frame
 end
 
--- SkillUp's lines and headings over the client's list that are on screen, top to bottom.
-local function Drawn(recipeList)
-	local out = {}
-	local function Walk(frame)
-		for _, child in ipairs({ frame:GetChildren() }) do
-			if child ~= recipeList.ScrollBox and child ~= recipeList.ScrollBar then
-				local text = child.Text or child.Label
-				if text and text.GetText and child:IsVisible() and text:GetText() then
-					local _, top = child:GetCenter()
-					out[#out + 1] = { text = text:GetText(), top = top or 0, line = child.click ~= nil }
-				end
-				Walk(child)
-			end
+-- The client's recipe rows on screen, top to bottom: every learned recipe is listed, then the unlearned ones.
+local function AssertTogether(sim)
+	local rows = sim:recipeRows()
+	local firstUnlearned
+	for index, row in ipairs(rows) do
+		if not row.recipeInfo.learned then
+			firstUnlearned = firstUnlearned or index
+		else
+			assert(not firstUnlearned, row.recipeInfo.name .. " (learned) is listed above the unlearned recipes")
 		end
 	end
-	Walk(recipeList)
-	table.sort(out, function(a, b)
-		return a.top > b.top
-	end)
-	return out
-end
-
-local function Index(drawn, text)
-	for index, item in ipairs(drawn) do
-		if item.text == text or item.text:find(text .. " (", 1, true) == 1 then
-			return index
-		end
-	end
-end
-
-local function AssertTogether(sim, recipeList)
-	local drawn = Drawn(recipeList)
-	local unlearnedAt = Index(drawn, sim.G.PROFESSIONS_CATEGORY_UNLEARNED)
-	assert(unlearnedAt, "the Unlearned heading is drawn")
-	assert(#drawn > unlearnedAt, "unlearned recipes are listed under it")
+	assert(firstUnlearned, "unlearned recipes are listed")
 	for _, recipe in ipairs(LEARNED) do
-		local at = Index(drawn, recipe.name)
-		assert(at, recipe.name .. " (learned) is on screen with unlearned recipes listed")
-		assert(at < unlearnedAt, recipe.name .. " is above the Unlearned heading")
+		local found = false
+		for _, row in ipairs(rows) do
+			found = found or row.recipeInfo.recipeID == recipe.id
+		end
+		assert(found, recipe.name .. " (learned) is still listed with unlearned recipes on")
 	end
 end
 
-guarded("Learned and unlearned recipes show together in the client's order", {
+scenario("Learned and unlearned recipes show together in the client's order", {
 	addons = ForeverCore.addons(),
 }, function(sim)
-	local frame = Open(sim, { showUnlearned = true })
-	AssertTogether(sim, frame.CraftingPage.RecipeList)
+	Open(sim, { showUnlearned = true })
+	AssertTogether(sim)
 end)
 
-guarded("Learned and unlearned recipes show together when sorted", {
+scenario("Learned and unlearned recipes show together when sorted", {
 	addons = ForeverCore.addons(),
 }, function(sim)
-	local frame = Open(sim, { showUnlearned = true, sortMode = "skill", unlearnedSortMode = "newest" })
-	AssertTogether(sim, frame.CraftingPage.RecipeList)
+	Open(sim, { showUnlearned = true, sortMode = "skill", unlearnedSortMode = "newest" })
+	AssertTogether(sim)
 end)
 
-guarded("Turning List unlearned recipes on with the window open keeps the learned recipes", {
+scenario("Turning List unlearned recipes on with the window open keeps the learned recipes", {
 	addons = ForeverCore.addons(),
 }, function(sim)
-	local frame = Open(sim, {})
-	sim.G.Settings.SetValue("SkillUpForever_showUnlearned", true)
+	Open(sim, {})
+	sim.run(function()
+		sim.G.Settings.SetValue("SkillUpForever_showUnlearned", true)
+	end)
 	sim:tick(0.3)
-	AssertTogether(sim, frame.CraftingPage.RecipeList)
+	AssertTogether(sim)
 end)

@@ -78,7 +78,6 @@ L["Cheapest skill-up"] = "가장 저렴한 숙련도 상승"
 L["Chest"] = "가슴"
 L["Click for a waypoint to %s."] = "클릭하면 %s(으)로 웨이포인트를 설정합니다."
 L["Click for a waypoint."] = "클릭하면 웨이포인트를 설정합니다."
-L["Click the highlighted recipe to select it."] = "강조 표시된 제조법을 클릭하여 선택하십시오." -- mt
 L["Click to craft %d."] = "클릭하면 %d개 제작합니다."
 L["Click to open the recipe."] = "클릭하면 제조법을 엽니다."
 L["Click to show a recipe again."] = "클릭하면 제조법을 다시 표시합니다."
@@ -211,10 +210,6 @@ L["Scales the shared Forever tracker. 100% matches the game's own tracker."] =
 L["Scan the auction house with Auctionator, or visit a vendor, to price reagents."] =
 	"재료 가격을 알려면 Auctionator로 경매장을 검색하거나 상인을 방문하세요."
 L["Scroll"] = "제조법"
-L["Scroll to the highlighted recipe, then click it."] =
-	"강조 표시된 제조법으로 스크롤한 다음 클릭하십시오." -- mt
-L["Open the highlighted category, then click the recipe."] =
-	"강조 표시된 분류를 연 다음 제조법을 클릭하십시오." -- mt
 L["Search"] = "검색"
 L["Sells for"] = "판매 가격"
 L["Sells for x%g"] = "판매 가격 x%g"
@@ -585,7 +580,6 @@ L["Sort recipes in one list, learned first, then unlearned. Highest craft profit
 
 L["These reagents have no vendor price. Auction prices need Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger."] =
 	"이 재료들은 상점 가격이 없습니다. 경매 가격은 Auctionator/TradeSkillMaster, AHDB, Naowh Forever, Forever Ledger가 필요합니다." -- mt
-L["Go back"] = "뒤로" -- mt
 L["Select %s in the recipe list first."] = "먼저 제조법 목록에서 %s|1을;를; 선택하세요." -- mt
 
 L["Show reagent search"] = "재료 검색 표시"
@@ -603,7 +597,5 @@ L["Wait for Auctionator to finish searching."] = "Auctionator가 검색을 마�
 L["No missing or old reagent prices."] = "모든 재료 가격이 최신입니다." -- mt
 L["Auctionator could not start the route search."] = "Auctionator가 경로 검색을 시작하지 못했습니다." -- mt
 L["Farm gathered materials in Gathering Guide"] = "Gathering Guide에서 채집 재료 파밍" -- mt
-L["Recipe list options"] = "제조법 목록 옵션" -- mt
-L["Sort recipes, list unlearned recipes or show only buffs for your level."] =
-	"제조법을 정렬하거나, 배우지 않은 제조법을 표시하거나, 내 레벨에 맞는 강화 효과만 표시합니다." -- mt
-L["All SkillUp settings"] = "모든 SkillUp 설정" -- mt
+L["The list keeps the game's own order while the gamepad interface is on."] =
+	"게임패드 인터페이스가 켜져 있는 동안에는 목록이 게임 기본 순서를 유지합니다." -- mt

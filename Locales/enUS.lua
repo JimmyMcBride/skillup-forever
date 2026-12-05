@@ -13,10 +13,6 @@ L["How recipes you have not learned are ordered. Learned recipes keep the select
 	"How recipes you have not learned are ordered. Learned recipes keep the selected recipe order."
 L["Only show gear from my professions"] = "Only show gear from my professions"
 L["Select %s in the recipe list first."] = "Select %s in the recipe list first."
-L["Go back"] = "Go back"
-L["Click the highlighted recipe to select it."] = "Click the highlighted recipe to select it."
-L["Scroll to the highlighted recipe, then click it."] = "Scroll to the highlighted recipe, then click it."
-L["Open the highlighted category, then click the recipe."] = "Open the highlighted category, then click the recipe."
 L["Recipe names get more room."] = "Recipe names get more room."
 ns.L = L
 L["This route is mostly %s: %d recipes are left out until their costs or sale values are known."] =

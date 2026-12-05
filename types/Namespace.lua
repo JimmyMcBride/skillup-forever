@@ -88,6 +88,7 @@
 ---@field NetCost fun(recipeID: integer): number?
 ---@field InitPrices fun()
 ---@field AttachRecipeList fun()
+---@field InitRecipeList fun()
 ---@field ShowUnlearnedRecipePreview fun(page: SkillUpCraftingPage, recipeID: integer, name: string)
 ---@field AttachRecipePreview fun(page: SkillUpCraftingPage): fun(row: SkillUpRecipeRow, data?: SkillUpRecipeNodeData)
 ---@field IsRecipePreviewShown fun(): boolean
@@ -115,9 +116,6 @@
 ---@field LearnSourceText fun(source: SkillUpLearnSource|SkillUpUnlearnedRecipe): string
 ---@field LearnSkill fun(profession: SkillUpContext, recipeID: integer): number
 ---@field RangeThresholds fun(profession: SkillUpContext?, recipeID: integer, thresholds?: number[]): number[]? The thresholds with the range start at the skill the recipe can be learned at
----@field ShownRecipeID fun(): integer?
----@field FindingRecipe fun(name: string, recipeID: integer?)
----@field SetRecipeSearch fun(text: string)
 ---@field HandleRecipeShortcut fun(recipe: TradeSkillRecipeInfo)
 ---@field UnlearnedRecipes fun(profession: SkillUpContext): SkillUpUnlearnedRecipe[]
 ---@field RecipeNPC fun(profession: SkillUpContext, recipeID: integer, byTravel?: boolean): integer?
@@ -715,7 +713,6 @@ SkillUpForeverDB = nil
 ---@class SkillUpListEntry
 ---@field text string The name shown beside the icon.
 ---@field detail? string The supporting facts under the name, in the stock body font.
----@field detailBelow? boolean Give the name the full line and place the detail below it.
 ---@field color? ColorMixin The name's colour.
 ---@field icon? fileID|string
 ---@field iconColor? ColorMixin The stock icon border's tint, the item's quality where it has one.
@@ -723,9 +720,8 @@ SkillUpForeverDB = nil
 ---@field bar? { have: number, need: number } A have/need bar under the name.
 ---@field barColor? ColorMixin
 ---@field sourceIcon? string The client atlas naming where the reagent comes from.
----@field current? boolean The route's next step or the selected recipe, drawn in gold.
+---@field current? boolean The route's next step, drawn in gold.
 ---@field tooltip? fun(tooltip: GameTooltip)
----@field enter? fun(owner: SkillUpListRow|SkillUpListLine) Hover that opens its own tooltip, in place of `tooltip`.
 ---@field click? fun(row: SkillUpListRow) A left click.
 ---@field menu? fun(owner: Region, root: ForeverMenuDescription) A right-click's context menu in the suite's shared menu.
 
@@ -742,7 +738,6 @@ SkillUpForeverDB = nil
 ---@field BarMask MaskTexture
 ---@field BarText FontString
 ---@field Current Texture The gold highlight on the row that is the next step.
----@field enter? fun(owner: SkillUpListRow)
 ---@field barHave? number
 ---@field barNeed? number
 ---@field current? boolean
@@ -768,24 +763,18 @@ SkillUpForeverDB = nil
 ---@field Icon Texture
 ---@field Text FontString
 ---@field Detail FontString
----@field Current Texture The gold highlight on the selected line.
 ---@field tooltip? fun(tooltip: GameTooltip)
----@field enter? fun(owner: SkillUpListLine)
 ---@field click? fun(row: SkillUpListLine)
 ---@field menu? fun(owner: Region, root: ForeverMenuDescription)
 ---@field UpdateTooltip fun(self: SkillUpListLine) called by the tooltip this row owns, a few times a second
-
----@class SkillUpListHeading : Frame
----@field kind "heading"
----@field Text FontString
 
 ---@class SkillUpListMessage : Frame
 ---@field kind "message"
 ---@field Text FontString
 
 ---@class SkillUpListElement
----@field kind "row"|"band"|"line"|"heading"|"message"
----@field text? string The heading's or message's line.
+---@field kind "row"|"band"|"line"|"message"
+---@field text? string The message's line.
 ---@field color? ColorMixin The message's colour; the list's own grey when nil.
 ---@field entry? SkillUpListEntry The row's or line's item.
 ---@field name? string The band's rank name.
@@ -797,7 +786,6 @@ SkillUpForeverDB = nil
 ---@field rows SkillUpListElement[] The elements of the last render, in order.
 ---@field scrollBox SkillUpScrollBox
 ---@field Begin fun(self: SkillUpList)
----@field Heading fun(self: SkillUpList, text: string)
 ---@field Message fun(self: SkillUpList, text: string, color?: ColorMixin)
 ---@field Band fun(self: SkillUpList, name: string, from: number, cap: number, skill: number)
 ---@field Line fun(self: SkillUpList, entry: SkillUpListEntry)

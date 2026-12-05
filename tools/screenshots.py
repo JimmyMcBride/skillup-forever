@@ -6,7 +6,8 @@ Needs Pillow and the wowmock library (env FOREVER_CORE, default sibling forever-
 are fetched from wago.tools once and cached under ~/.cache/wowmock/<build>/.
 
 The window, tooltip and demo use the addon's bundled data and Python ports of its model, prices and text
-formatting. The recipe list uses Blizzard's category and recipe order, with SkillUp's text fitted to each row.
+formatting. The recipe list uses Blizzard's category and recipe order, or UI/RecipeList.lua's flat sorted list,
+with SkillUp's text fitted to each row.
 The route, tracker, trainer and reagent scenes run the addon's own Lua under luajit (lua_scene).
 """
 
@@ -913,6 +914,13 @@ env = setmetatable({
 	end,
 	MinimalSliderWithSteppersMixin = { Label = { Right = "right" } },
 	MenuUtil = Stub(),
+	-- UI/RecipeList.lua adds its options to the client's Filter menu at login; the scenes draw that menu in Python.
+	Menu = Stub(),
+	-- The client's case-insensitive UTF-8 compare; the scene's recipe names are ASCII.
+	strcmputf8i = function(a, b)
+		a, b = a:lower(), b:lower()
+		return a < b and -1 or (a > b and 1 or 0)
+	end,
 	-- The screenshots show the mouse and keyboard interface (Core/Core.lua ns.GamepadUI).
 	InputUtil = { IsGamepadUIEnabled = function() return false end },
 	SkillUpForeverDB = {
@@ -1519,9 +1527,21 @@ end
 for _, id in ipairs(STATE.learned) do
 	ns.NoteLearnedRecipe(id, true)
 end
+-- What List unlearned recipes adds under the divider: each bundled recipe the open profession has not learned, its
+-- row text and the range start UI/RecipeList.lua's skill order sorts it by.
+local unlearned = {}
+do
+	local ctx = ns.SkillContext()
+	for _, entry in ipairs(ns.UnlearnedRecipes(ctx)) do
+		local t = ns.RangeThresholds(ctx, entry.recipeID)
+		unlearned[#unlearned + 1] = {
+			recipeID = entry.recipeID, name = entry.name, text = ns.LearnSourceText(entry), start = t and t[1],
+		}
+	end
+end
 io.write(Json({
 	route = route, tracker = tracker, trainer = trainer, reagent = reagent,
-	gear = gear, buffs = buffs, shopping = shopping, shoppingNote = shoppingNote,
+	gear = gear, buffs = buffs, shopping = shopping, shoppingNote = shoppingNote, unlearned = unlearned,
 }))
 """
 
@@ -1667,6 +1687,7 @@ ARIAL = "fonts/arialn.ttf"
 UI_ART_BUILD = "1.60.1.70124"
 F_ROW = Font(FRIZ, 12, WHITE)  # GameFontHighlight_NoShadow
 F_CATEGORY = Font(FRIZ, 15, NORMAL, (1, -1))  # Game15Font_Shadow
+F_DIVIDER = Font(FRIZ, 12, NORMAL)  # GameFontNormal_NoShadow
 F_NORMAL = FONTS["GameFontNormal"]
 F_SMALL = FONTS["GameFontHighlightSmall"]
 F_NORMAL_SMALL = FONTS["GameFontNormalSmall"]
@@ -1863,36 +1884,43 @@ def recipe_tooltip(ui, recipe_id):
     return canvas
 
 
-def recipe_row(canvas, x, y, w, recipe_id, bags):
-    """ProfessionsRecipeListRecipeTemplate with SkillUp's text on its right."""
+def recipe_row(canvas, x, y, w, recipe_id, bags, unlearned=None):
+    """ProfessionsRecipeListRecipeTemplate with SkillUp's text on its right. An unlearned row (the Lua scene's
+    entry) has Blizzard's grey name and no skill-up icon or count, and SkillUp's text says where it is learned."""
     ui = canvas.ui
-    d = describe(recipe_id)
-    icon_atlas = SKILL_UP_ICONS.get(d["color"])
-    skill_ups_y = y + (ROW_H - 15) / 2 - (1 if d["color"] == "orange" else 0)
+    d = None if unlearned else describe(recipe_id)
+    icon_atlas = SKILL_UP_ICONS.get(d["color"]) if d else None
     if icon_atlas:
         icon = ui.atlas(icon_atlas)
         # SkillUps (26x15) at LEFT (-9, yOfs); its icon at RIGHT (0, -1), atlas size.
+        skill_ups_y = y + (ROW_H - 15) / 2 - (1 if d["color"] == "orange" else 0)
         canvas.draw(icon, x - 9 + SKILL_UP_WIDTH - icon.width, skill_ups_y + (15 - icon.height) / 2 + 1)
     label_x = x - 9 + SKILL_UP_WIDTH + 4
-    color = WHITE if recipe_id == HOVERED else PROFESSION_RECIPE_COLOR
-    count = craftable_count(recipe_id, bags)
+    if unlearned:
+        color = DISABLED_FONT_COLOR
+    else:
+        color = WHITE if recipe_id == HOVERED else PROFESSION_RECIPE_COLOR
+    count = 0 if unlearned else craftable_count(recipe_id, bags)
     count_text = f" ({count}) " if count > 0 else ""
     # FitLabel in UI/RecipeList.lua: the name and count take their width first, from the label's left edge to
     # 4 units inside the row; SkillUp's text gets what is left past a 4 unit gap, the chance alone when the full
     # text does not fit, and nothing when even that does not.
     available = w - 4 - (label_x - x) - canvas.text_width(count_text, F_ROW)
-    name = recipe_name(recipe_id)
+    name = unlearned["name"] if unlearned else recipe_name(recipe_id)
     name_w = max(1, min(canvas.text_width(name, F_ROW), available))
     label = fit_text(canvas, name, F_ROW, name_w)
     label_w = canvas.text(label_x, y, label, F_ROW, color, box_height=ROW_H)
     if count > 0:
         canvas.text(label_x + label_w, y, count_text, F_ROW, color, box_height=ROW_H)
     remaining = available - name_w - 4
-    text = format_row(d)
-    if canvas.text_width(text, F_ROW) > remaining and d["chance"] is not None:
-        text = format_row(d, chance_only=True)
+    if unlearned:
+        text, text_color = unlearned["text"], DISABLED_FONT_COLOR  # GRAY_FONT_COLOR, no short form
+    else:
+        text, text_color = format_row(d), row_color(d)
+        if canvas.text_width(text, F_ROW) > remaining and d["chance"] is not None:
+            text = format_row(d, chance_only=True)
     if remaining > 0 and canvas.text_width(text, F_ROW) <= remaining:
-        canvas.text(x, y, text, F_ROW, row_color(d), box_height=ROW_H, justify="RIGHT", width=w - 4)
+        canvas.text(x, y, text, F_ROW, text_color, box_height=ROW_H, justify="RIGHT", width=w - 4)
     if recipe_id == SELECTED:
         overlay = ui.atlas("Professions_Recipe_Active")
         canvas.draw(overlay, x + (w - overlay.width) / 2, y + (ROW_H - overlay.height) / 2 + 1)
@@ -1910,27 +1938,83 @@ def recipe_category(canvas, y, w, name):
     canvas.draw(minus, w - 6 - 10 - minus.width / 2, y + (CATEGORY_H - minus.height) / 2)
 
 
-def recipe_list(canvas, x, y, bags):
-    """CraftingPage.RecipeList at (x, y), scrolled to the top."""
+def divider_row(canvas, x, y, h):
+    """ProfessionsRecipeListDividerTemplate at the height UI/RecipeList.lua gives it: PROFESSIONS_CATEGORY_UNLEARNED
+    at BOTTOMLEFT (10, 10) and the Options_HorizontalDivider rule under it."""
+    ui = canvas.ui
+    bottom = y + h
+    canvas.text(x + 10, bottom - 10 - 13, "Unlearned", F_DIVIDER, box_height=13)
+    rule = ui.atlas("Options_HorizontalDivider")
+    canvas.draw(rule, x + 5, bottom - 5 - 2, 250, 2, NORMAL)
+    canvas.draw(rule, x + 5, bottom - 5 - 2, 250, 2, (*NORMAL, 0.5), blend="ADD")
+
+
+# UI/RecipeList.lua SORT_KEYS for the orders the scenes draw, with SortRecipes' name and ID tie-break.
+SORT_KEYS = {
+    "skill": lambda recipe_id: (describe(recipe_id)["thresholds"] or [math.inf])[0],
+    "cost": lambda recipe_id: (
+        math.inf if describe(recipe_id)["perSkillUp"] is None else describe(recipe_id)["perSkillUp"]
+    ),
+}
+
+
+def default_rows():
+    """The client's own list at the default order: Blizzard's categories with their recipes under them."""
+    rows = []
+    for name, recipes in LEATHERWORKING_CATEGORIES:
+        rows.append(("category", name))
+        rows += [("recipe", recipe_id, None) for recipe_id in recipes]
+        rows.append(("padding", None))
+    return rows
+
+
+def sorted_rows(sort_mode, unlearned=()):
+    """UI/RecipeList.lua Flat: the learned recipes in the chosen order, then the unlearned ones (the Lua scene's,
+    in the default skill order) under the divider."""
+    key = SORT_KEYS[sort_mode]
+    learned = sorted(LEARNED, key=lambda r: (key(r), recipe_name(r).lower(), r))
+    rows = [("recipe", recipe_id, None) for recipe_id in learned]
+    if unlearned:
+        rows.append(("divider", 70 if learned else 30))
+        ordered = sorted(
+            unlearned,
+            key=lambda u: (math.inf if u["start"] is None else u["start"], u["name"].lower(), u["recipeID"]),
+        )
+        rows += [("recipe", u["recipeID"], u) for u in ordered]
+    return rows
+
+
+def recipe_list(canvas, x, y, bags, rows):
+    """CraftingPage.RecipeList at (x, y), scrolled to the top, drawing `rows` (default_rows or sorted_rows)."""
     ui = canvas.ui
     canvas.draw(ui.atlas("Professions-background-summarylist"), x, y, LIST_W, LIST_H)
     filter_x, _, _, _ = filter_dropdown(canvas, x + LIST_W - 8, y + 9)
     search_box(canvas, x + 13, y + 8, filter_x - 4 - (x + 13))
     box_x, box_y, box_w = x + 8, y + 35, LIST_W - 8 - 20
     box_h = LIST_H - 35 - 5
-    rows = ui.canvas(box_w, box_h)
+    rows_canvas = ui.canvas(box_w, box_h)
     row_w = box_w - ROW_PAD
     top = ROW_PAD
-    for name, recipes in LEATHERWORKING_CATEGORIES:
-        if top < box_h:
-            recipe_category(rows, top, row_w, name)
-        top += CATEGORY_H + CATEGORY_TOP_PAD + 2 * ROW_GAP
-        for recipe_id in recipes:
+    indent = 0
+    for row in rows:
+        kind = row[0]
+        if kind == "category":
             if top < box_h:
-                recipe_row(rows, TREE_INDENT, top, row_w - TREE_INDENT, recipe_id, bags)
+                recipe_category(rows_canvas, top, row_w, row[1])
+            top += CATEGORY_H + CATEGORY_TOP_PAD + 2 * ROW_GAP
+            indent = TREE_INDENT  # a recipe sits under its category
+        elif kind == "padding":
+            top += CATEGORY_BOTTOM_PAD + ROW_GAP
+            indent = 0
+        elif kind == "divider":
+            if top < box_h:
+                divider_row(rows_canvas, 0, top, row[1])
+            top += row[1] + ROW_GAP
+        else:
+            if top < box_h:
+                recipe_row(rows_canvas, indent, top, row_w - indent, row[1], bags, row[2])
             top += ROW_H + ROW_GAP
-        top += CATEGORY_BOTTOM_PAD + ROW_GAP
-    canvas.paste(rows, box_x, box_y)
+    canvas.paste(rows_canvas, box_x, box_y)
     minimal_scrollbar(canvas, box_x + box_w, box_y, box_h, visible=box_h / (top + ROW_PAD - ROW_GAP))
 
 
@@ -1956,16 +2040,6 @@ def rank_bar(canvas, x, y, name, skill, max_skill):
     canvas.draw(background, bx + (23 - background.width) / 2, by + (23 - background.height) / 2)
     # The -2x member's override (50) is in 2x canvas units; the 1x member's is the real 25.
     canvas.draw(ui.atlas("common-icon-chatlink"), bx - 1, by - 1, 25, 25)
-    # UI/RecipeList.lua's list options button mirrors it at the bar's LEFT (2, -4), with the addon's icon at 15.
-    ox, oy = options_button_origin(x, y)
-    canvas.draw(background, ox + (23 - background.width) / 2, oy + (23 - background.height) / 2)
-    canvas.draw(ui.texture(IDENTITY_ICON), ox + 4, oy + 4, 15, 15)
-
-
-def options_button_origin(bar_x, bar_y):
-    """The list options button's top left for a rank bar at (bar_x, bar_y): 23 square, its RIGHT at the bar's LEFT
-    (2, -4)."""
-    return bar_x + 2 - 23, bar_y + 9 + 4 - 23 / 2
 
 
 def schematic(canvas, x, y, recipe_id, bags=BAGS):
@@ -2113,13 +2187,13 @@ def frame_art(canvas, fx, fy):
     extend_art(canvas, "Profession-Background-Template2", fx + 3, fy + 21, FRAME_W - 8, 570, TEMPLATE_ART)
 
 
-def professions_frame(ui, bags=BAGS):
+def professions_frame(ui, bags=BAGS, rows=None):
     """The Leatherworking window at SKILL with SELECTED selected and HOVERED under the cursor."""
     m = FRAME_MARGIN
     canvas = ui.canvas(FRAME_W + m + TABS_MARGIN, FRAME_H + 2 * m)
     fx, fy = m, m
     frame_art(canvas, fx, fy)
-    recipe_list(canvas, fx + LIST_X, fy + LIST_Y, bags)
+    recipe_list(canvas, fx + LIST_X, fy + LIST_Y, bags, default_rows() if rows is None else rows)
     schematic(canvas, fx + LIST_X + LIST_W + SCHEMATIC_GAP, fy + LIST_Y, SELECTED, bags)
     create_controls(canvas, fx, fy, craftable_count(SELECTED, bags))
     profession_tabs(canvas, fx, fy, "Leatherworking")
@@ -2133,12 +2207,11 @@ def beside_window(ui):
     return FRAME_MARGIN + FRAME_W + ui.atlas("common-sidetab").width + 4, FRAME_MARGIN + 60
 
 
-def window_layers(ui, bags=BAGS):
-    return [(professions_frame(ui, bags), 0, 0), (recipe_tooltip(ui, HOVERED), *beside_window(ui))]
+def window_layers(ui, bags=BAGS, rows=None):
+    return [(professions_frame(ui, bags, rows), 0, 0), (recipe_tooltip(ui, HOVERED), *beside_window(ui))]
 
 
-# UI/RecipeList.lua's OptionsMenu at its defaults, matching the list drawn under it, with Sort recipes open.
-# ForeverCore.ContextMenu opens at the cursor, which rests on the button, and the submenu cascades beside its row.
+# Core/Core.lua ns.SORT_OPTIONS and UI/RecipeList.lua AddFilterMenu's section, at its defaults.
 SORT_LABELS = (
     "Default",
     "Skill range start",
@@ -2150,28 +2223,31 @@ SORT_LABELS = (
 
 
 def list_options_layers(ui):
+    """The crafting page's Filter menu open over the default list. Camelot's Professions.SetupFilterMenu adds Has
+    skill up, Have Materials and Slots (Blizzard_ProfessionsTemplates/Camelot/Blizzard_Professions.lua);
+    UI/RecipeList.lua AddFilterMenu appends SkillUp's section through Menu.ModifyMenu.
+    WowStyle1FilterDropdownTemplate (Mainline family) opens the menu in MenuStyle1 with its TOPLEFT at the
+    dropdown's BOTTOMLEFT (6, 2)."""
     m = FRAME_MARGIN
-    ox, oy = options_button_origin(m + 110, m + 40)
-    root, root_rects = context_menu(
+    menu, _ = context_menu(
         ui,
         [
-            MenuTitle("SkillUp Forever"),
+            MenuCheckbox("Has skill up", checked=False),
+            MenuCheckbox("Have Materials", checked=False),
+            MenuButton("Slots", submenu=True),
+            MenuDivider(),
             MenuCheckbox("List unlearned recipes", checked=False),
             MenuCheckbox("Only buffs for your level", checked=False),
-            MenuButton("Sort recipes", submenu=True, hover=True),
+            MenuTitle("Sort recipes"),
+            *(MenuRadio(label, selected=label == "Default") for label in SORT_LABELS),
             MenuButton("Unlearned recipe order", submenu=True),
-            MenuDivider(),
-            MenuButton("All SkillUp settings"),
         ],
     )
-    sort, _ = context_menu(ui, [MenuRadio(label, selected=label == "Default") for label in SORT_LABELS])
+    filter_w = ui.canvas(1, 1).text_width("Filter", F_NORMAL) + 60  # filter_dropdown's width
+    filter_x = m + LIST_X + LIST_W - 8 - filter_w
+    filter_bottom = m + LIST_Y + 9 + 18
     margin = 12  # context_menu's canvas margin around the menu
-    menu_x, menu_y = ox + 12 - margin, oy + 12 - margin
-    _, row_y, _, _ = root_rects["rows"][3]
-    menu_l, _, menu_w, _ = root_rects["menu"]
-    sub_x = menu_x + menu_l + menu_w - margin
-    sub_y = menu_y + row_y - margin - 8
-    return [(professions_frame(ui), 0, 0), (root, menu_x, menu_y), (sort, sub_x, sub_y)]
+    return [(professions_frame(ui), 0, 0), (menu, filter_x + 6 - margin, filter_bottom - 2 - margin)]
 
 
 def full_bags():
@@ -3226,6 +3302,8 @@ def main():
     scene(ui, [(recipe_tooltip(ui, HOVERED), 0, 0)]).save(OUT / "tooltip.png")
     scene(ui, list_options_layers(ui)).save(OUT / "list-options.png")
     data = lua_scene(ui)
+    scene(ui, window_layers(ui, rows=sorted_rows("cost"))).save(OUT / "window-sorted.png")
+    scene(ui, window_layers(ui, rows=sorted_rows("skill", data["unlearned"]))).save(OUT / "window-unlearned.png")
     scene(ui, [(route_frame(ui, lua_scene(ui, buy_reagents=True, lose_prices=True)), 0, 0)]).save(
         OUT / "route-unknown-cost.png"
     )
