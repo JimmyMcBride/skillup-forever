@@ -737,6 +737,9 @@ function Client.load(options)
 		-- Vanilla only: the Mainline MerchantFrame's MerchantFrameTab1/2 inherit PanelTabButtonTemplate (#437).
 		CharacterFrameTabButtonTemplate = true,
 	}
+	-- ForeverCore's API hub makes one hidden frame per Subscribe and runs its burst from that frame's OnUpdate; the
+	-- frames made while a Subscribe runs are listed here, and Advance runs their OnUpdate.
+	local hubFrames, subscribing = {}, false
 	G.CreateFrame = function(_, name, parent, template)
 		if type(template) == "string" then
 			for inherited in template:gmatch("[^,]+") do
@@ -752,6 +755,9 @@ function Client.load(options)
 		end
 		local frame = NewFrame(name, parent)
 		frame.template = template
+		if subscribing then
+			hubFrames[#hubFrames + 1] = frame
+		end
 		-- NumericInputSpinnerTemplate's XML gives its box the two arrow buttons and their wheel catcher.
 		if template == "NumericInputSpinnerTemplate" then
 			frame.IncrementButton = NewFrame(nil, frame)
@@ -1056,8 +1062,11 @@ function Client.load(options)
 	end
 
 	local timers = {}
+	-- The client caches GetTime per rendered frame, so it differs between frames even when no seconds passed:
+	-- ForeverCore's hub dispatches a burst from an OnUpdate once GetTime has moved.
+	local steps = 0
 	G.GetTime = function()
-		return c.now
+		return c.now + steps * 1e-6
 	end
 	-- The mouse cursor in physical pixels; a drag divides it by the dragged area's effective scale.
 	G.GetCursorPosition = function()
@@ -1076,9 +1085,11 @@ function Client.load(options)
 		end,
 	}
 
-	-- Moves the clock on and runs the timers that came due, earliest first; Advance(0) is the next frame.
+	-- Moves the clock on and runs the timers that came due, earliest first, then the OnUpdate of the shown
+	-- API hub frames; Advance(0) is the next frame.
 	function c.Advance(seconds)
 		c.now = c.now + seconds
+		steps = steps + 1
 		while true do
 			local due
 			for index, timer in ipairs(timers) do
@@ -1087,9 +1098,15 @@ function Client.load(options)
 				end
 			end
 			if not due then
-				return
+				break
 			end
 			table.remove(timers, due).fn()
+		end
+		for _, frame in ipairs({ unpack(hubFrames) }) do
+			local update = frame:GetScript("OnUpdate")
+			if update and frame:IsShown() then
+				update(frame, seconds)
+			end
 		end
 	end
 
@@ -1960,6 +1977,20 @@ function Client.load(options)
 	c.Fire("ADDON_LOADED", "ForeverCore")
 	-- Frames made so far belong to ForeverCore; the addon's own start at the next index.
 	c.coreFrames = #c.frames
+	local kit = G.ForeverCore.APIKit
+	local newHub = kit.Hub
+	function kit.Hub(...)
+		local hub = newHub(...)
+		local subscribe = hub.Subscribe
+		function hub.Subscribe(...)
+			subscribing = true
+			local ok, unsubscribe = pcall(subscribe, ...)
+			subscribing = false
+			assert(ok, unsubscribe)
+			return unsubscribe
+		end
+		return hub
+	end
 	c.host = G.ForeverCore.TrackerHost
 	if c.host then
 		local attach = c.host.Attach
