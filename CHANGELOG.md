@@ -16,6 +16,10 @@ optional `### For addon authors` subsection after a version's player bullets.
 
 - **Working Overtime estimates use the measured multiplier.** With the estimate on, yellow and green skill-up chances rise by 4% of the base chance per rank, up 20% at 5/5. A log of 408 crafts at 5/5 fits this reading and includes a miss the additive estimate called certain; levels 1 to 4 remain extrapolated. The estimate stays off by default, so chances use the base formula. Thanks to jp7312 for the crafts log.
 
+### Fixed
+
+- **Expert Tailoring routes no longer send players to Timothy Worthington.** Forever's Timothy Worthington trains Tailoring to Artisan but not Expert, so Expert steps now name only trainers who teach that rank. He stays a valid Artisan trainer, and Expert routes still find a trainer for either faction. Thanks to okaybumble for the report.
+
 ### For addon authors
 
 - API minor 18 adds `chanceMultiplier` to `RecipeSkill`, the factor the Working Overtime estimate applies. `chanceBonus` keeps its released percentage-point meaning for older callers.
