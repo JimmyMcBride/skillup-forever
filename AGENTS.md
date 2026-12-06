@@ -70,6 +70,20 @@ A change's player-facing notes go in `changes/<issue>.md`; only the release comm
   `diagnostics.globals`. A scalar `select(...)` in last position is parenthesized or carries `-- multi-value: reason`.
 - Before cleanup, dead-code or refactoring work, read the live roots and settled shapes in `.sloppatrol/instructions.md`.
 
+## Core flows
+
+The flows players rely on, each walked by a scenario that must stay green (WFA-41). A change to
+how one behaves ships as a CurseForge beta first.
+
+- One left click on a recipe row selects it in the Professions window under every SkillUp sort, and the window stays open: `tests/sim/sorted_select_scenario.lua`
+- After a recipe-row click, Create crafts the selected recipe (a single craft or Create All) and bag items stay usable: `tests/sim/craft_then_use_scenario.lua`
+- Recipe rows show the skill-up chance in the difficulty colour (orange, yellow, green, grey): `tests/sim/row_chance_scenario.lua`
+- The levelling route page plans the steps to the target skill, and clicking a step opens its recipe on the crafting page: `tests/sim/show_recipe_scenario.lua`
+- The tracker's reagent shopping section lists what to buy and opens the target profession: `tests/sim/tracker_menu_scenario.lua`
+- Bag and bank items use and sell normally after SkillUp's tooltips and the free first bank tab purchase: `tests/sim/bag_item_use_scenario.lua`
+- With the gamepad interface on, SkillUp's menus (the route's profession picker) leave focus to the game's gamepad frame manager, untainted: `tests/sim/gamepad_menus_scenario.lua`
+- With the gamepad interface on, Blizzard's own Filter menu is left to the game, without SkillUp's entries: `tests/sim/gamepad_filter_scenario.lua`
+
 ## Waivers
 
 WFA-38 exception: `UI/RecipeList.lua` replaces the data provider of Blizzard's own recipe list to sort and filter it,
