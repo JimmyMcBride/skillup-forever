@@ -133,12 +133,14 @@ function Model.Color(t, skill)
 	return "grey"
 end
 
--- The bonus a Legacy talent gives every yellow and green chance, in percentage points. It is state
--- rather than an argument so every route, plan and row that asks Chance sees the same talent; orange
+-- The Working Overtime estimate as a fraction of the base chance: the client's curve gives 4 per rank, and 408
+-- logged rank-5 crafts fit the server scaling a yellow or green chance by 1.2 rather than adding 20 points (#741).
+-- It is state rather than an argument so every route, plan and row that asks Chance sees the same talent; orange
 -- stays certain and grey stays impossible, since a grey recipe can give no skill-up to improve.
 local chanceBonus = 0
 local chanceRevision = 0
--- Sets that bonus; returns whether it changed, so a reader on a game event only refreshes on a real change.
+-- Sets the estimate in the legacy probability-point unit, where 0.04 is four points per rank; Chance applies it as
+-- a multiplier of 1 + bonus. Returns whether it changed, so a reader on a game event only refreshes on a real change.
 ---@param bonus number
 ---@return boolean changed
 function Model.SetChanceBonus(bonus)
@@ -151,10 +153,16 @@ function Model.SetChanceBonus(bonus)
 	return changed
 end
 
--- The current bonus in the same unit SetChanceBonus takes: a probability, where 0.04 is four points.
+-- The current estimate in the same unit SetChanceBonus takes: a probability, where 0.04 is four points.
 ---@return number
 function Model.ChanceBonus()
 	return chanceBonus
+end
+
+-- The current estimate as the factor Chance applies to a yellow or green base chance: 1.2 at five ranks.
+---@return number
+function Model.ChanceMultiplier()
+	return 1 + chanceBonus
 end
 
 ---@return integer
@@ -177,7 +185,7 @@ function Model.Chance(t, skill)
 	if skill >= t[4] then
 		return 0
 	end
-	return math.min(1, (t[4] - skill) / (t[4] - t[2]) + chanceBonus)
+	return math.min(1, (t[4] - skill) / (t[4] - t[2]) * Model.ChanceMultiplier())
 end
 
 ---@param thresholds number[]?

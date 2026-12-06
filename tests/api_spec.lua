@@ -66,7 +66,7 @@ local c = Client.load({
 })
 local ns, API = c.ns, c.G.SkillUpForever.API
 equal(API.version, 1, "version 1")
-equal(API.minor, 17, "minor 17 publishes the SkillUp tab opener")
+equal(API.minor, 18, "minor 18 publishes the Working Overtime multiplier")
 -- Publishing is discovery, not an API change (#594): the suite lists the addon with the API's own version and minor.
 local published
 for _, entry in ipairs(c.G.ForeverCore.APIKit.Addons()) do
@@ -75,7 +75,7 @@ for _, entry in ipairs(c.G.ForeverCore.APIKit.Addons()) do
 	end
 end
 equal(published and published.version, 1, "the suite list carries the API's version")
-equal(published and published.minor, 17, "and its minor")
+equal(published and published.minor, 18, "and its minor")
 
 equal(published and published.api, API, "and the addon's own API table")
 -- Nothing to answer says why, so a caller can tell "ask again later" from "there is nothing to ask about".
@@ -158,13 +158,15 @@ equal(skill.yellow, 140, "RecipeSkill reports the yellow band")
 equal(skill.green, 155, "RecipeSkill reports the green band")
 equal(skill.grey, 165, "RecipeSkill reports the grey band")
 equal(skill.chanceBonus, 0, "RecipeSkill reports no Working Overtime bonus by default")
+equal(skill.chanceMultiplier, 1, "RecipeSkill reports no Working Overtime multiplier by default")
 skill.orange = 1
 equal(API.RecipeSkill(GLOVES).orange, 125, "RecipeSkill returns a fresh table")
 local noSkill, noSkillReason = API.RecipeSkill(999999)
 equal(noSkill, nil, "an unknown recipe has no skill bands")
 equal(noSkillReason, "none", "and says there is nothing to answer")
 ns.Model.SetChanceBonus(0.1)
-equal(API.RecipeSkill(GLOVES).chanceBonus, 10, "RecipeSkill expresses the Working Overtime bonus in percentage points")
+equal(API.RecipeSkill(GLOVES).chanceBonus, 10, "RecipeSkill keeps the legacy bonus in percentage points")
+equal(API.RecipeSkill(GLOVES).chanceMultiplier, 1.1, "RecipeSkill also reports the multiplier the estimate applies")
 ns.Model.SetChanceBonus(0)
 local characterKey = ns.CharacterKey()
 local characters = API.Characters()

@@ -252,9 +252,9 @@ local function LoadDB()
 		loaded.reagentTooltip = "off"
 		loaded.reagentTooltipOffSeen = true
 	end
-	-- The Working Overtime estimate was saved on for everyone without a choice, and whether the server adds the
-	-- talent's bonus as points or multiplies by it is unconfirmed, so it goes off once for every player. A saved off
-	-- stays off, and turning it back on afterwards sticks (#741).
+	-- The Working Overtime estimate was saved on for everyone without a choice, and it is fitted from one
+	-- character's rank-5 log while the lower ranks are extrapolated, so it goes off once for every player. A saved
+	-- off stays off, and turning it back on afterwards sticks (#741).
 	if loaded.workingOvertimeOffSeen ~= true then
 		loaded.includeWorkingOvertime = false
 		loaded.workingOvertimeOffSeen = true
@@ -375,13 +375,14 @@ local function LoadDB()
 	ns.db = loaded
 end
 
--- Working Overtime, Legacy node 110290 (talent 1225451): the client data gives 4 per rank (curve 97508) but not
--- how the server combines it with the base chance. The optional estimate, off by default, adds 4 percentage
--- points per detected rank; that additive reading is unverified (#741).
+-- Working Overtime, Legacy node 110290 (talent 1225451): the client data gives 4 per rank (curve 97508). A log of
+-- 408 rank-5 crafts fits the server multiplying a yellow or green chance by 1.2 rather than adding 20 points
+-- (#741); the lower ranks are extrapolated. The optional estimate, off by default, applies 1.04 per detected rank
+-- multiplicatively.
 local WORKING_OVERTIME_NODE = 110290
 local WORKING_OVERTIME_TREE = 1187
 local WORKING_OVERTIME_MAX_RANKS = 5
-local WORKING_OVERTIME_PER_POINT = 0.04
+local WORKING_OVERTIME_PER_RANK = 0.04
 
 -- The points this character has spent in Working Overtime, 0 when the client cannot read the tree. The rank
 -- lives in the Legacy talent config, which is where this client keeps it; there is no spell or aura to read.
@@ -411,19 +412,19 @@ end
 
 -- Keep the detected rank even when its estimate is excluded; only an applied change invalidates chances.
 ---@return boolean changed
-local function ReadChanceBonus()
+local function ReadChanceEstimate()
 	ns.workingOvertimeRank = WorkingOvertimePoints()
 	if not (ns.Model and ns.Model.SetChanceBonus) then
 		return false
 	end
-	local bonus = ns.db.includeWorkingOvertime and ns.workingOvertimeRank * WORKING_OVERTIME_PER_POINT or 0
+	local bonus = ns.db.includeWorkingOvertime and ns.workingOvertimeRank * WORKING_OVERTIME_PER_RANK or 0
 	return ns.Model.SetChanceBonus(bonus)
 end
 
 ---@param enabled boolean
 function ns.SetIncludeWorkingOvertime(enabled)
 	ns.db.includeWorkingOvertime = enabled == true
-	if ReadChanceBonus() then
+	if ReadChanceEstimate() then
 		ns.Changed("talents")
 	end
 end
@@ -1154,12 +1155,12 @@ ns.OnFilesLoaded(function()
 	-- command silent (#866).
 	ns.RegisterSettings()
 	ns.NoteBuild()
-	ReadChanceBonus()
+	ReadChanceEstimate()
 	ns.InitCatalogue()
 	ns.WhenEvent("TRADE_SKILL_LIST_UPDATE", NoteProfessionName)
 	ns.WhenEvent("SKILL_LINES_CHANGED", ForgetDroppedProfessions)
 	local function TalentChanged()
-		if ReadChanceBonus() then
+		if ReadChanceEstimate() then
 			return "talents"
 		end
 	end

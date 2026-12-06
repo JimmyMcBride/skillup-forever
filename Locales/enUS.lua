@@ -108,8 +108,8 @@ L["These chances assume the stated skill-up rates, prices, availability and deli
 	"These chances assume the stated skill-up rates, prices, availability and delivery of later purchases."
 
 L["Include Working Overtime estimate"] = "Include Working Overtime estimate"
-L["Adds an estimated 4 percentage points per Working Overtime rank to yellow and green skill-up chances. Whether the game adds the talent's bonus as points or multiplies the chance by it is not confirmed yet, so this starts off and chances use the base formula."] =
-	"Adds an estimated 4 percentage points per Working Overtime rank to yellow and green skill-up chances. Whether the game adds the talent's bonus as points or multiplies the chance by it is not confirmed yet, so this starts off and chances use the base formula."
+L["Raises yellow and green skill-up chances by 4% of the base chance per Working Overtime rank, for a 20% increase at five ranks. It fits 408 logged crafts at five ranks; the lower ranks are an estimate. This starts off, so chances use the base formula."] =
+	"Raises yellow and green skill-up chances by 4% of the base chance per Working Overtime rank, for a 20% increase at five ranks. It fits 408 logged crafts at five ranks; the lower ranks are an estimate. This starts off, so chances use the base formula."
 
 L["Route-wide starting chance (required, no default)"] = "Route-wide starting chance (required, no default)"
 L["Adaptive continuation"] = "Adaptive continuation"

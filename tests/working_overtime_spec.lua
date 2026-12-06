@@ -1,6 +1,6 @@
 -- Run from the repository root: luajit tests/working_overtime_spec.lua
--- Tests the optional additive estimate, not the server probability law. The estimate is off by default (#741); this
--- character turned it on after that default reached them.
+-- Tests the optional multiplier estimate fitted from 408 rank-5 crafts (#741), not the server probability law at the
+-- other ranks. The estimate is off by default; this character turned it on after that default reached them.
 local Client = dofile("tests/client.lua")
 local equal = Client.equal
 
@@ -41,11 +41,13 @@ end
 Spent(0)
 near(Model.Chance(thresholds, 48), 22 / 30, "no points")
 Spent(1)
-near(Model.Chance(thresholds, 48), 22 / 30 + 0.04, "one point")
+near(Model.Chance(thresholds, 48), 22 / 30 * 1.04, "one point")
 Spent(3)
-near(Model.Chance(thresholds, 48), 22 / 30 + 0.12, "three points")
+near(Model.Chance(thresholds, 48), 22 / 30 * 1.12, "three points")
 Spent(5)
-near(Model.Chance(thresholds, 48), 22 / 30 + 0.20, "five points")
+near(Model.Chance(thresholds, 48), 22 / 30 * 1.2, "five points")
+near(Model.Chance(thresholds, 46), 0.96, "an 80% base at five points becomes 96%, so a miss is possible")
+near(Model.Chance(thresholds, 69), 1 / 30 * 1.2, "a near-grey base scales instead of gaining points")
 near(Model.Chance(thresholds, 41), 1, "a yellow chance is capped at certainty")
 equal(Model.Chance(thresholds, 39), 1, "an orange recipe stays certain")
 equal(Model.Chance(thresholds, 70), 0, "a grey recipe stays impossible")
@@ -53,7 +55,7 @@ equal(Model.Chance(thresholds, 71), 0, "grey stays impossible past its range")
 
 -- No more than the node's five points count.
 Spent(7)
-near(Model.Chance(thresholds, 48), 22 / 30 + 0.20, "more points than the node has ranks")
+near(Model.Chance(thresholds, 48), 22 / 30 * 1.2, "more points than the node has ranks")
 
 -- The saved config changing and the spellbook changing both refresh the bonus.
 node.activeRank = 0
@@ -62,14 +64,14 @@ near(Model.Chance(thresholds, 48), 22 / 30, "the config event drops the bonus")
 node.activeRank = nil
 node.currentRank = 3
 c.Fire("SPELLS_CHANGED")
-near(Model.Chance(thresholds, 48), 22 / 30 + 0.12, "the current rank stands in for the active one")
+near(Model.Chance(thresholds, 48), 22 / 30 * 1.12, "the current rank stands in for the active one")
 
 -- Constants names the tree when the client has it; 1187 is only the fallback.
 c.G.Constants = { LegacyConsts = { LEGACY_TREE_PROFESSIONS_ID = 999 } }
 c.traitConfigs[999] = CONFIG
 node.currentRank = 1
 c.Fire("TRAIT_NODE_CHANGED", WORKING_OVERTIME_NODE)
-near(Model.Chance(thresholds, 48), 22 / 30 + 0.04, "the tree comes from Constants when it is there")
+near(Model.Chance(thresholds, 48), 22 / 30 * 1.04, "the tree comes from Constants when it is there")
 c.G.Constants = nil
 
 -- The saved option gates the estimate, while the producer keeps reading the actual rank.
@@ -108,13 +110,17 @@ for _, rank in ipairs({ 0, 1, 5 }) do
 	local invalidations = stale.plans or 0
 	c.SetSetting("includeWorkingOvertime", true)
 	equal(ns.workingOvertimeRank, rank, "enabling rereads the client rank")
-	near(Model.Chance(thresholds, 60), 1 / 3 + rank * 0.04, "on applies detected rank")
+	near(Model.Chance(thresholds, 60), 1 / 3 * (1 + rank * 0.04), "on applies detected rank")
 	equal(Model.ChanceRevision(), offRevision + (rank > 0 and 1 or 0), "on chance revision")
 	if rank > 0 then
 		assert(Model.CostPerSkillUp(100, Model.Chance(thresholds, 60)) < baseCost, "cost uses selected estimate")
 		local route = Model.PlanRoute(snapshot)
-		assert(route.expectedCost < baseRoute.expectedCost, "route cost uses selected estimate")
-		assert(route.segments[1].crafts < baseRoute.segments[1].crafts, "route crafts use selected estimate")
+		assert(route.expectedCost <= baseRoute.expectedCost, "route cost never rises with the estimate")
+		assert(route.segments[1].crafts <= baseRoute.segments[1].crafts, "route crafts never rise with the estimate")
+		if rank == 5 then
+			assert(route.expectedCost < baseRoute.expectedCost, "five points lower the route cost")
+			assert(route.segments[1].crafts < baseRoute.segments[1].crafts, "five points lower the route crafts")
+		end
 		equal(stale.plans, invalidations + 1, "producer invalidates plans")
 		for _, key in ipairs({ "trackedNeeds", "api", "recipeList" }) do
 			equal(stale[key], stale.plans, key .. " follows talents invalidation")

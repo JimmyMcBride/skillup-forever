@@ -536,8 +536,8 @@ L["Show route needs on item tooltips"] = "아이템 툴팁에 경로 필요 수�
 L["Show how much of an item your tracked routes still need. Turn this off to keep recipe details without the route line."] =
 	"추적 중인 경로에 아직 필요한 아이템 수량을 표시합니다. 이 설정을 끄면 경로 줄 없이 조제법 세부 정보를 볼 수 있습니다." -- mt
 
-L["Adds an estimated 4 percentage points per Working Overtime rank to yellow and green skill-up chances. Whether the game adds the talent's bonus as points or multiplies the chance by it is not confirmed yet, so this starts off and chances use the base formula."] =
-	"Working Overtime 등급마다 노란색 및 녹색 제조법의 숙련도 상승 확률에 추정치 4퍼센트포인트를 더합니다. 게임이 특성 보너스를 포인트로 더하는지 확률에 곱하는지 아직 확인되지 않아 기본으로 꺼져 있으며, 확률은 기본 공식을 사용합니다." -- mt
+L["Raises yellow and green skill-up chances by 4% of the base chance per Working Overtime rank, for a 20% increase at five ranks. It fits 408 logged crafts at five ranks; the lower ranks are an estimate. This starts off, so chances use the base formula."] =
+	"Working Overtime 등급마다 노란색 및 녹색 제조법의 숙련도 상승 확률이 기본 확률의 4%만큼 증가하며, 5등급에서는 20% 증가합니다. 이 추정치는 5등급에서 기록한 408회 제작과 맞으며, 낮은 등급은 추정치입니다. 기본으로 꺼져 있어 확률은 기본 공식을 사용합니다." -- mt
 L["Craft counts and shopping quantities are estimates. You may need more reagents."] =
 	"제작 횟수와 구매 수량은 추정치입니다. 재료가 더 필요할 수 있습니다." -- mt
 L["Include Working Overtime estimate"] = "Working Overtime 추정치 포함" -- mt

@@ -6,7 +6,7 @@ later, `ForeverCore.APIKit.Addons()` also lists the API.
 
 `version` changes only when a published member breaks: its arguments, the shape of its result or its meaning. An
 addition keeps `version` at 1 and raises `minor`, so check that a function exists before calling it. The current
-`minor` is 17; the history:
+`minor` is 18; the history:
 
 | minor | added |
 |---|---|
@@ -27,6 +27,7 @@ addition keeps `version` at 1 and raises `minor`, so check that a function exist
 | 15 | `RecipeSources`, the catalogue sources of a recipe's teaching item |
 | 16 | `RecipeSkill`, a recipe's four skill bands and the Working Overtime bonus |
 | 17 | `Open`, select SkillUp's tab on the open Professions window |
+| 18 | `RecipeSkill`'s `chanceMultiplier`, the factor the Working Overtime estimate applies |
 
 ## Not ready
 
@@ -144,10 +145,15 @@ can return `trainer` until QuestieDB's trainer records are read, then return the
 lists saved character keys, and `Knows(characterKey, recipeID)` reads a saved learned flag, returning
 `nil, "invalid"` for an unknown recipe or malformed key.
 
-`RecipeSkill(recipeID)` returns a fresh `{ orange, yellow, green, grey, chanceBonus }` record for a recipe SkillUp
-knows: the four base profession skill values the tooltip colours against, and the current Working Overtime bonus in
-percentage points, for example `10` for ten points. It returns `nil, "none"` for a recipe SkillUp does not know or
-one without usable thresholds.
+`RecipeSkill(recipeID)` returns a fresh `{ orange, yellow, green, grey, chanceBonus, chanceMultiplier }` record for a
+recipe SkillUp knows: the four base profession skill values the tooltip colours against, the current Working Overtime
+estimate, and its factor. New callers should prefer `chanceMultiplier`: multiply a yellow or green base chance by it,
+for example by `1.2` at five ranks, and leave orange and grey at `1` and `0`. `chanceBonus` keeps its released
+meaning for older callers: the legacy additive estimate in percentage points, for example `20` at five ranks. When
+`chanceMultiplier` is absent, a caller reading an older SkillUp should fall back to `chanceBonus`, which those
+versions mean as additive percentage points. Both report the estimate only when the player has turned it on; off
+means `chanceMultiplier` is `1` and `chanceBonus` is `0`. It returns `nil, "none"` for a recipe SkillUp does not know
+or one without usable thresholds.
 
 `RecipeSources(recipeID)` returns a fresh `{ itemID, vendors, quests, drops, world }` record for the item that
 teaches the recipe, from the same catalogue as SkillUp's tooltips. Vendors are `{ npcID, name, zone, usable }`,

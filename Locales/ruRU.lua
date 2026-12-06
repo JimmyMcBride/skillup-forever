@@ -562,8 +562,8 @@ L["Show route needs on item tooltips"] =
 L["Show how much of an item your tracked routes still need. Turn this off to keep recipe details without the route line."] =
 	"Показывает, сколько предметов ещё нужно для отслеживаемых маршрутов. Отключите, чтобы оставить сведения о рецептах без строки маршрута." -- mt
 
-L["Adds an estimated 4 percentage points per Working Overtime rank to yellow and green skill-up chances. Whether the game adds the talent's bonus as points or multiplies the chance by it is not confirmed yet, so this starts off and chances use the base formula."] =
-	"Добавляет оценочные 4 процентных пункта за каждый ранг Working Overtime к вероятности повышения навыка для жёлтых и зелёных рецептов. Пока не подтверждено, прибавляет ли игра бонус таланта как пункты или умножает на него вероятность, поэтому по умолчанию это отключено и вероятности считаются по базовой формуле." -- mt
+L["Raises yellow and green skill-up chances by 4% of the base chance per Working Overtime rank, for a 20% increase at five ranks. It fits 408 logged crafts at five ranks; the lower ranks are an estimate. This starts off, so chances use the base formula."] =
+	"Повышает вероятность получения очка навыка по жёлтым и зелёным рецептам на 4% от базовой вероятности за ранг Working Overtime, то есть на 20% при пяти рангах. Эта оценка соответствует 408 записанным изготовлениям при пяти рангах; низшие ранги экстраполированы. По умолчанию это отключено, поэтому вероятности считаются по базовой формуле." -- mt
 L["Craft counts and shopping quantities are estimates. You may need more reagents."] =
 	"Количество изготовлений и объёмы покупок приблизительны. Может потребоваться больше реагентов." -- mt
 L["Include Working Overtime estimate"] = "Учитывать оценку Working Overtime" -- mt

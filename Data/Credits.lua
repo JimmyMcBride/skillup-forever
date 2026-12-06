@@ -51,6 +51,7 @@ ns.Credits = {
 		{ name = "linhkawa", what = "The SkillUp tab stays under the profession tabs" },
 		{ name = "ratman-codes", what = "Working Overtime left out of chances by default" },
 		{ name = "jugg__", what = "Working Overtime left out of chances by default" },
+		{ name = "jp7312", what = "Working Overtime chance estimates use the fitted multiplier" },
 		{ name = "Joly0", what = "The SkillUp tab stays where it belongs" },
 		{ name = "Tinter", what = "The SkillUp tab stays where it belongs" },
 		{ name = "user_2z94vp7dvu2wcvai", what = "The SkillUp tab stays where it belongs" },

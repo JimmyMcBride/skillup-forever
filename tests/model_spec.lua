@@ -25,6 +25,11 @@ equal(Model.SetChanceBonus(0), false, "unchanged chance bonus does not invalidat
 equal(Model.ChanceRevision(), revision, "unchanged chance bonus keeps its revision")
 equal(Model.SetChanceBonus(1), true, "changed chance bonus invalidates snapshots")
 equal(Model.ChanceRevision(), revision + 1, "changed chance bonus advances its revision")
+Model.SetChanceBonus(0.2)
+near(Model.Chance({ 1, 40, 55, 70 }, 46), 0.96, "the estimate multiplies an 80% base")
+near(Model.Chance({ 1, 40, 55, 70 }, 69), 1 / 30 * 1.2, "and scales a near-grey base")
+equal(Model.Chance({ 1, 40, 55, 70 }, 39), 1, "orange stays certain with the estimate")
+equal(Model.Chance({ 1, 40, 55, 70 }, 70), 0, "grey stays impossible with the estimate")
 Model.SetChanceBonus(0)
 
 ns.Thresholds = { [2674] = { 125, 100, 107, 115 } }

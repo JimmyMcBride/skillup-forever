@@ -94,6 +94,7 @@ Credit for the reports and requests behind the addon.
 | linhkawa | The SkillUp tab stays under the profession tabs | CurseForge; comment 8745629; #807 |
 | [ratman-codes](https://github.com/ratman-codes) | Working Overtime left out of chances by default | GitHub; #741, PR #842 |
 | jugg__ | Working Overtime left out of chances by default | Discord; #741, PR #842 |
+| [jp7312](https://github.com/jp7312) | Working Overtime chance estimates use the fitted multiplier | GitHub; #741, comment 7441492632 |
 | Joly0 | The SkillUp tab stays where it belongs | CurseForge; comment 8738355; #807 |
 | Tinter | The SkillUp tab stays where it belongs | CurseForge; comment 8735245; #807 |
 | user_2z94vp7dvu2wcvai | The SkillUp tab stays where it belongs | CurseForge; comment 8735914; #807 |

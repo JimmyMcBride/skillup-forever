@@ -544,9 +544,10 @@ local STATS_METRIC = "recipes_observed_learned"
 -- `minor` rises with each addition within version 1 (1: Professions, Navigate and OpenRecipes; 2: ShoppingList;
 -- 3: each shopping row's target; 4: RequiredMaterials and SubComponents; 5: Subscribe and the not-ready reason;
 -- 6: IsTracked, SetTracked, ShoppingTrip, Professions limits and Stats);
--- 17: Open selects SkillUp's tab on the open Professions window.
+-- 17: Open selects SkillUp's tab on the open Professions window;
+-- 18: RecipeSkill adds chanceMultiplier, the factor the Working Overtime estimate applies.
 -- A caller checks a member before using it (docs/api.md).
-local API = { version = 1, minor = 17 }
+local API = { version = 1, minor = 18 }
 
 -- The same hub the addon queues its own changes through; api.Subscribe is ForeverCore's (docs/api.md).
 API.Subscribe = hub.Subscribe
@@ -1007,7 +1008,8 @@ function API.RecipeRequirement(recipeID)
 	return nil, "none"
 end
 
--- The four base skill bands the tooltip colours against, and the Working Overtime bonus in percentage points.
+-- The four base skill bands the tooltip colours against, the legacy Working Overtime bonus in percentage points, and
+-- the multiplier the estimate now applies. New callers prefer the multiplier; chanceBonus stays for older callers.
 ---@param recipeID integer
 ---@return SkillUpAPIRecipeSkill?, SkillUpAPIReason?
 function API.RecipeSkill(recipeID)
@@ -1027,6 +1029,7 @@ function API.RecipeSkill(recipeID)
 		green = thresholds[3],
 		grey = thresholds[4],
 		chanceBonus = ns.Model.ChanceBonus() * 100,
+		chanceMultiplier = ns.Model.ChanceMultiplier(),
 	}
 end
 

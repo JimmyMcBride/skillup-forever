@@ -520,8 +520,8 @@ L["Show route needs on item tooltips"] = "在物品提示中顯示路線需求" 
 L["Show how much of an item your tracked routes still need. Turn this off to keep recipe details without the route line."] =
 	"顯示追蹤路線還需要多少此物品。關閉後可保留配方詳情，但隱藏路線列。" -- mt
 
-L["Adds an estimated 4 percentage points per Working Overtime rank to yellow and green skill-up chances. Whether the game adds the talent's bonus as points or multiplies the chance by it is not confirmed yet, so this starts off and chances use the base formula."] =
-	"每一級Working Overtime為黃色和綠色配方的技能提升機率增加估算的4個百分點。遊戲是以百分點加上天賦加成還是以其倍乘機率尚未確認，因此預設關閉，機率使用基礎公式。" -- mt
+L["Raises yellow and green skill-up chances by 4% of the base chance per Working Overtime rank, for a 20% increase at five ranks. It fits 408 logged crafts at five ranks; the lower ranks are an estimate. This starts off, so chances use the base formula."] =
+	"Working Overtime每一級將黃色和綠色配方的技能提升機率提高基礎機率的4%，五級時提高20%。此估算與五級時記錄的408次製作相符，較低等級為推算值。此選項預設關閉，因此機率使用基礎公式。" -- mt
 L["Craft counts and shopping quantities are estimates. You may need more reagents."] =
 	"製作次數和採購數量均為估算。你可能需要更多材料。" -- mt
 L["Include Working Overtime estimate"] = "計入Working Overtime估算" -- mt

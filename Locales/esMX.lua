@@ -530,8 +530,8 @@ L["Show route needs on item tooltips"] = "Mostrar necesidades de las rutas en la
 L["Show how much of an item your tracked routes still need. Turn this off to keep recipe details without the route line."] =
 	"Muestra cuánto de un objeto necesitan todavía tus rutas seguidas. Desactívalo para conservar los detalles de recetas sin la línea de ruta." -- mt
 
-L["Adds an estimated 4 percentage points per Working Overtime rank to yellow and green skill-up chances. Whether the game adds the talent's bonus as points or multiplies the chance by it is not confirmed yet, so this starts off and chances use the base formula."] =
-	"Agrega una estimación de 4 puntos porcentuales por cada rango de Working Overtime a las probabilidades de subir habilidad con recetas amarillas y verdes. Aún no se ha confirmado si el juego suma la bonificación del talento como puntos o multiplica la probabilidad, así que empieza desactivado y las probabilidades usan la fórmula base." -- mt
+L["Raises yellow and green skill-up chances by 4% of the base chance per Working Overtime rank, for a 20% increase at five ranks. It fits 408 logged crafts at five ranks; the lower ranks are an estimate. This starts off, so chances use the base formula."] =
+	"Aumenta la probabilidad de subir habilidad con recetas amarillas y verdes en un 4% de la probabilidad base por rango de Working Overtime, un 20% con cinco rangos. Esta estimación coincide con 408 fabricaciones registradas con cinco rangos; los rangos inferiores son una extrapolación. Empieza desactivada, así que las probabilidades usan la fórmula base." -- mt
 L["Craft counts and shopping quantities are estimates. You may need more reagents."] =
 	"Las cantidades de fabricaciones y compras son estimaciones. Puede que necesites más componentes." -- mt
 L["Include Working Overtime estimate"] = "Incluir estimación de Working Overtime" -- mt
