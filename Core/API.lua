@@ -544,8 +544,9 @@ local STATS_METRIC = "recipes_observed_learned"
 -- `minor` rises with each addition within version 1 (1: Professions, Navigate and OpenRecipes; 2: ShoppingList;
 -- 3: each shopping row's target; 4: RequiredMaterials and SubComponents; 5: Subscribe and the not-ready reason;
 -- 6: IsTracked, SetTracked, ShoppingTrip, Professions limits and Stats);
--- a caller checks a member before using it (docs/api.md).
-local API = { version = 1, minor = 16 }
+-- 17: Open selects SkillUp's tab on the open Professions window.
+-- A caller checks a member before using it (docs/api.md).
+local API = { version = 1, minor = 17 }
 
 -- The same hub the addon queues its own changes through; api.Subscribe is ForeverCore's (docs/api.md).
 API.Subscribe = hub.Subscribe
@@ -931,6 +932,15 @@ function API.OpenRecipes(skillLineID)
 	end
 	ns.Print(string.format(L["Open %s from your spellbook."], profession.name))
 	return false
+end
+
+---@param pageID string?
+---@return boolean
+function API.Open(pageID)
+	if InCombatLockdown() or not ns.db or not ProfessionsFrame or not ProfessionsFrame:IsShown() then
+		return false
+	end
+	return ns.Pages.Select(pageID)
 end
 
 -- Read-only recipe and account-history surfaces. These return fresh tables so callers cannot mutate the planner's

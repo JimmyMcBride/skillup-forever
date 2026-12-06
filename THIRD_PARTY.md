@@ -65,7 +65,7 @@ Credit for the reports and requests behind the addon.
 | Declan_Does | Routes keep their recipes while you craft | CurseForge; comment 8779587; #978 |
 | thetruekritze | Shopping lists count down as you craft | CurseForge; comment 8778238; #978 |
 | Aperolll | Recipe item price on unlearned tooltips | CurseForge; comment 8779323; #989 |
-| [b-morgan](https://github.com/b-morgan) | API for a recipe's skill bands | GitHub; #970 |
+| [b-morgan](https://github.com/b-morgan) | API for a recipe's skill bands and opening SkillUp from another window | GitHub; #970, #1134 |
 | kopuliak | Clear message when ForeverCore is out of date | CurseForge; comment 8766890; #953 |
 | [sn0rlacks](https://github.com/sn0rlacks) | Auctionator shopping lists sync again | GitHub; #922 |
 | woke3k | Auctionator shopping lists sync again | Discord; #918 |

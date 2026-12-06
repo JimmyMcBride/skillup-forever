@@ -71,6 +71,7 @@
 ---@field Professions fun(limits?: SkillUpAPIProfessionLimits): SkillUpAPIProfession[]?, SkillUpAPIReason? Most actionable first; nil, "loading" before the saved variables load, nil, "invalid" for a bad limit.
 ---@field Navigate fun(skillLineID: integer, stepIndex: integer): boolean
 ---@field OpenRecipes fun(skillLineID: integer): boolean
+---@field Open fun(pageID?: string): boolean Selects SkillUp's tab on the open Professions window.
 ---@field IsTracked fun(skillLineID: integer): boolean?, SkillUpAPIReason? nil, "loading" before the saved variables load.
 ---@field SetTracked fun(skillLineID: integer, tracked: boolean): boolean?, SkillUpAPIReason? True when it changed the setting; false for a bad or unchanged choice.
 ---@field ShoppingList fun(skillLineID?: integer): SkillUpAPIShoppingProfession[] Fresh copy for tracked routes; empty when no matching tracked route exists.

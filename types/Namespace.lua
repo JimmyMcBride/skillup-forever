@@ -895,7 +895,7 @@ SkillUpForeverDB = nil
 ---@field Register fun(spec: SkillUpPageSpec)
 ---@field Unlocked fun(fn: fun()): boolean
 ---@field Close fun(id: SkillUpPageID)
----@field Select fun(id: SkillUpPageID)
+---@field Select fun(id?: string): boolean
 ---@field Sync fun()
 ---@field SideTab fun(): ForeverProfessionTab?
 ---@field BottomTab fun(id: SkillUpPageID): Button?

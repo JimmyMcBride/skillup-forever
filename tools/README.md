@@ -53,6 +53,11 @@ is the second source only where it has facts: it records quests, so a lost rank 
 record, and every other kind says it carries nothing. `python3 tools/check_refresh_test.py` runs its rules
 and its dump.
 
+When the game itself made a change the guard calls a regression, such as a recipe whose reagents the client
+swapped, the refresh lands by hand: run `bump_pins.py` and the generators, run the guard against the committed
+`Data`, and show in the pull request the client's own rows at both builds (the wago.tools DB2 the generator read)
+that make the change. Once that data is on `main` the scheduled refresh diffs against it and passes.
+
 ## Generators
 
 The generator pins one Forever build (`BUILD`), caches downloads in `tools/.cache/`,

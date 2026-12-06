@@ -392,18 +392,21 @@ function ns.Pages.Sync()
 	Sync()
 end
 
----@param id string
+---@param id string?
+---@return boolean
 function ns.Pages.Select(id)
-	local spec = byID[id]
-	if spec and Enabled(spec) then
-		wanted = id
-		ns.SetLastSkillUpPage(id)
-		if ForeverCore.ProfessionTabs.Selected() == KEY then
-			Show(spec)
-		else
-			ForeverCore.ProfessionTabs.Select(KEY)
-		end
+	local spec = id == nil and Chosen() or byID[id]
+	if not spec or not Enabled(spec) then
+		return false
 	end
+	wanted = spec.id
+	ns.SetLastSkillUpPage(spec.id)
+	if ForeverCore.ProfessionTabs.Selected() == KEY then
+		Show(spec)
+	else
+		ForeverCore.ProfessionTabs.Select(KEY)
+	end
+	return true
 end
 
 -- Opening another profession can reuse an already shown native crafting page, so its OnShow never fires.

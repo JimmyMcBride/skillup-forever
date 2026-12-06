@@ -66,7 +66,7 @@ local c = Client.load({
 })
 local ns, API = c.ns, c.G.SkillUpForever.API
 equal(API.version, 1, "version 1")
-equal(API.minor, 16, "minor 16 publishes a recipe's skill bands")
+equal(API.minor, 17, "minor 17 publishes the SkillUp tab opener")
 -- Publishing is discovery, not an API change (#594): the suite lists the addon with the API's own version and minor.
 local published
 for _, entry in ipairs(c.G.ForeverCore.APIKit.Addons()) do
@@ -75,7 +75,7 @@ for _, entry in ipairs(c.G.ForeverCore.APIKit.Addons()) do
 	end
 end
 equal(published and published.version, 1, "the suite list carries the API's version")
-equal(published and published.minor, 16, "and its minor")
+equal(published and published.minor, 17, "and its minor")
 
 equal(published and published.api, API, "and the addon's own API table")
 -- Nothing to answer says why, so a caller can tell "ask again later" from "there is nothing to ask about".
@@ -460,6 +460,69 @@ equal(#c.opened, 0, "no state calls the protected profession opener")
 ns.Print = printMessage
 ns.OpenSkillLine = currentSkillLine
 c.G.ForeverCore.ProfessionTabs.ShowNative = showNative
+
+do
+	local client = Client.load({ boot = true })
+	local G = client.G
+	local api = G.SkillUpForever.API
+	local tabs = G.ForeverCore.ProfessionTabs
+	equal(api.Open("route"), false, "an unloaded Professions window refuses selection")
+	equal(tabs.Selected(), nil, "the unloaded window leaves the tab unselected")
+
+	local window = G.CreateFrame("Frame", "ProfessionsFrame", G.UIParent)
+	G.Professions = {
+		GetProfessionInfo = function()
+			return nil
+		end,
+	}
+	window.rightProfessionTabs = {}
+	window.RefreshRightTabs = function() end
+	local function RegisterPage(id, enabled)
+		local page = G.CreateFrame("Frame", nil, window)
+		page:Hide()
+		client.ns.Pages.Register({
+			id = id,
+			title = id,
+			page = page,
+			setting = function()
+				return enabled
+			end,
+		})
+		return page
+	end
+	local route = RegisterPage("route", true)
+	RegisterPage("gear", false)
+	local buffs = RegisterPage("buffs", true)
+
+	window:Hide()
+	equal(api.Open("route"), false, "a hidden Professions window refuses selection")
+	equal(window:IsShown(), false, "the API leaves the window hidden")
+	equal(tabs.Selected(), nil, "the hidden window leaves the tab unselected")
+	window:Show()
+	local db = client.ns.db
+	client.ns.db = nil
+	local opened = api.Open()
+	client.ns.db = db
+	equal(opened, false, "an open window refuses selection before saved variables load")
+	client.combat = true
+	equal(api.Open("route"), false, "combat refuses selection")
+	equal(tabs.Selected(), nil, "combat leaves the tab unselected")
+	client.combat = false
+	equal(api.Open("unknown"), false, "an unknown page refuses selection")
+	equal(api.Open("gear"), false, "a disabled page refuses selection")
+	equal(tabs.Selected(), nil, "invalid pages leave the tab unselected")
+
+	equal(api.Open(), true, "an omitted page defaults to the first enabled page")
+	equal(route:IsShown(), true, "the first enabled page is visible")
+	tabs.ShowNative()
+	equal(api.Open("buffs"), true, "an enabled page can be selected")
+	equal(tabs.Selected(), "skillup", "ForeverCore selects the SkillUp side tab")
+	equal(buffs:IsShown(), true, "the requested page is visible")
+	tabs.ShowNative()
+	equal(api.Open(), true, "an omitted page reopens the last used page")
+	equal(buffs:IsShown(), true, "the last used page is visible")
+	equal(#client.opened, 0, "the API never calls the protected profession opener")
+end
 
 -- The shopping list's trip button, started through its own function.
 local shoppingTrip = ns.ShoppingTrip

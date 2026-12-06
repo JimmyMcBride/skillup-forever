@@ -6,7 +6,7 @@ later, `ForeverCore.APIKit.Addons()` also lists the API.
 
 `version` changes only when a published member breaks: its arguments, the shape of its result or its meaning. An
 addition keeps `version` at 1 and raises `minor`, so check that a function exists before calling it. The current
-`minor` is 16; the history:
+`minor` is 17; the history:
 
 | minor | added |
 |---|---|
@@ -26,6 +26,7 @@ addition keeps `version` at 1 and raises `minor`, so check that a function exist
 | 14 | reserved |
 | 15 | `RecipeSources`, the catalogue sources of a recipe's teaching item |
 | 16 | `RecipeSkill`, a recipe's four skill bands and the Working Overtime bonus |
+| 17 | `Open`, select SkillUp's tab on the open Professions window |
 
 ## Not ready
 
@@ -118,6 +119,21 @@ route.
 If it is closed or another profession is open, it tells the player to open the requested profession from their
 spellbook and returns `false`. The client blocks addons from opening professions. Combat or an unknown profession
 returns `false`. It is a request for a player's click.
+
+`Open(pageID?)` selects SkillUp's side tab and returns `true`. Pass `"route"`, `"gear"` or `"buffs"` to select a
+page. Omit the ID to open the last page the player used, or the first enabled page if that page is unavailable.
+The caller must show Blizzard's Professions window first, since SkillUp never opens it. The function returns
+`false` in combat, before SkillUp's saved variables load, when the window is unloaded or hidden, when the
+requested page is unknown or disabled, or when no page is enabled.
+
+In a button's `OnClick`, after showing the Professions window:
+
+```lua
+local api = SkillUpForever and SkillUpForever.API
+if api and api.Open then
+	api.Open()
+end
+```
 
 `Recipes(skillLineID?)` returns sorted bundled recipe IDs, optionally filtered to one skill line. It returns
 `nil, "none"` when no matching profession exists. `Recipe(recipeID)` returns a fresh `{ skillLineID, output,

@@ -22,7 +22,7 @@ ns.Credits = {
 		{ name = "Declan_Does", what = "Routes keep their recipes while you craft" },
 		{ name = "thetruekritze", what = "Shopping lists count down as you craft" },
 		{ name = "Aperolll", what = "Recipe item price on unlearned tooltips" },
-		{ name = "b-morgan", what = "API for a recipe's skill bands" },
+		{ name = "b-morgan", what = "API for a recipe's skill bands and opening SkillUp from another window" },
 		{ name = "kopuliak", what = "Clear message when ForeverCore is out of date" },
 		{ name = "sn0rlacks", what = "Auctionator shopping lists sync again" },
 		{ name = "woke3k", what = "Auctionator shopping lists sync again" },

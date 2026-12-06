@@ -763,7 +763,7 @@
     },
     {
       "source": "UI/Pages.lua",
-      "sha256": "f59540db17efcfb32f4886b99915ff736231d3ec9abdffe01d744f79b4b64bb8",
+      "sha256": "ebcde82e3265ad445349c38bd3931bb1fd1223d7e55c26e54b46c9f53a342370",
       "review": "Reviewed CreateBottomTab, Sync, Show, CreateFrames and Register. Bottom tab titles come from page specs and PanelTabButtonTemplate. Pinned SharedUIPanelTemplates.xml supplies GameFontNormalSmall and GameFontHighlightSmall, but PanelTemplates selection changes disabled fonts in SharedUIPanelTemplates.lua. Caller-provided titles and selection-dependent fonts are excluded from this review; side tab wording is a tooltip. Reviewed ProfessionChanged, Show and Hide: only selection state and visibility change; tab titles and native font states remain unchanged. Reviewed #1088: pages enable mouse motion; no font, binding or phrase changes.",
       "bindings": []
     },
