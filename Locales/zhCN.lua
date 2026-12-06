@@ -4,8 +4,7 @@ if GetLocale() ~= "zhCN" then
 	return
 end
 local L = ns.L
-L["The recipe list sorts in place again, and one click selects a recipe."] =
-	"配方列表重新在原位排序，单击即可选中配方。" -- mt
+L["Four recipes use the reagents the game now asks for."] = "四个配方现在使用游戏要求的材料。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每个配方旁显示金钱。关闭后价格仍显示在配方鼠标提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行显示价格" -- mt

@@ -4,8 +4,8 @@ if GetLocale() ~= "esMX" then
 	return
 end
 local L = ns.L
-L["The recipe list sorts in place again, and one click selects a recipe."] =
-	"La lista de recetas vuelve a ordenarse en su lugar y un clic selecciona una receta." -- mt
+L["Four recipes use the reagents the game now asks for."] =
+	"Cuatro recetas usan los componentes que el juego pide ahora." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Muestra el dinero junto a cada receta. Si lo desactivas, los precios siguen en el tooltip de la receta." -- mt
 L["Show prices on recipe rows"] = "Mostrar precios en las filas de recetas" -- mt

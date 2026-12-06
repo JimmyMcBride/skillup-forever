@@ -10,6 +10,18 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.21.0] - 2026-12-06
+
+<!-- discord-image: docs/screenshots/route.png -->
+
+### Fixed
+
+- **Four recipes use the reagents the game now asks for.** SAF-T Tabs and the Engineering recipe that uses them take Linen Cloth instead of a Linen Cloak, and Skywall Souffle and Pincer Bites take Mild Spices instead of Simple Flour (Skywall Souffle also needs one Small Egg, not two), so their costs, routes and shopping lists follow the game.
+
+### For addon authors
+
+- API minor 17 adds `Open(pageID?)`, which selects SkillUp's tab (the route, gear or buffs page) on the open Professions window, for a button in another profession window. Thanks to b-morgan for the request (#1134).
+
 ## [1.20.0] - 2026-12-05
 
 <!-- discord-image: docs/screenshots/window-sorted.png -->
