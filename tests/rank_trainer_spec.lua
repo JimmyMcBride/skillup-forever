@@ -55,5 +55,15 @@ equal(table.concat(expert, ","), "3007,4212,7870", "Expert Leatherworking traine
 for _, artisan in ipairs({ 11097, 11098 }) do
 	equal(Teaches(165, artisan, 225), false, "Artisan trainer " .. artisan .. " does not teach Expert")
 end
+-- Timothy teaches Artisan Tailoring in Forever. Expert routes still have a trainer on each faction.
+local tailoring, timothy = 197, 11052
+local expertTailoring = {}
+for _, npcID in ipairs(Catalogue.Trainers(tailoring, 225)) do
+	expertTailoring[npcID] = true
+end
+equal(expertTailoring[timothy], nil, "Expert Tailoring never names Timothy Worthington (#1148)")
+equal(expertTailoring[1346], true, "Georgio Bolero still teaches Expert Tailoring")
+equal(expertTailoring[4576], true, "Josef Gregorian still teaches Expert Tailoring")
+equal(Teaches(tailoring, timothy, 300), true, "Timothy Worthington still teaches Artisan Tailoring")
 equal(checked > 0, true, "the shipped rank trainers were read")
 Client.report("rank_trainer_spec")

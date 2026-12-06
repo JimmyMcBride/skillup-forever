@@ -47,6 +47,9 @@ FOREVER_NODES = {
     566779: ("Heavy Thorium Vein", 186, 300, 248815),
     566786: ("Demonsage", 182, 300, 248821),
 }
+# The reported Expert Tailoring service is absent at Timothy Worthington in Forever (#1148).
+# Each row names an NPC, profession, and cap from the Classic Era source that Forever omits.
+FOREVER_TRAINER_CAPS_REMOVED = {(11052, 197, 225)}
 # Below this, a gathered item is a lucky find (gems in veins), not something to plan on.
 GATHER_CHANCE = 10
 # A creature's own part is a reagent, trade good or miscellaneous item; a potion, drink or recipe scroll is not.
@@ -249,7 +252,7 @@ def trainer_caps(trainer, teaches, rank_of):
     for entry, spell, _, skill, _, _ in trainable_rows(trainer):
         for taught in teaches.get(spell, ()):
             line_cap = rank_of.get(taught)
-            if line_cap and line_cap[0] == skill:
+            if line_cap and line_cap[0] == skill and (entry, *line_cap) not in FOREVER_TRAINER_CAPS_REMOVED:
                 caps[skill][entry].add(line_cap[1])
     if not caps:
         raise ValueError("No profession trainers resolved; leaving existing output untouched")
@@ -370,6 +373,7 @@ def render(data):
         "-- fishing_loot_template. Which item is a recipe scroll and which spell is a rank: wago.tools SpellEffect,",
         f"-- wow_classic_era {TEACH_BUILD}; gathering locks: wago.tools Lock, wow_classic_beta {BUILD}.",
         "-- Nodes new in WoW: Forever: FOREVER_NODES in tools/gen_sources.py (Wowhead tooltips, Warcraft Wiki).",
+        "-- Ranks a Forever trainer does not teach: FOREVER_TRAINER_CAPS_REMOVED in tools/gen_sources.py (#1148).",
         f"-- Localized node names: CMaNGOS tbc-db {TBCDB_COMMIT}, locales_gameobject.",
         "-- Neither QuestieDB nor AtlasLoot holds these; all else about a recipe's sources is read from them.",
         f"-- scrolls with named drops={len(data['drops'])}, world drops={len(data['world'])}.",
