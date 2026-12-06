@@ -10,6 +10,16 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.21.1] - 2026-12-06
+
+### Changed
+
+- **Working Overtime estimates use the measured multiplier.** With the estimate on, yellow and green skill-up chances rise by 4% of the base chance per rank, up 20% at 5/5. A log of 408 crafts at 5/5 fits this reading and includes a miss the additive estimate called certain; levels 1 to 4 remain extrapolated. The estimate stays off by default, so chances use the base formula. Thanks to jp7312 for the crafts log.
+
+### For addon authors
+
+- API minor 18 adds `chanceMultiplier` to `RecipeSkill`, the factor the Working Overtime estimate applies. `chanceBonus` keeps its released percentage-point meaning for older callers.
+
 ## [1.21.0] - 2026-12-06
 
 <!-- discord-image: docs/screenshots/route.png -->

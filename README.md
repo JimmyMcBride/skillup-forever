@@ -14,71 +14,69 @@ SkillUp Forever shows skill-up chances, recipe costs and colour thresholds in th
 
 ## Known limitations
 
-- Recipe colours come from the game, but a recipe you have not seen yet uses bundled thresholds that can be slightly off.
-- Trainer fees, requirements and drop chances come from Classic databases, as the game lists none until you visit.
-- Gathering nodes and corpses have no colour in the game, so theirs is an estimate.
+- Unseen recipes use bundled colour thresholds that can be slightly off.
+- Trainer fees, requirements and drops come from Classic databases, as the game lists none until you visit.
+- Gathering node and corpse colours are estimated.
 - Skill-up estimates include gear bonuses; whether the game counts them is unconfirmed.
-- Some Demonsage may show no required skill, as one of its two game objects lists none.
+- Some Demonsage may show no required skill, as one of its two objects lists none.
 - With the gamepad interface on, the recipe list keeps the game's own order.
-- Sorting the recipe list can block buying your free first bank tab; /reload, then open the bank again.
-- On non-English clients, herb and ore node tooltips may show no required skill, as the bundled node names are English.
+- Sorting the recipe list can block buying your free first bank tab. Run `/reload`, then open the bank again.
+- On non-English clients, herb and ore node tooltips may show no required skill because bundled node names are English.
 - Prices need an auction scan or a price addon; until then, steps show a price unknown.
-- Working Overtime's estimate raises skill-up chances by 4% of the base chance per rank, up 20% at 5/5, fitted from 408 crafts; lower ranks are extrapolated. It is off by default, so chances use the base formula.
-- With two professions tracked that share reagents, the shopping list can count the same bag items for both.
+- **Include Working Overtime estimate** is off by default. The estimate adds 4% of the base chance per rank. The 20% at rank five was fitted from 408 crafts. Lower ranks are extrapolated.
+- Two tracked professions that share reagents can count the same bag items twice.
 
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/demo.gif" width="640" alt="Leatherworking levelling from 48 to 60 in the Professions window"></p>
 
-From 48 to 60 each recipe's chance and cost update as your skill rises.
+Chances and costs update as your skill rises from 48 to 60.
 
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/window.png" width="640" alt="The Leatherworking window with SkillUp chances and costs alongside the recipe names, and a bracers tooltip with reagent prices and cost per skill-up"></p>
 
-SkillUp adds chances and costs to the recipe list. The bracers tooltip prices each reagent and values the Light Leather this character skins at its sale price.
+Recipe chances beside the names, and how the bracers' reagents are priced.
 
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/tooltip.png" width="640" alt="A recipe tooltip with the orange, yellow, green and grey thresholds on a bar, your skill marked, and each reagent's price and cost per skill-up"></p>
 
-The tooltip draws the thresholds on the game's bar, then each reagent's price and the cost per skill-up.
+The thresholds on the game's own bar, then each reagent's price and cost per skill-up.
 
 ## Features
 
-- **Recipe rows and tooltips** show skill-up chance, cost, colour thresholds and how many your bags can make.
-- **Sorting** orders recipes by difficulty range start, chance, cheapest skill-ups, highest craft profit or newest learned first; unlearned ones sort separately.
-- **Unlearned recipes** can sit under the learned ones, greyed and marked with their trainer or recipe item, and the search box and *Has skill up* filter narrow them. Click one to preview its read-only details in the crafting pane. Your route also shows them; right-click an unlearned step and choose **Preview recipe**.
-- **Buffs only** filters the list to the buffs you can use at your level.
-- **List options** sit at the bottom of the recipe list's Filter menu with mouse and keyboard: sorting, unlearned recipes, their order and buffs only, the same settings as in the SkillUp options.
-- **Levelling routes** list the crafts, trainer visits, skill books and rank quests to your target skill, in order, each with its amount and cost. [Route details](docs/route.md#levelling-route).
-- **Shopping lists** count reagents against bags and bank and keep an Auctionator list current. At the auction house, click *Search* in the Professions window to find the reagents still needed for the crafts you choose. [Shopping details](docs/route.md#shopping-list).
+- **Recipe rows and tooltips** show skill-up chance, cost, colour thresholds and what your bags can make.
+- **Sorting and filters** order by skill range start, chance, cheapest skill-ups, craft profit or newest learned, or show buffs only. Find these options at the bottom of the Filter menu using a mouse or keyboard.
+- **Unlearned recipes** can be shown, positioned relative to learned recipes and sorted separately. Their greyed rows show the trainer or recipe item. Search and *Has skill up* narrow them. Click one for a read-only preview, or right-click its route step and choose **Preview recipe**.
+- **Levelling routes** list the crafts, trainer visits, skill books and rank quests to your target skill, each with its amount and cost. [Route details](docs/route.md#levelling-route).
+- **Shopping lists** count reagents against bags and bank and update Auctionator. At the auction house, *Search* finds missing reagents. [Shopping details](docs/route.md#shopping-list).
 - **Trainer annotations** show chance and cost, with a green arrow on the best recipe for your route.
-- **Reagent tooltips**, on in settings, show what tracked routes need; Shift lists every recipe that uses the item, naming its profession. Herb and ore nodes show the skill they need, coloured at yours.
-- **Crafted gear** shows the newest item you could craft for each slot, with its recipe and reagents. [Gear details](docs/gear.md).
+- **Reagent tooltips**, on in settings, show what tracked routes need. Shift lists recipes using the item and names their professions. Herb and ore nodes show the skill needed, coloured at yours.
+- **Crafted gear** shows the newest craftable item for each slot, with its recipe and reagents. [Gear details](docs/gear.md).
 - **Buffs** show what each profession can make for your level on a skill timeline. [Buffs details](docs/buffs.md).
 
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/route.png" width="640" alt="The SkillUp route tab: training and crafting steps from 48 to 73 with their costs, and the reagents they need"></p>
 
-The route from 48 to 73, in order, with each craft's amount, range and cost.
+The route from 48 to 73, in order, with each step's cost.
 
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/shopping-list.png" width="640" alt="The standalone SkillUp shopping list with source groups, missing counts and prices"></p>
 
-The shopping list groups what is missing by source, with bag and alt holdings beside prices.
+What is missing, grouped by source, with bag and alt holdings beside prices.
 
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/gear.png" width="640" alt="The Crafted gear tab: item slots down both sides and along the bottom, each showing the newest crafted item, with one slot's recipe, reagents and status in the middle"></p>
 
-The gear tab, turned on in settings: each slot's newest craft for this character.
+Each slot's newest craft for this character.
 
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/buffs.png" width="640" alt="The Buffs tab: the Cooking buff timeline scrolled to the next rank, with column skill numbers, the rank divider, the legend, and the selected buff's words, source and reagents"></p>
 
-The buffs tab: each effect by the skill it is learned at, with the selected buff's source.
+Each effect by the skill it is learned at, with the selected buff's source.
 
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/tracker.png" width="320" alt="The objective tracker with Leatherworking to 73, the next training step and the reagents still missing"></p>
 
-Tracked, the route sits beside your quests: the next trainer visit and what is still missing.
+Tracked beside your quests: the next trainer visit and what is missing.
 
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/trainer.png" width="320" alt="An Apprentice Leatherworking trainer's recipes, each with its skill-up chance and cost, and a green arrow on the vest"></p>
 
-At the trainer, each recipe shows its chance and cost; a green arrow marks the best next one.
+Each trainer recipe's chance and cost, with a green arrow on the best next one.
 
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/reagent.png" width="320" alt="Ruined Leather Scraps' tooltip with how much the tracked route needs"></p>
 
-Hover a reagent to see how much your tracked routes need.
+Hover a reagent to see what your routes still need.
 
 ## Install
 
@@ -90,25 +88,25 @@ Open a profession and the numbers are already there.
 
 | Command | What it does |
 |---|---|
-| `/skillup` | Open the settings (also in Settings → AddOns or the addon compartment) |
-| `/skillup skipped` | List the recipes you said *Not this recipe* to, and `/skillup unskip <ID>` (or `all`) brings them back |
+| `/skillup` | Open settings (also in Settings → AddOns or the addon compartment) |
+| `/skillup skipped` | List the recipes you skipped. Restore them with `/skillup unskip <ID>` or `all` |
 | `/skillup audit` | Compare the bundled thresholds with the colours the game shows |
 | `/skillup report` | Show a report to copy into a bug report |
-| `/skillup issue` | Open a ready-made GitHub issue link to report a bug or request a feature |
+| `/skillup issue` | Open a ready-made GitHub issue link for a bug or feature request |
 | `/skillup shopping`, `/skillup shop` | Open the shopping list, copy it, or plan a buy trip with Shortest Path Forever |
-| `/skillup trainers` | List the trainer skill requirements SkillUp guessed, and which ones a trainer confirmed |
+| `/skillup trainers` | List the trainer skill requirements SkillUp guessed and which a trainer confirmed |
 
-Settings cover rows and tooltips, prices, sort order, the tabs and trainer annotations. **Include Working Overtime estimate** starts off, so chances use the base formula; when on, it raises skill-up chances by 4% of the base chance per rank, up 20% at 5/5. Crafted gear and reagent tooltips start off, each one setting away.
+Settings cover rows and tooltips, prices, sort order, the tabs and trainer annotations. Crafted gear and reagent tooltips start off, one setting each.
 
-Enable **Show prices on crafted item tooltips** under **Tooltips and sorting** to compare the lowest known crafting cost per item with its latest Auctionator price after the auction house cut, including on item links in chat.
+**Show prices on crafted item tooltips** (Settings, Tooltips and sorting) compares an item's lowest known crafting cost with its latest Auctionator price after the cut, including on chat links.
 
 ## Prices
 
-Each reagent uses the cheapest known vendor or auction price, and visiting a vendor records its prices and reputation discounts. *Buy reagents* is on by default, so materials your professions gather are bought; choose gathering to supply them yourself. *Value gathered materials at what they'd sell for* is on for new installs and costs them at their sale value; turn it off to count them as free. *Price self-supplied reagents at auction values* prices what you gather, loot or own at market value, and leaves it unpriced when there is none.
+Bought reagents use the cheapest known vendor or auction price. Visiting a vendor records prices and reputation discounts. *Buy reagents* is on by default, so gathered materials are bought. Choose gathering to supply them yourself. *Value gathered materials at what they'd sell for* costs them at their sale value. [Pricing details](docs/route.md#prices).
 
-Auction prices come from Auctionator's latest scan, TradeSkillMaster's AuctionDB with its desktop app, AHDB, Naowh Forever's scans and nightly auction data, or Forever Ledger's own scans. Naowh's snapshot can price materials before your first auction house visit. *Auction prices from* picks which source wins, and the others fill the gaps. SkillUp starts an Auctionator search when you click *Search* in the Professions window. Prices stay unknown until a price source records them.
+Auction prices come from Auctionator, TradeSkillMaster's AuctionDB, AHDB, Naowh Forever or Forever Ledger. *Auction prices from* picks the source and the rest fill gaps.
 
-A craft's vendor sell value comes off its cost, or its auction value after the 5% cut if you choose. *Region sale average if higher* uses regional sales with the vendor price as a floor, and recipe tooltips add TSM's regional sales per day where it has them. Profit shows a green `+`, and cost per skill-up divides net cost by chance.
+A craft's vendor sell value comes off its cost, or its auction value after the 5% cut if you choose.
 
 ## How the numbers work
 
@@ -126,7 +124,7 @@ The colour comes from the game, the grey band uses its live value where the clie
 
 ## Works alongside
 
-All optional: Auctionator, TradeSkillMaster, AHDB, Naowh Forever and Forever Ledger supply auction prices; Auctionator also takes the shopping list, TomTom draws waypoint arrows, and Syndicator shows your alts' reagents. [Questie](https://www.curseforge.com/wow/addons/questie) names the vendors, quests and trainers the route points to, and [AtlasLoot Classic Forever](https://www.curseforge.com/wow/addons/atlasloot-forever) names the scroll that teaches each recipe.
+All optional: Auctionator, TradeSkillMaster, AHDB, Naowh Forever and Forever Ledger supply auction prices. Auctionator takes the shopping list, TomTom draws arrows and Syndicator shows alts' reagents. [Questie](https://www.curseforge.com/wow/addons/questie) names the vendors, quests and trainers in the route. [AtlasLoot Classic Forever](https://www.curseforge.com/wow/addons/atlasloot-forever) names the scroll that teaches each recipe.
 
 <!-- forever-family:start -->
 
@@ -151,13 +149,13 @@ For help, ideas and each day's release notes, join [cjber's Workshop on Discord]
 
 <!-- forever-family:end -->
 
-With [Shortest Path Forever](https://www.curseforge.com/wow/addons/shortest-path-forever), clicking a trainer or vendor in the route plans the trip there, and SkillUp picks the nearest one by travel time. [Adventure Guide Forever](https://www.curseforge.com/wow/addons/adventure-guide-forever) shows each profession's next steps in its Professions tab. A tracked route shares one tracker column with the Shortest Path, Adventure Guide and Legacy Forever sections, beside the game's quest tracker.
+With [Shortest Path Forever](https://www.curseforge.com/wow/addons/shortest-path-forever), clicking a trainer or vendor in the route plans the trip, nearest by travel time. [Adventure Guide Forever](https://www.curseforge.com/wow/addons/adventure-guide-forever) shows each profession's next steps in its Professions tab. The tracker column is shared with their sections and Legacy Forever's.
 
 ## Development
 
-Link the checkout into the game (`ln -s "$PWD" ".../Interface/AddOns/SkillUpForever"`) and run the gate under [Commands in AGENTS.md](AGENTS.md#commands). CI runs the same gate plus actionlint, zizmor, gitleaks and the project rules; [tools/README.md](tools/README.md) covers the data generators.
+Link the checkout into the game (`ln -s "$PWD" ".../Interface/AddOns/SkillUpForever"`) and run the gate in [Commands in AGENTS.md](AGENTS.md#commands). CI adds actionlint, zizmor, gitleaks and the project rules. [tools/README.md](tools/README.md) covers the data generators.
 
-**Releasing:** follow the [release skill](.agents/skills/release/SKILL.md); the BigWigs packager publishes each version's changelog entry to GitHub, CurseForge.
+**Releasing:** follow the [release skill](.agents/skills/release/SKILL.md). The BigWigs packager publishes each changelog entry to GitHub and CurseForge.
 
 **Translating:** German, French, Spanish, Brazilian Portuguese, Russian, Korean and Chinese, machine translated; corrections welcome through the [translation form](https://github.com/cjber/skillup-forever/issues/new?template=translation.yml).
 
@@ -169,7 +167,7 @@ The addon is free and stays GPL-3.0. If it saves you time, you can [sponsor me o
 
 ## Credits
 
-Thresholds come from the game via [wago.tools](https://wago.tools), trainer fees, drop chances and gathered reagents from [CMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0), the gathering nodes new in Forever from Wowhead and the Warcraft Wiki, and vendor reagents from [LibPeriodicTable-3.1](https://github.com/doadin/libperiodictable-3-1) (LGPL-2.1). Some ideas, such as the node colour, came from [Polestar](https://github.com/fitzforge/polestar) by Fitz; no code was copied, and Fitz is welcome to use ours.
+Thresholds come from the game via [wago.tools](https://wago.tools), trainer fees, drop chances and gathered reagents from [CMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0), the gathering nodes new in Forever from Wowhead and the Warcraft Wiki, and vendor reagents from [LibPeriodicTable-3.1](https://github.com/doadin/libperiodictable-3-1) (LGPL-2.1). The node colour idea came from [Polestar](https://github.com/fitzforge/polestar) by Fitz. SkillUp uses no Polestar code, and Fitz is welcome to use ours.
 
 <!-- forever-credits:start -->
 
@@ -179,7 +177,7 @@ Thanks to kopuliak, bromidious, prokn4h, Mouchoir, xh43k, sundered1985, Chuujits
 
 ## Licence
 
-GPL-3.0-or-later. Vendors, quests, NPC places and scroll recipes are read in game from your own Questie and AtlasLoot, and none of their data is bundled. Every input and its licence: [THIRD_PARTY.md](THIRD_PARTY.md).
+GPL-3.0-or-later. Vendors, quests, NPC places and scroll recipes are read in game from your installed Questie and AtlasLoot. Their data stays in those addons. Every input and its licence: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 Made by Cillian Berragan · [cillian.dev](https://cillian.dev) · [GitHub](https://github.com/cjber) · [Twitter](https://twitter.com/cjberragan)
 

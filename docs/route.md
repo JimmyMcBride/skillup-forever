@@ -56,7 +56,11 @@ Where Forever moved a recipe's colours, the bundled skill its trainer asks for m
 
 Reagents show where each price comes from. Auction prices use [Auctionator](https://www.curseforge.com/wow/addons/auctionator)'s latest recorded price, with the age of its observation. Scan with Auctionator to update prices. With [TradeSkillMaster](https://www.curseforge.com/wow/addons/tradeskill-master), an item Auctionator has no price for uses TSM's AuctionDB, updated by the TSM desktop app and shown without an age. With neither, a reagent sold only at the auction house has no price.
 
+Naowh Forever's nightly snapshot can price materials before your first auction house visit, and Forever Ledger's own scans add to the pool. *Auction prices from* (Settings, Prices) picks which source wins. The others fill the gaps. Recipe tooltips add TradeSkillMaster's regional sales per day where it has them.
+
 A missing price is unknown, never free. A reagent nobody has priced leaves every recipe that needs it out of the route, the page marks the route incomplete and names those reagents in the reagent list, and buying pays the cheaper of the vendor and auction prices.
+
+A craft's vendor sell value comes off its cost, or its auction value after the 5% cut if you choose. *Region sale average if higher* uses regional sales with the vendor price as a floor. *Price self-supplied reagents at auction values* prices what you gather, loot or own at market value, and leaves it unpriced when there is none. Profit shows a green `+`, and cost per skill-up divides the net cost by chance.
 
 ### When the route stops short
 
@@ -88,7 +92,7 @@ Beside the route is every reagent it needs, one row each: a full icon, the name 
 
 *Buy reagents* in the route page chooses where a reagent another of your professions could gather comes from. It is on for a new character: the reagent is bought and priced at a vendor or the auction house like any other. One that neither has a price for (no Auctionator, or an auction house it hasn't scanned) is still on the route, under *Auction house* as a price unknown, and it stays in the Auctionator list and in the auction house search, so a search can price it. Turn the switch off to gather instead: it then costs nothing, so the route uses it and the list says *gather*. The choice is saved for this character. When the route has nothing your professions gather, the switch is disabled and its tooltip says so, but never while it is on, so you can always turn it off.
 
-Gathering is free time, but the materials are not: you could sell them instead. Turn on *Value gathered materials at what they'd sell for* (Settings, Prices) and a gathered material, with *Buy reagents* off, costs what selling it would bring: its Auctionator price after the auction house's 5% cut, or its vendor sell price if that is more. The route then weighs that cost like any other, so it leaves valuable ore for a vendor-reagent recipe when that is cheaper, and the reagent's tooltip says which price it used. A material with neither price stays free.
+Gathering is free time, but the materials are not: you could sell them instead. Turn on *Value gathered materials at what they'd sell for* (Settings, Prices, on for new installs) and a gathered material, with *Buy reagents* off, costs what selling it would bring: its Auctionator price after the auction house's 5% cut, or its vendor sell price if that is more. The route then weighs that cost like any other, so it leaves valuable ore for a vendor-reagent recipe when that is cheaper, and the reagent's tooltip says which price it used. A material with neither price stays free.
 
 ### Track
 

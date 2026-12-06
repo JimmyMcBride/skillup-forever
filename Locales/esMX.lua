@@ -4,8 +4,8 @@ if GetLocale() ~= "esMX" then
 	return
 end
 local L = ns.L
-L["Four recipes use the reagents the game now asks for."] =
-	"Cuatro recetas usan los componentes que el juego pide ahora." -- mt
+L["Working Overtime estimates use the measured multiplier."] =
+	"Las estimaciones de Working Overtime usan el multiplicador medido." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Muestra el dinero junto a cada receta. Si lo desactivas, los precios siguen en el tooltip de la receta." -- mt
 L["Show prices on recipe rows"] = "Mostrar precios en las filas de recetas" -- mt
