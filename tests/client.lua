@@ -183,6 +183,7 @@ local OPTIONAL_GLOBALS = {
 	C_Traits = true,
 	-- ForeverCore's saved table, made by its own ADDON_LOADED handler.
 	ForeverCoreDB = true,
+	FMWData = true,
 	-- ForeverCore's one tracker column: present only when an addon that still vendors an older copy loaded first,
 	-- which its own UI/TrackerHost.lua then adopts instead of drawing a second column.
 	ForeverTrackerHost = true,
@@ -1347,7 +1348,7 @@ function Client.load(options)
 	G.C_Item = {
 		GetItemInfo = function(id)
 			local item = c.items[id] or {}
-			return item.name, nil, nil, item.level, nil, nil, nil, nil, nil, nil, item.sell
+			return item.name, nil, nil, item.level, nil, nil, nil, nil, nil, nil, item.sell, nil, nil, item.binding
 		end,
 		GetItemNameByID = function(id)
 			return c.items[id] and c.items[id].name
@@ -2018,7 +2019,18 @@ function Client.load(options)
 			return G.tContains(options.past, event) or seen(event)
 		end
 	end
-	G.SkillUpForeverDB = options.saved
+	local saved = options.saved or {}
+	if not (options.market or options.marketDefaults) then
+		-- Upstream regression fixtures exercise the original providers explicitly.
+		if saved.priceSource == nil then
+			saved.priceSource = "auctionator"
+		end
+		if saved.craftValue == nil then
+			saved.craftValue = "vendor"
+		end
+	end
+	G.SkillUpForeverDB = saved
+	G.FMWData = options.market
 	local data = options.data
 	for line in io.lines(ADDON .. ".toc") do
 		local file = line:match("^([%w_\\]+%.lua)%s*$")

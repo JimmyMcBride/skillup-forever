@@ -19,6 +19,7 @@ local function Fixture()
 		end
 	end
 	c.G.SkillUpForeverDB = {
+		priceSource = "auctionator",
 		sellers = sellers,
 		vendor = vendor,
 		stock = stock,

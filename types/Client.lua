@@ -592,3 +592,6 @@ BATTLE_PET_UNFAVORITE = nil
 ---@field b number
 ---@type table<string, ForeverObjectiveTrackerColor>
 OBJECTIVE_TRACKER_COLOR = nil
+
+---@type SkillUpMarketSnapshot?
+FMWData = nil

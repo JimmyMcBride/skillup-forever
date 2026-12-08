@@ -37,7 +37,8 @@ local DEFAULTS = {
 	detailsBar = true, -- the recipe tooltip's skill bar under the selected recipe, on the crafting page itself
 	showRowPrices = true,
 	rowCost = "skillup", -- "skillup" (cost per skill-up) or "craft" (net per craft)
-	priceSource = "auctionator", -- the auction addon whose price wins when both are installed; the other fills gaps
+	priceSource = "marketwatch",
+	routeObjective = "net",
 	craftValue = "vendor",
 	valueGathered = true, -- a reagent you gather costs what it would sell for, not nothing
 	gatheredValueSeen = false, -- the sale-value default has reached this player once (#807)
@@ -101,7 +102,13 @@ ns.UNLEARNED_SORT_OPTIONS = {
 	{ "skill", L["Skill range start"] },
 	{ "newest", L["Newest recipes first"] },
 }
+ns.ROUTE_OBJECTIVES = {
+	{ "upfront", L["Lowest upfront spend"] },
+	{ "net", L["Lowest expected net cost"] },
+	{ "profit", L["Profit while leveling"] },
+}
 ns.PRICE_SOURCE_OPTIONS = {
+	{ "marketwatch", L["Forever Market Watch"] },
 	{ "auctionator", L["Auctionator"] },
 	{ "tsm", L["TradeSkillMaster"] },
 	{ "ahdb", L["AHDB"] },
@@ -298,6 +305,7 @@ local function LoadDB()
 	-- A choice the menu no longer offers (or a typo) goes back to its default.
 	for key, options in pairs({
 		priceSource = ns.PRICE_SOURCE_OPTIONS,
+		routeObjective = ns.ROUTE_OBJECTIVES,
 		craftValue = ns.CRAFT_VALUE_OPTIONS,
 		sortMode = ns.SORT_OPTIONS,
 		unlearnedSortMode = ns.UNLEARNED_SORT_OPTIONS,

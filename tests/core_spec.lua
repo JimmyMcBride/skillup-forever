@@ -283,7 +283,7 @@ do
 		recipeTooltip = "nowhere",
 	}
 	callbacks.SkillUpForever()
-	equal(ns.db.priceSource, "auctionator", "an unknown auction price source resets")
+	equal(ns.db.priceSource, "marketwatch", "an unknown auction price source resets")
 	equal(ns.db.craftValue, "vendor", "an unknown craft value resets")
 	equal(ns.db.sortMode, "blizzard", "an unknown sort resets")
 	equal(ns.db.reagentTooltip, "off", "an unknown reagent tooltip mode resets")

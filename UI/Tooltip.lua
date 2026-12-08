@@ -295,7 +295,9 @@ end
 ---@return string
 function ns.UnpricedHint()
 	local provider = ns.AuctionProvider()
-	if provider == "auctionator" then
+	if provider == "marketwatch" then
+		return L["Sync Forever Market Watch and reload, or visit a vendor to price reagents."]
+	elseif provider == "auctionator" then
 		return L["Scan the auction house with Auctionator, or visit a vendor, to price reagents."]
 	elseif provider == "tsm" then
 		return L["Update TradeSkillMaster's AuctionDB with the TSM desktop app, or visit a vendor, to price reagents."]
@@ -334,6 +336,8 @@ function ns.PriceSourceText(price)
 		return string.format(L["you gather it (%s)"], price.profession)
 	elseif price.source == "vendor" then
 		return L["vendor"]
+	elseif price.source == "marketwatch" then
+		return string.format(L["Forever Market Watch, %d min ago"], math.floor((ns.PriceAge(price) or 0) / 60))
 	elseif price.source == "auctionator" then
 		return string.format(L["Auctionator, %s"], ns.PriceAgeText(price))
 	elseif price.source == "ahdb" then
@@ -1005,9 +1009,12 @@ local function CraftedItemPrice(itemID)
 			end
 		end
 	end
-	local sale = ns.AuctionatorSalePrice(itemID)
+	local market = ns.Market and ns.Market.Active()
+	local quote = market and ns.Market.Quote(ns.Market.Current(), itemID)
+	local sale = market and quote and math.floor(quote.ask * 95 / 100)
+		or (not market and ns.AuctionatorSalePrice(itemID))
 	local line = string.format(
-		L["Crafting cost: %s / Auctionator sale: %s"],
+		market and L["Crafting cost %s / Market Watch AH after cut %s"] or L["Crafting cost: %s / Auctionator sale: %s"],
 		cheapest and Money(cheapest) or "?",
 		sale and Money(sale) or "?"
 	)

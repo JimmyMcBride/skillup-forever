@@ -616,7 +616,7 @@ end
 ---@param skill number
 ---@return number?
 ---@return number?
-local function Rank(recipe, skill)
+local function Rank(recipe, skill, score, sold)
 	local thresholds, ups = recipe.thresholds, math.max(recipe.skillUps or 1, 1)
 	local chance = Model.Chance(thresholds, skill)
 	if not chance or chance <= 0 then
@@ -626,7 +626,8 @@ local function Rank(recipe, skill)
 		return math.huge, chance
 	end
 	local covered = Model.CoveredCrafts(thresholds, skill, skill + ups, ups, Model.ROUTE_CONFIDENCE)
-	local cost = Model.RouteStepCost(recipe.netCost, recipe.reagentCost, covered, Model.CRAFT_TIME_COST)
+	local cost = score and score(recipe, covered, recipe.reagentCost or 0, sold)
+		or Model.RouteStepCost(recipe.netCost, recipe.reagentCost, covered, Model.CRAFT_TIME_COST)
 	return (cost or 0) / ups, chance
 end
 
@@ -677,6 +678,40 @@ local function Planner(snapshot)
 	local buffs = snapshot.buffs or {}
 	local held = snapshot.held or {}
 	local stockCost = snapshot.stockCost
+	local mode, outputs = snapshot.marketMode, snapshot.marketOutputs or {}
+
+	local function MarketCost(recipe, crafts, each, sold)
+		if mode == "fast" then
+			return crafts
+		end
+		local spend = each * crafts
+		if mode == "upfront" then
+			return spend
+		end
+		local output = outputs[recipe.recipeID]
+		if not output then
+			return spend + crafts * (snapshot.marketTime or 0)
+		end
+		local revenue = ns.Market.Revenue(output, output.quantity * crafts, sold and sold[output.itemID])
+		if mode == "profit" then
+			return spend - revenue + crafts * (snapshot.marketTime or 0)
+		end
+		if spend >= revenue then
+			return spend - revenue
+		end
+		-- A standard leveling route values a gain at break-even, then prefers the easier skill-up.
+		return 0
+	end
+
+	local score = mode and MarketCost
+	local function RecordSale(recipe, crafts, sold)
+		local output = outputs[recipe.recipeID]
+		if output and output.limit > 0 then
+			local id = output.itemID
+			sold[id] = math.min(output.limit, (sold[id] or 0) + output.quantity * crafts)
+		end
+	end
+
 	local base, pooled = {}, {}
 	local byID = {}
 	-- [recipe] = true when any of its reagents is one the bags or bank hold: only those are re-priced from
@@ -707,7 +742,7 @@ local function Planner(snapshot)
 		local key = byKey[skill]
 		if key == nil then
 			local chance
-			key, chance = Rank(recipe, skill)
+			key, chance = Rank(recipe, skill, score)
 			byKey[skill], byChance[skill] = key or false, chance
 			return key, chance
 		end
@@ -817,7 +852,7 @@ local function Planner(snapshot)
 	---@param bestChance number?
 	---@return number?
 	---@return number?
-	local function PoolRank(recipe, skill, pool, stock, best, bestKey, bestChance)
+	local function PoolRank(recipe, skill, pool, stock, best, bestKey, bestChance, sold)
 		local ups = math.max(recipe.skillUps or 1, 1)
 		local chance = Model.Chance(recipe.thresholds, skill)
 		if not chance or chance <= 0 then
@@ -828,7 +863,7 @@ local function Planner(snapshot)
 		if recipe.stockSensitive and stockCost then
 			-- Lower bound: even with free reagents, every craft takes time.
 			local floor = Model.CRAFT_TIME_COST * crafts / ups
-			if not Beats(recipe, floor, chance, best, bestKey, bestChance, buffs) then
+			if not score and not Beats(recipe, floor, chance, best, bestKey, bestChance, buffs) then
 				return nil, chance
 			end
 			local quotes = stockQuotes[recipe.recipeID]
@@ -851,7 +886,8 @@ local function Planner(snapshot)
 		-- RouteStepCost takes one craft's money and multiplies it by the crafts, so the batch is divided back.
 		local each = crafts > 0 and batch / crafts or 0
 		local netCost = each - (recipe.value or 0)
-		local cost = Model.RouteStepCost(netCost, each, crafts, Model.CRAFT_TIME_COST)
+		local cost = score and score(recipe, crafts, each, sold)
+			or Model.RouteStepCost(netCost, each, crafts, Model.CRAFT_TIME_COST)
 		return (cost or 0) / ups, chance
 	end
 
@@ -915,6 +951,7 @@ local function Planner(snapshot)
 	local function Price(route, extra)
 		local money = CopyHeld()
 		local stock
+		local sold = score and {}
 		route.expectedCost = 0
 		for _, segment in ipairs(route.segments) do
 			local recipeID = segment.recipeID
@@ -946,8 +983,13 @@ local function Planner(snapshot)
 					cost = each - (candidate.value or 0)
 				end
 			end
-			route.expectedCost = route.expectedCost
-				+ (Model.RouteStepCost(cost, reagentCost, segment.crafts, Model.CRAFT_TIME_COST) or 0)
+			if score and candidate and reagentCost then
+				route.expectedCost = route.expectedCost + score(candidate, segment.crafts, reagentCost, sold)
+				RecordSale(candidate, segment.crafts, sold)
+			else
+				route.expectedCost = route.expectedCost
+					+ (Model.RouteStepCost(cost, reagentCost, segment.crafts, Model.CRAFT_TIME_COST) or 0)
+			end
 		end
 	end
 
@@ -965,6 +1007,7 @@ local function Planner(snapshot)
 		-- a later step sees only what is left. Each call starts from the same pool, so a training search's
 		-- re-plans are all weighed against today's bags.
 		local pool = CopyHeld()
+		local sold = score and {}
 		stockQuotes = {}
 		local stock
 		while route.reachedSkill < target do
@@ -974,8 +1017,20 @@ local function Planner(snapshot)
 			-- Recipes with no held reagent keep the list's static ranking; the others are priced from the pool
 			-- at this skill, which can only change which of them wins here.
 			local best, bestKey, bestChance = BestAt(skill)
+			if sold and best and next(sold) and (mode == "net" or mode == "profit") then
+				local adjusted = Rank(best, skill, score, sold)
+				if adjusted ~= bestKey then
+					bestKey = adjusted
+					for _, recipe in ipairs(base) do
+						local key, chance = Rank(recipe, skill, score, sold)
+						if Beats(recipe, key, chance, best, bestKey, bestChance, buffs) then
+							best, bestKey, bestChance = recipe, key, chance
+						end
+					end
+				end
+			end
 			for _, recipe in ipairs(pooled) do
-				local key, chance = PoolRank(recipe, skill, pool, stock, best, bestKey, bestChance)
+				local key, chance = PoolRank(recipe, skill, pool, stock, best, bestKey, bestChance, sold)
 				if Beats(recipe, key, chance, best, bestKey, bestChance, buffs) then
 					best, bestKey, bestChance = recipe, key, chance
 				end
@@ -983,7 +1038,9 @@ local function Planner(snapshot)
 			if extra then
 				local key, chance
 				if IsPooled(extra) then
-					key, chance = PoolRank(extra, skill, pool, stock, best, bestKey, bestChance)
+					key, chance = PoolRank(extra, skill, pool, stock, best, bestKey, bestChance, sold)
+				elseif sold and next(sold) then
+					key, chance = Rank(extra, skill, score, sold)
 				else
 					key, chance = RankAt(extra, skill)
 				end
@@ -1007,14 +1064,20 @@ local function Planner(snapshot)
 			end
 			segment.toSkill = skill + gain
 			route.reachedSkill = skill + gain
-			if IsPooled(best) then
-				stockQuotes = {}
+			local pooledBest = IsPooled(best)
+			if pooledBest or sold then
 				local ups = math.max(best.skillUps or 1, 1)
 				local crafts = Covered(best.thresholds, skill, skill + gain, ups)
-				if best.stockSensitive and stockCost then
+				if sold then
+					RecordSale(best, crafts, sold)
+				end
+				if pooledBest then
+					stockQuotes = {}
+				end
+				if pooledBest and best.stockSensitive and stockCost then
 					stock = stock or {}
 					stockCost(best.recipeID, crafts, pool, stock, true)
-				else
+				elseif pooledBest then
 					TakePool(best, crafts, pool)
 				end
 			end
@@ -1046,7 +1109,7 @@ local function Planner(snapshot)
 				return true
 			end
 		end
-		return false
+		return mode == "net" or mode == "profit"
 	end
 
 	-- How many of a route's steps wait on an auction price: their cost counts as nothing in expectedCost, so a
@@ -1070,6 +1133,7 @@ local function Planner(snapshot)
 	end
 	return {
 		Add = Add,
+		fastest = mode == "fast",
 		Route = Route,
 		Changes = Changes,
 		Waiting = Waiting,
@@ -1128,7 +1192,8 @@ local function Recommend(planner, services)
 				break
 			end
 		end
-		local savings = baseline.expectedCost - (route.expectedCost + service.fee)
+		local fee = planner.fastest and 0 or service.fee
+		local savings = baseline.expectedCost - (route.expectedCost + fee)
 		-- A step waiting on an auction price adds nothing to expectedCost, so at equal reach the route with fewer of
 		-- them is the better known one before savings are compared (#855). With none, this is the savings rule.
 		local waiting = planner.Waiting(route, service)
@@ -1242,6 +1307,7 @@ local BUCKET = {
 	ahdb = "auction",
 	naowh = "auction",
 	foreverledger = "auction",
+	marketwatch = "auction",
 	auction = "auction",
 }
 

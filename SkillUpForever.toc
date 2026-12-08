@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## X-Forever-Core: v1.18.4
-## Title: SkillUp Forever
+## Title: SkillUp Forever Market
 ## Notes: Required skill, colour thresholds and skill-up chance for every recipe in the Professions window.
 ## Notes-deDE: Benötigte Fertigkeit, Farbschwellen und Chance auf Fertigkeitspunkt für jedes Rezept im Berufsfenster.
 ## Notes-esES: Habilidad requerida, umbrales de color y probabilidad de subida para cada receta en la ventana de profesiones.
@@ -15,12 +15,11 @@
 ## Version: @project-version@
 ## Category: Professions
 ## X-License: GPL-3.0-or-later
-## X-Website: https://github.com/cjber/skillup-forever
+## X-Website: https://github.com/JimmyMcBride/skillup-forever
 ## X-Donate: https://github.com/sponsors/cjber
-## X-Curse-Project-ID: 1705762
 ## SavedVariables: SkillUpForeverDB
 ## X-Forever-Core-Embed: 1
-## OptionalDeps: Auctionator, TradeSkillMaster, AuctionDB, NaowhForever, NaowhForever_QoL, ForeverLedger, TomTom, Syndicator, ShortestPathForever, QuestieDB, Questie, AtlasLootClassic, ForeverCore
+## OptionalDeps: ForeverMarketWatch, Auctionator, TradeSkillMaster, AuctionDB, NaowhForever, NaowhForever_QoL, ForeverLedger, TomTom, Syndicator, ShortestPathForever, QuestieDB, Questie, AtlasLootClassic, ForeverCore
 ## IconTexture: Interface\AddOns\SkillUpForever\media\Icon
 ## X-Forever-Icon: Interface\Icons\INV_Scroll_03
 ## AddonCompartmentFunc: SkillUpForever_OnAddonCompartmentClick
@@ -57,6 +56,7 @@ Integrations\Questie.lua
 Integrations\AtlasLoot.lua
 Integrations\Catalogue.lua
 Integrations\MerchantOffers.lua
+Core\Market.lua
 Integrations\Prices.lua
 UI\Art.lua
 UI\Settings.lua

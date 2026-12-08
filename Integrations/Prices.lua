@@ -191,9 +191,12 @@ local INSTALLED = {
 }
 
 -- The installed auction price addon a missing price is up to: the chosen one, else the first in fallback order.
----@return "auctionator"|"tsm"|"ahdb"|"naowh"|"foreverledger"|nil
+---@return "marketwatch"|"auctionator"|"tsm"|"ahdb"|"naowh"|"foreverledger"|nil
 function ns.AuctionProvider()
 	local selected = ns.db.priceSource
+	if selected == "marketwatch" then
+		return selected
+	end
 	if INSTALLED[selected] and INSTALLED[selected]() then
 		return selected
 	end
@@ -209,6 +212,19 @@ end
 ---@return SkillUpPrice?
 local function ReadAuctionPrice(itemID)
 	local selected = ns.db.priceSource
+	if selected == "marketwatch" then
+		local data = ns.Market.Current()
+		local item = ns.Market.Quote(data, itemID)
+		if item and data then
+			return {
+				copper = item.ask,
+				source = "marketwatch",
+				days = math.max(0, time() - data.snapshot) / 86400,
+				market = item,
+			}
+		end
+		return nil
+	end
 	local chosen = PROVIDERS[selected]
 	local price = chosen and chosen(itemID)
 	if price then
@@ -396,6 +412,12 @@ local function SaleValue(itemID)
 	local ah = AuctionPrice(itemID)
 	local resale = ah and ah.copper * (1 - AUCTION_CUT)
 	local sell = ObservedSellPrice(itemID)
+	if ns.Market and ns.Market.Active() then
+		local terms = ns.Market.Sale(ah and ah.market, sell, true)
+		return terms.limit > 0 and terms.auction or sell,
+			terms.limit > 0 and "auction" or (sell and "vendor"),
+			terms.limit > 0 and "marketwatch" or nil
+	end
 	if ah and resale and (not sell or resale > sell) then
 		return resale, "auction", ah.source
 	end
@@ -493,7 +515,14 @@ function ns.Price(itemID)
 		if ns.CollectMode() == "gather" then
 			cached = Gathered(itemID)
 		end
-		if not cached and not ah and not observedVendor and ns.CollectMode() == "auction" and MarketGood(itemID) then
+		if
+			not cached
+			and not ah
+			and not observedVendor
+			and ns.CollectMode() == "auction"
+			and MarketGood(itemID)
+			and not (ns.Market and ns.Market.Active() and vendor)
+		then
 			-- Keep the vendor fallback for display, but do not rank it as a known market cost before a scan.
 			cached = { copper = vendor or 0, source = "auction", unknown = true }
 		elseif not cached and vendor and (not ah or vendor <= ah.copper) then
@@ -506,6 +535,33 @@ function ns.Price(itemID)
 		priceCache[itemID] = cached
 	end
 	return cached or nil
+end
+
+-- Prefer an unlimited vendor to the expensive end of the near-ask band.
+function ns.MarketBuyRows(itemID, count, price, bought)
+	local market = assert(price.market)
+	local upper = math.floor((price.copper * 105 + 99) / 100)
+	local side = ns.VendorPatternSides and ns.VendorPatternSides[itemID]
+	local vendor = (not side or ns.SourceFactionUsable(side))
+		and not ns.IsLimitedStock(itemID)
+		and (ns.db.vendor[itemID] or ns.VendorPrices[itemID])
+	local units = vendor and vendor <= upper and math.min(count, bought == 0 and 1 or 0) or count
+	local rows = {}
+	if units > 0 then
+		local total, estimated = ns.Market.PurchaseEstimate(market, bought + units)
+		local before = ns.Market.PurchaseEstimate(market, bought)
+		rows[1] = {
+			itemID = itemID,
+			count = units,
+			price = { copper = (total - before) / units, source = price.source, days = price.days },
+			estimated = estimated,
+		}
+	end
+	if units < count then
+		rows[#rows + 1] =
+			{ itemID = itemID, count = count - units, price = { copper = assert(vendor), source = "vendor" } }
+	end
+	return rows, units
 end
 
 ---@param itemID integer
@@ -1711,7 +1767,37 @@ end
 ---@param recipeID integer
 ---@return SkillUpValue?
 ---@return boolean?
+function ns.MarketOutput(recipeID)
+	local output = ns.RecipeOutput(recipeID)
+	if not output or not output.itemID or not output.quantity or output.quantity <= 0 then
+		return nil
+	end
+	local itemID = output.itemID
+	local binding = ns.Readable((select(14, C_Item.GetItemInfo(itemID))))
+	local auctionable = binding == 0 or binding == 2 or binding == 3
+	local price = AuctionPrice(itemID)
+	local terms = ns.Market.Sale(price and price.market, ObservedSellPrice(itemID), auctionable)
+	---@cast terms SkillUpMarketOutput
+	terms.itemID, terms.quantity = itemID, output.quantity
+	return terms
+end
+
 local function CraftValue(recipeID)
+	if ns.Market and ns.Market.Active() then
+		local terms = ns.MarketOutput(recipeID)
+		if not terms then
+			return nil
+		end
+		local copper, auctions = ns.Market.Revenue(terms, terms.quantity)
+		local price = AuctionPrice(terms.itemID)
+		return {
+			copper = copper,
+			quantity = terms.quantity,
+			source = auctions > 0 and "auction" or "vendor",
+			volume = price and price.market and price.market.vol24,
+		},
+			terms.unknown and auctions < terms.quantity and copper == 0
+	end
 	local output = ns.RecipeOutput(recipeID)
 	if not output then
 		return nil

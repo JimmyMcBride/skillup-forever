@@ -15,7 +15,7 @@ local both = Client.load({ data = DATA, tsm = { [1] = 500, [2] = 30, [3] = 90 } 
 both.auction = { [1] = 400, [2] = 20 }
 both.auctionAge = 1
 both.ns.Changed("prices")
-equal(both.ns.db.priceSource, "auctionator", "Auctionator is the default price source")
+equal(both.ns.db.priceSource, "auctionator", "the upstream-provider fixture selects Auctionator")
 equal(both.ns.Price(1).copper, 400, "the default uses Auctionator's observation")
 equal(both.ns.Price(1).source, "auctionator", "and names it")
 equal(both.ns.PriceSourceText(both.ns.Price(1)), "Auctionator, 1d ago", "with its age")

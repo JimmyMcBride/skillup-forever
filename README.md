@@ -1,5 +1,20 @@
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/media/icon-400.png" width="96" alt=""></p>
 
+## Forever Market Watch fork
+
+**SkillUp Forever Market** is Jimmy McBride’s fork of Cillian Berragan’s SkillUp Forever v1.21.1. It uses the loaded Forever Market Watch snapshot for US Normal Alliance. For auction sell-back, use a Market Watch snapshot with recent sales coverage, as exported by v0.3.2. The **Leveling goal** menu on the Route tab offers **Lowest upfront spend**, **Lowest expected net cost**, and **Profit while leveling**.
+
+- Open the Route tab and set a skill target. The route lists what to buy or craft and shows upfront gold, estimated sell-back, and net cost. Use the sell-back rows to see how many to list on the AH and how many to vendor.
+- The route budgets AH sales once per item. It deducts the 5% fee and credits only surplus that exceeds vendor value and fits the 24-hour demand estimate. Current listings are a conservative estimate of competition. When the snapshot passes two hours, the route falls back to known vendor values. Sync Market Watch and reload to refresh.
+- Profit mode can choose up to 25% more planned crafts than the quickest evaluated route to the same skill target. If the evaluated routes project a loss, it shows the lowest expected net cost. Skill-up rates and market estimates can change between planning and crafting.
+- The shopping plan uses the lowest ask for the first auction purchase and estimates later units inside the price band. Check live auctions for larger quantities. Review and confirm all sales and purchases in the game.
+
+### Install the fork
+
+Build with the ForeverCore tag in `tools/forever-core.txt`. Run `python3 tools/build_market.py --core /path/to/forever-core` and extract the ZIP from `.release/` into `_forever_/Interface/AddOns/`. The install folder is `SkillUpForeverMarket` and the slash command is `/sumarket`. Enable this build and Forever Market Watch, and disable the original SkillUp Forever while using the fork. Restart WoW so it sees the new addon folder.
+
+The notes below document upstream SkillUp Forever. The fork keeps its license and credits.
+
 <h1 align="center">SkillUp Forever</h1>
 
 <p align="center">

@@ -258,6 +258,7 @@ local ns = {
 		priceSource = "auctionator",
 		restockCost = 0,
 		craftValue = "vendor",
+		routeObjective = "net",
 		reagentTooltip = "route",
 		recipeTooltip = "window",
 		rowCost = "skillup",
@@ -277,6 +278,11 @@ local ns = {
 	RECIPE_TOOLTIP_OPTIONS = { { "window", "Beside" }, { "cursor", "Cursor" }, { "row", "Row" } },
 	ROW_COST_OPTIONS = { { "skillup", "Per skill-up" }, { "craft", "Per craft" } },
 	PRICE_SOURCE_OPTIONS = { { "auctionator", "Auctionator" }, { "tsm", "TradeSkillMaster" } },
+	ROUTE_OBJECTIVES = {
+		{ "upfront", "Lowest upfront spend" },
+		{ "net", "Lowest expected net cost" },
+		{ "profit", "Profit while leveling" },
+	},
 	REAGENT_TOOLTIP_OPTIONS = { { "off", "Off" }, { "route", "Route" }, { "full", "Every recipe" } },
 	SORT_OPTIONS = { { "default", "Default" }, { "skill", "Skill" }, { "chance", "Chance" }, { "cost", "Cost" } },
 	UNLEARNED_SORT_OPTIONS = { { "skill", "Skill" }, { "newest", "Newest" } },
@@ -366,7 +372,8 @@ local groups = {
 	},
 	{
 		"Route and trainer",
-		"checkbox:showTracker slider:windowScale checkbox:trackerAttached slider:trackerScale checkbox:trackerLocked"
+		"dropdown:routeObjective checkbox:showTracker slider:windowScale"
+			.. " checkbox:trackerAttached slider:trackerScale checkbox:trackerLocked"
 			.. " checkbox:showRouteTab"
 			.. " checkbox:showGearTab checkbox:ownProfessionsOnly checkbox:showBuffsTab"
 			.. " checkbox:merchantButton checkbox:auctionSearch checkbox:auctionShoppingLists checkbox:showTrainer",
@@ -409,15 +416,22 @@ assert(
 )
 assert(priceSource.initializer.options()[1].text == "Auctionator", "the first source is Auctionator")
 assert(priceSource.initializer.options()[2].text == "TradeSkillMaster", "the second is TradeSkillMaster")
-assert(priceSource.initializer.tooltip:find("the others fill gaps", 1, true), "the setting explains its fallback")
+assert(
+	priceSource.initializer.tooltip:find("Other price sources can fill gaps", 1, true),
+	"the setting explains its fallback"
+)
 local craftValue = Row("craftValue")
 assert(
 	craftValue.initializer.setting.variable == "SkillUpForever_craftValue"
 		and craftValue.initializer.setting.default == "vendor"
 )
-assert(craftValue.initializer.options()[3].text == "Auction" and craftValue.initializer.tooltip:find("5%% cut"))
+assert(
+	craftValue.initializer.options()[3].text == "Auction"
+		and craftValue.initializer.tooltip:find("5%% auction house cut")
+)
 assert(craftValue.initializer.options()[4].text == "Region sale")
-assert(craftValue.initializer.tooltip:find("regional sales", 1, true), "the sales source is explained")
+assert(craftValue.initializer.tooltip:find("24-hour sales", 1, true), "the sales source is explained")
+assert(Row("routeObjective").initializer.options()[3].text == "Profit while leveling")
 assert(Row("sortMode").initializer.options()[1].text == "Default")
 assert(Row("auctionShoppingLists").initializer.setting.default == true, "persistent lists start on")
 assert(Row("showUnlearned").initializer.setting.default == false, "unlearned recipes start off")

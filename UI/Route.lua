@@ -779,6 +779,17 @@ end
 ---@return string
 ---@return ColorMixin
 local function AuctionPriceStatus(reagents)
+	if ns.Market and ns.Market.Active() then
+		local data = ns.Market.Current()
+		if data then
+			return string.format(
+				L["Market Watch prices, %d min ago"],
+				math.floor(math.max(0, time() - data.snapshot) / 60)
+			),
+				GRAY_FONT_COLOR
+		end
+		return L["Market Watch snapshot unavailable. Sync and reload on US Normal Alliance."], ns.COLORS.orange
+	end
 	local found, stale, tsm
 	for _, item in ipairs(reagents) do
 		local price = item.allocatedPrice or ns.Price(item.itemID)
@@ -814,7 +825,7 @@ end
 ---@param reagents SkillUpNeededItem[]
 ---@return string?
 local function AutoscanNote(reagents)
-	if not NeedsAuctionScan(reagents) or ns.AuctionatorAutoscan() ~= false then
+	if (ns.Market and ns.Market.Active()) or not NeedsAuctionScan(reagents) or ns.AuctionatorAutoscan() ~= false then
 		return nil
 	end
 	return L["Auctionator's scan when the auction house opens is off: turn it on in Auctionator, Basic Options."]
@@ -1114,6 +1125,19 @@ end
 local function RenderMoney(plan)
 	local money = ns.PlanMoney(plan)
 	-- One whole phrase either way: a translation can put its own words around the two sums.
+	if money.sales then
+		local net = money.unknown > 0 and UNKNOWN or Money(money.net)
+		page.MoneyText:SetText(
+			string.format(
+				L["Upfront %s / Sell-back %s / Net %s"],
+				Money(money.buy + money.fees),
+				Money(money.sells),
+				net
+			)
+		)
+		page.Money.money, page.Money.unpriced = money, plan.unpriced
+		return money
+	end
 	local incomplete = money.unknown > 0 or plan.unpriced > 0
 	local phrase = incomplete and L["Needs %s, sells back %s (incomplete)"] or L["Needs %s, sells back %s"]
 	local text = string.format(phrase, Money(money.buy + money.fees), Money(money.sells))
@@ -1124,6 +1148,8 @@ end
 local function Render()
 	local profession = selected and ns.RouteProfessions()[selected]
 	page.Profession:GenerateMenu()
+	page.Objective:SetShown(ns.Market and ns.Market.Active() and profession ~= nil)
+	page.Objective:GenerateMenu()
 	page.Skill:SetShown(profession ~= nil)
 	SetProtected("targetShown", profession ~= nil)
 	SetProtected("trackEnabled", profession ~= nil)
@@ -1162,13 +1188,39 @@ local function Render()
 		return
 	end
 	ShowCraft(not planning)
-	RenderMoney(plan)
+	local money = RenderMoney(plan)
 	if not page.Target:HasFocus() then
 		page.Target:SetText(tostring(plan.target))
 	end
 	local reagents = ns.RouteReagents(plan)
 	SetCollectEnabled(CollectChanges(reagents))
 	RenderRoute(page.RouteList, plan)
+	if money and money.profitUnavailable then
+		page.RouteList:Message(L["No projected profit. Showing the lowest expected net cost."], ns.COLORS.orange)
+	end
+	if money and money.sales and #money.sales > 0 then
+		page.RouteList:Message(L["Sell-back within 24 hours"])
+		for _, sale in ipairs(money.sales) do
+			local name = C_Item.GetItemNameByID(sale.itemID) or string.format(L["item %d"], sale.itemID)
+			local parts = {}
+			if sale.auction > 0 then
+				parts[#parts + 1] = string.format(L["AH %d at %s each"], sale.auction, Money(sale.ask))
+			end
+			if sale.vendor > 0 then
+				parts[#parts + 1] = string.format(L["Vendor %d"], sale.vendor)
+			end
+			if sale.keep > 0 then
+				parts[#parts + 1] = string.format(L["Keep %d"], sale.keep)
+			end
+			page.RouteList:Line({ text = name, detail = table.concat(parts, " / "), color = NORMAL_FONT_COLOR })
+		end
+	end
+	if money and money.estimates then
+		page.ReagentList:Message(
+			L["Some buy quantities exceed the known stock near the lowest ask. Check live prices."],
+			ns.COLORS.orange
+		)
+	end
 	local priceStatus, priceColor = AuctionPriceStatus(reagents)
 	if priceStatus ~= "" then
 		page.ReagentList:Message(priceStatus, priceColor)
@@ -1278,6 +1330,24 @@ local function CreateHeader()
 	end)
 	page.Target = target
 
+	local objective = CreateFrame("DropdownButton", nil, page, "WowStyle1DropdownTemplate") --[[@as DropdownButton]]
+	objective:SetWidth(188)
+	objective:SetPoint("TOPRIGHT", page, "TOPRIGHT", -16, -58)
+	objective:SetupMenu(function(_, root)
+		root:SetScrollMode(PageParts.MENU_EXTENT)
+		root:CreateTitle(L["Leveling goal"])
+		for _, option in ipairs(ns.ROUTE_OBJECTIVES) do
+			local value = option[1]
+			root:CreateRadio(option[2], function()
+				return ns.db.routeObjective == value
+			end, function()
+				ns.SetOption("routeObjective", value)
+			end)
+		end
+	end)
+	ns.StepDropdownUnderGamepad(objective)
+	page.Objective = objective
+
 	-- The route's whole money, under the skill and target it starts from, so it is in the header where
 	-- the player looks before crafting. A tooltip splits the reagents, the fees and the sale.
 	local money = CreateFrame("Frame", nil, page) --[[@as SkillUpRouteMoney]]
@@ -1293,6 +1363,9 @@ local function CreateHeader()
 			AddLine(tooltip, L["Fees"], Money(self.money.fees))
 			if self.money.sells > 0 then
 				AddLine(tooltip, L["Sales"], Money(self.money.sells))
+			end
+			if self.money.unknownSale then
+				GameTooltip_AddNormalLine(tooltip, L["Some outputs have an unknown vendor value."])
 			end
 			if self.money.unknown > 0 then
 				GameTooltip_AddNormalLine(tooltip, string.format(L["%d reagents have no price"], self.money.unknown))

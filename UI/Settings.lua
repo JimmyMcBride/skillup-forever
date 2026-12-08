@@ -197,7 +197,7 @@ function ns.RegisterSettings()
 			"priceSource",
 			L["Auction prices from"],
 			ns.PRICE_SOURCE_OPTIONS,
-			L["Choose Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger. The chosen price wins; the others fill gaps. Tooltips show the observation's age when known."]
+			L["Forever Market Watch uses the loaded market snapshot and known vendor prices. Other price sources can fill gaps for each other."]
 		)
 
 		Choice(
@@ -205,9 +205,7 @@ function ns.RegisterSettings()
 			"craftValue",
 			L["Count what crafts sell for"],
 			ns.CRAFT_VALUE_OPTIONS,
-			L["Subtract what the crafted item sells for from its cost. Auction prices need Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger, are after the 5% cut, and may not sell."]
-				.. " "
-				.. L["Region sale averages need TradeSkillMaster and its desktop app. They estimate value from reported regional sales and purchases, with the vendor price as a floor. They do not guarantee a sale."]
+			L["For other price sources, choose how crafted items are valued. Market Watch uses expected 24-hour sales after the 5% auction house cut."]
 		)
 
 		Checkbox(
@@ -265,6 +263,13 @@ function ns.RegisterSettings()
 	end)
 
 	Section(L["Route and trainer"], function(rows)
+		Choice(
+			rows,
+			"routeObjective",
+			L["Leveling goal"],
+			ns.ROUTE_OBJECTIVES,
+			L["Choose what the Market Watch route should minimize or maximize on the way to your target skill."]
+		)
 		Checkbox(
 			rows,
 			"showTracker",

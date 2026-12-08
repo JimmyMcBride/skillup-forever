@@ -61,6 +61,10 @@
 ---@field Describe fun(recipeInfo: TradeSkillRecipeInfo|SkillUpRecipeInfo, ctx?: SkillUpContext): SkillUpDescription
 ---@field FormatRow fun(d: SkillUpDescription, chanceOnly?: boolean): string
 ---@field RowColor fun(d: SkillUpDescription): ColorMixin
+---@field Market SkillUpMarket
+---@field MarketOutput fun(recipeID: integer): SkillUpMarketOutput?
+---@field MarketBuyRows fun(itemID: integer, count: number, price: SkillUpPrice, bought: number): SkillUpRawInput[], number
+---@field ROUTE_OBJECTIVES {[1]: SkillUpRouteObjective, [2]: string}[]
 ---@field Price fun(itemID: integer): SkillUpPrice?
 ---@field PriceSource fun(itemID: integer): SkillUpPriceSource?
 ---@field CanGather fun(itemID: integer): string? The profession name, or "loot" for a reagent creatures drop.
@@ -136,7 +140,7 @@
 ---@field SourceFactionUsable fun(faction: string?): boolean
 ---@field PlayerSide fun(): 'A'|'H'|nil
 ---@field RankHeld fun(rank: SkillUpRank): boolean
----@field PlanMoney fun(plan: SkillUpPlan): { buy: number, fees: number, sells: number, unknown: integer }
+---@field PlanMoney fun(plan: SkillUpPlan): SkillUpPlanMoney
 ---@field StepCost fun(recipeID: integer, crafts: number, craft?: SkillUpPlanCraft): number? What a step's crafts cost, every craft at its net
 ---@field CreateList fun(parent: Frame): SkillUpList
 ---@field NextCraft fun(plan: SkillUpPlan): SkillUpCraft
@@ -174,7 +178,7 @@
 ---@field HasAHDB fun(): boolean
 ---@field HasNaowhForever fun(): boolean
 ---@field HasForeverLedger fun(): boolean
----@field AuctionProvider fun(): "auctionator"|"tsm"|"ahdb"|"naowh"|"foreverledger"|nil
+---@field AuctionProvider fun(): "marketwatch"|"auctionator"|"tsm"|"ahdb"|"naowh"|"foreverledger"|nil
 ---@field HasTradeSkillMaster fun(): boolean
 ---@field WithItemNames fun(items: SkillUpShoppingItem[], callback: fun())
 ---@field PlannedCrafts fun(recipeID: integer): integer?
@@ -321,7 +325,8 @@
 ---@field recipeTooltip 'window'|'cursor'|'row'
 ---@field showRowPrices boolean
 ---@field rowCost 'skillup'|'craft'
----@field priceSource 'auctionator'|'tsm'|'ahdb'|'naowh'|'foreverledger'
+---@field routeObjective SkillUpRouteObjective
+---@field priceSource 'marketwatch'|'auctionator'|'tsm'|'ahdb'|'naowh'|'foreverledger'
 ---@field craftValue 'none'|'vendor'|'auction'|'sale'
 ---@field valueGathered boolean
 ---@field gatheredValueSeen boolean
@@ -459,6 +464,9 @@ SkillUpForeverDB = nil
 ---@field fee number
 
 ---@class SkillUpSnapshot
+---@field marketMode? SkillUpRouteObjective|'fast'
+---@field marketOutputs? table<integer, SkillUpMarketOutput>
+---@field marketTime? number
 ---@field stockCost? fun(recipeID: integer, crafts: number, pool: table<integer, number>, stock: table<integer, number>?, take: boolean): number?
 ---@field skill number
 ---@field target number
@@ -494,12 +502,14 @@ SkillUpForeverDB = nil
 
 -- The plan's own shapes are in base skill, the number the Professions window shows.
 ---@class SkillUpRawInput
+---@field estimated? boolean
 ---@field itemID integer
 ---@field count number
 ---@field price? SkillUpPrice
 ---@field owner? SkillUpSubCraft The subcraft that directly consumes the input.
 
 ---@class SkillUpPlanCraft
+---@field marketNet? number
 ---@field materialCost? number|false False when the expanded inputs have no complete price.
 ---@field recipeID integer
 ---@field from number
@@ -568,6 +578,7 @@ SkillUpForeverDB = nil
 
 -- One training search's list of recipes and what Core/Model.lua works out from it, kept between its re-plans.
 ---@class SkillUpPlanner
+---@field fastest? boolean
 ---@field Budget fun(): SkillUpRoute The selected route with joint budgets and inventory-aware prices.
 ---@field Add fun(recipe: SkillUpCandidate) A recipe joins the end of the list.
 ---@field Route fun(extra?: SkillUpCandidate): SkillUpRoute, number[] The route, and each skill it picked at.
@@ -599,10 +610,11 @@ SkillUpForeverDB = nil
 -- What a writer or a game event says changed, and the caches and views Core/Changes.lua keeps fresh.
 ---@alias SkillUpChange 'planReady'|'recipeFilter'|'preview'|'sourceEvidence'|'recipes'|'window'|'skill'|'talents'|'professions'|'prices'|'bags'|'items'|'trackerNames'|'names'|'level'|'zone'|'merchant'|'fees'|'sources'|'places'|'target'|'tracking'|'settings'|'windowScale'|'replan'
 ---@alias SkillUpStale 'craftCosts'|'sourceEvidence'|'schematics'|'prices'|'plans'|'replan'|'bags'|'trackedNeeds'|'tooltipRoute'|'tooltipRouteTools'|'api'|'route'|'recipeList'|'tracker'|'trainer'|'routeTab'|'pages'|'gear'|'buffs'|'tooltipCache'|'tooltip'|'auctionSearch'|'detailsBar'|'recipePreview'|'shoppingList'|'windowScale'
----@alias SkillUpPriceSource 'vendor'|'auctionator'|'tsm'|'ahdb'|'naowh'|'foreverledger'|'gather'|'auction'
+---@alias SkillUpPriceSource 'vendor'|'auctionator'|'tsm'|'ahdb'|'naowh'|'foreverledger'|'marketwatch'|'gather'|'auction'
 ---@alias SkillUpCollectMode 'gather'|'auction'
 ---@alias SkillUpShoppingSource 'gather'|'vendor'|'auction'|'unknown'
 ---@class SkillUpPrice
+---@field market? SkillUpMarketQuote
 ---@field copper number
 ---@field vendor? integer The NPC whose stock and quote this price uses.
 ---@field source SkillUpPriceSource
@@ -688,6 +700,7 @@ SkillUpForeverDB = nil
 ---@alias SkillUpSuggestionNPC { kind: integer?, source: SkillUpScrollSource?, npcID: integer? }
 
 ---@class SkillUpNeededItem
+---@field estimated? boolean
 ---@field have number? Missing certified holdings remain unknown.
 ---@field allocatedPrice? SkillUpPrice Price for this portion of a split reagent row.
 ---@field itemID integer
@@ -1011,8 +1024,57 @@ SkillUpForeverDB = nil
 ---@field ScrollOffset number
 ---@field Hi number
 
+---@alias SkillUpRouteObjective 'upfront'|'net'|'profit'
+---@class SkillUpMarketQuote
+---@field ask integer
+---@field depth5? integer
+---@field listed? integer
+---@field vol24? integer
+---@field flowHours? integer
+
+---@class SkillUpMarketSnapshot
+---@field market string
+---@field snapshot integer
+---@field items table<integer, SkillUpMarketQuote>
+
+---@class SkillUpMarketTerms
+---@field ask? integer
+---@field vendor number
+---@field auction number
+---@field limit number
+---@field unknown boolean
+
+---@class SkillUpMarketOutput : SkillUpMarketTerms
+---@field itemID integer
+---@field quantity number
+
+---@class SkillUpMarketSale
+---@field itemID integer
+---@field ask? number
+---@field auction number
+---@field vendor number
+---@field keep number
+---@field copper number
+
+---@class SkillUpPlanMoney
+---@field buy number
+---@field fees number
+---@field sells number
+---@field unknown integer
+---@field net? number
+---@field crafts? integer
+---@field estimates? boolean
+---@field sales? SkillUpMarketSale[]
+---@field unknownSale? boolean
+---@field profitUnavailable? boolean
+
+---@class SkillUpMarketMoney : SkillUpPlanMoney
+---@field net number
+---@field crafts integer
+---@field sales SkillUpMarketSale[]
+
 ---@class SkillUpRouteMoney : Frame
----@field money? { buy: number, fees: number, sells: number, unknown: integer }
+---@field money? SkillUpPlanMoney
 ---@field unpriced? integer
 
 -- The route's read-only count: the client's count box, with the spinner's arrows present but hidden.
@@ -1022,6 +1084,7 @@ SkillUpForeverDB = nil
 ---@field MouseWheelCatcher Frame
 
 ---@class SkillUpPage : Frame
+---@field Objective DropdownButton
 ---@field Craft SkillUpCraftButton
 ---@field CraftCount SkillUpCraftCount
 ---@field Profession DropdownButton

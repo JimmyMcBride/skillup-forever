@@ -255,6 +255,9 @@ end
 ---@param craft SkillUpPlanCraft?
 ---@return number?
 function ns.StepCost(recipeID, crafts, craft)
+	if craft and craft.raw and ns.Market and ns.Market.Active() then
+		return craft.marketNet
+	end
 	local _, value, net = RecipeCosts(recipeID)
 	return PricedStepCost(crafts, craft and craft.materialCost, value, net)
 end
@@ -1013,9 +1016,11 @@ end
 -- Expands each of a route's crafts against one shared view of the bags. Every craft's own reagents are reserved
 -- before any craft expands, so a held sub-craft of an earlier craft cannot spend what a later one uses directly.
 ---@param crafts {recipeID: integer, crafts: number}[]
----@return SkillUpExpanded[]
+---@return SkillUpExpanded[], table<integer, number>
 local function ExpandRoute(crafts)
 	local bags, reserved, expanded, ledger = {}, {}, {}, {}
+	local market = ns.Market and ns.Market.Active()
+	local made, bought = {}, {}
 	for index, craft in ipairs(crafts) do
 		reserved[index] = Reserve(craft.recipeID, craft.crafts, bags)
 	end
@@ -1032,12 +1037,43 @@ local function ExpandRoute(crafts)
 			stockSensitive = sensitive,
 			wholeBatches = wholeBatches,
 		}
+		if market then
+			local terms = ns.MarketOutput(craft.recipeID)
+			if terms then
+				local id, units = terms.itemID, terms.quantity * craft.crafts
+				made[id] = (made[id] or 0) + units
+				ledger[-id] = (ledger[-id] or 0) + units
+			end
+			local purchases = {}
+			for _, item in ipairs(raw) do
+				local id = item.itemID
+				local price = item.price or ns.Price(id)
+				if price and price.market then
+					local rows, units = ns.MarketBuyRows(id, item.count, price, bought[id] or 0)
+					bought[id] = (bought[id] or 0) + units
+					for _, row in ipairs(rows) do
+						row.owner = item.owner
+						purchases[#purchases + 1] = row
+					end
+				else
+					purchases[#purchases + 1] = item
+				end
+			end
+			expanded[index].raw = purchases
+		end
 	end
-	return expanded
+	if market then
+		for id, units in pairs(made) do
+			made[id] = math.min(units, ledger[-id] or 0)
+		end
+	end
+	return expanded, made
 end
 
 ---@type table<SkillUpPlan, SkillUpExpanded[]>
 local planExpansions = setmetatable({}, { __mode = "k" })
+---@type table<SkillUpPlan, SkillUpMarketMoney>
+local marketMoney = setmetatable({}, { __mode = "k" })
 
 -- The same acquisition rows price trial routes and displayed route steps. Held copies cost nothing: they were
 -- bought already, and the expansion spent each one no more than once.
@@ -1197,8 +1233,11 @@ end
 -- still to pay, what its crafts sell for, and how many needed reagents no price covers. A held book is not
 -- bought again, and an unpriced reagent is counted rather than dropped from a lower total (#567).
 ---@param plan SkillUpPlan
----@return { buy: number, fees: number, sells: number, unknown: integer }
+---@return SkillUpPlanMoney
 function ns.PlanMoney(plan)
+	if marketMoney[plan] then
+		return marketMoney[plan]
+	end
 	local stockSensitive = false
 	for _, craft in ipairs(plan.crafts or {}) do
 		if ns.RecipeUsesStock and ns.RecipeUsesStock(craft.recipeID) then
@@ -1258,6 +1297,77 @@ function ns.PlanMoney(plan)
 		end
 	end
 	return { buy = buy, fees = fees, sells = sells, unknown = unknown }
+end
+
+---@param plan SkillUpPlan
+---@param expanded SkillUpExpanded[]
+---@param surplus table<integer, number>
+---@return SkillUpMarketMoney
+local function AnalyzeMarket(plan, expanded, surplus)
+	---@type SkillUpMarketMoney
+	local result = { buy = 0, fees = 0, sells = 0, unknown = 0, estimates = false, sales = {}, crafts = 0, net = 0 }
+	local missing, sold, sales = {}, {}, {}
+	-- Earlier outputs cover later inputs. Allocate the remaining sale quantities once.
+	for i = #plan.crafts, 1, -1 do
+		local craft = plan.crafts[i]
+		local terms = ns.MarketOutput(craft.recipeID)
+		local revenue = 0
+		if terms then
+			local id = terms.itemID
+			local units = math.min(surplus[id] or 0, terms.quantity * craft.crafts)
+			surplus[id] = (surplus[id] or 0) - units
+			if units > 0 then
+				local auction, vendor
+				revenue, auction, vendor = ns.Market.Revenue(terms, units, sold[id])
+				sold[id] = (sold[id] or 0) + auction
+				local sale = sales[id]
+				if not sale then
+					sale = { itemID = id, auction = 0, vendor = 0, keep = 0, ask = terms.ask, copper = 0 }
+					sales[id] = sale
+					result.sales[#result.sales + 1] = sale
+				end
+				sale.auction = sale.auction + auction
+				sale.vendor = sale.vendor + (terms.vendor > 0 and vendor or 0)
+				sale.keep = sale.keep + (terms.vendor == 0 and vendor or 0)
+				sale.copper = sale.copper + revenue
+				result.sells = result.sells + revenue
+				result.unknownSale = result.unknownSale or (vendor > 0 and terms.unknown)
+			end
+		end
+		local subtotal, known = 0, true
+		for _, item in ipairs(expanded[i].raw) do
+			local price = item.price or ns.Price(item.itemID)
+			if not price or price.unknown then
+				known = false
+				if not missing[item.itemID] then
+					missing[item.itemID] = true
+					result.unknown = result.unknown + 1
+				end
+			else
+				subtotal = subtotal + price.copper * item.count
+				result.estimates = result.estimates or item.estimated or false
+			end
+		end
+		craft.marketNet = known and subtotal - revenue or nil
+		result.buy = result.buy + subtotal
+		result.crafts = result.crafts + craft.crafts
+		for _, step in ipairs(craft.subcrafts) do
+			result.crafts = result.crafts + step.crafts
+		end
+	end
+	table.sort(result.sales, function(a, b)
+		return a.itemID < b.itemID
+	end)
+	for _, step in ipairs(plan.training) do
+		result.fees = result.fees + step.fee
+	end
+	for _, rank in ipairs(plan.ranks) do
+		if not ns.RankHeld(rank) then
+			result.fees = result.fees + rank.fee
+		end
+	end
+	result.net = result.buy + result.fees - result.sells
+	return result
 end
 
 -- The order the plan is walked in: each rank once the route passes the cap below it, a recipe's
@@ -1347,7 +1457,7 @@ local function Finish(profession, target, route)
 		end
 	end
 	local crafts = {}
-	local expanded = ExpandRoute(route.segments)
+	local expanded, surplus = ExpandRoute(route.segments)
 	for index, segment in ipairs(route.segments) do
 		local part = expanded[index]
 		crafts[index] = {
@@ -1420,6 +1530,11 @@ local function Finish(profession, target, route)
 	end
 	plan.expanded = ExpandedSignature(expanded)
 	planExpansions[plan] = expanded
+	if ns.Market and ns.Market.Active() then
+		local money = AnalyzeMarket(plan, expanded, surplus)
+		marketMoney[plan] = money
+		plan.cost = money.net
+	end
 	Lay(plan)
 	return plan
 end
@@ -1868,7 +1983,90 @@ end
 ---@return SkillUpPlan
 local function FreshPlan(profession, target)
 	local snapshot = Snapshot(profession, target)
-	return Finish(profession, target, ns.Model.PlanWithTraining(snapshot, Trainable(profession, snapshot)))
+	local services = Trainable(profession, snapshot)
+	if not (ns.Market and ns.Market.Active()) then
+		return Finish(profession, target, ns.Model.PlanWithTraining(snapshot, services))
+	end
+
+	local outputs, maxUnitValue = {}, 0
+	for _, recipes in ipairs({ snapshot.recipes, services }) do
+		for _, recipe in ipairs(recipes) do
+			local output = ns.MarketOutput(recipe.recipeID)
+			outputs[recipe.recipeID] = output
+			if output then
+				maxUnitValue = math.max(maxUnitValue, output.quantity * math.max(output.auction, output.vendor))
+			end
+		end
+	end
+	snapshot.marketOutputs = outputs
+
+	---@param mode SkillUpRouteObjective|'fast'
+	---@param timeCost number?
+	local function Plan(mode, timeCost)
+		snapshot.marketMode, snapshot.marketTime = mode, timeCost
+		return Finish(profession, target, ns.Model.PlanWithTraining(snapshot, services))
+	end
+
+	local function Better(candidate, best, mode)
+		if candidate.reached ~= best.reached then
+			return candidate.reached > best.reached
+		end
+		local a, b = marketMoney[candidate], marketMoney[best]
+		if a.unknown ~= b.unknown then
+			return a.unknown < b.unknown
+		end
+		if mode == "upfront" and a.buy + a.fees ~= b.buy + b.fees then
+			return a.buy + a.fees < b.buy + b.fees
+		end
+		if a.net ~= b.net then
+			return a.net < b.net
+		end
+		return a.crafts < b.crafts
+	end
+
+	local goal = ns.db.routeObjective or "net"
+	local net, upfront = Plan("net"), Plan("upfront")
+	if goal == "upfront" then
+		return Better(upfront, net, "upfront") and upfront or net
+	end
+	local cheap = Better(upfront, net, "net") and upfront or net
+	if goal ~= "profit" then
+		return cheap
+	end
+
+	local fast, profitable = Plan("fast"), Plan("profit")
+	if fast.reached < cheap.reached then
+		fast = cheap
+	end
+	local limit = ns.Market.CraftLimit(marketMoney[fast].crafts)
+	local best = fast
+	local function Consider(candidate)
+		local fits = candidate.reached == fast.reached and marketMoney[candidate].crafts <= limit
+		if fits and Better(candidate, best, "profit") then
+			best = candidate
+		end
+		return fits
+	end
+	Consider(net)
+	Consider(upfront)
+	if not Consider(profitable) and fast.reached == target and maxUnitValue > 0 then
+		-- Explore routes between the unconstrained profit pick and the quick route.
+		local low, high = 0, maxUnitValue
+		for _ = 1, 4 do
+			local timeCost = (low + high) / 2
+			if Consider(Plan("profit", timeCost)) then
+				high = timeCost
+			else
+				low = timeCost
+			end
+		end
+	end
+	local money = marketMoney[best]
+	if best.reached == target and money.unknown == 0 and not money.unknownSale and money.net < 0 then
+		return best
+	end
+	marketMoney[cheap].profitUnavailable = true
+	return cheap
 end
 
 ---@param profession SkillUpProfession
@@ -1879,6 +2077,7 @@ local function Intent(profession)
 		profession.modifier,
 		ns.db.routeTargets[profession.skillLine] or "",
 		ns.CollectMode(),
+		ns.db.routeObjective or "net",
 		UnitLevel("player") or 0,
 	}, ":")
 end
@@ -2177,6 +2376,7 @@ function ns.RouteReagents(plan, reagentsOnly)
 					need = 0,
 					source = source,
 					allocatedPrice = item.price,
+					estimated = item.estimated,
 					limited = source == "vendor" and ns.IsLimitedStock and ns.IsLimitedStock(
 						item.itemID,
 						item.price and item.price.vendor
@@ -2184,6 +2384,15 @@ function ns.RouteReagents(plan, reagentsOnly)
 				}
 				byItem[key] = row
 				items[#items + 1] = row
+			end
+			if row.need > 0 and row.allocatedPrice and row.allocatedPrice.source == "marketwatch" and item.price then
+				local price = assert(row.allocatedPrice)
+				row.allocatedPrice = {
+					source = price.source,
+					days = price.days,
+					copper = (row.need * price.copper + item.count * item.price.copper) / (row.need + item.count),
+				}
+				row.estimated = row.estimated or item.estimated
 			end
 			row.need = row.need + item.count
 		end
