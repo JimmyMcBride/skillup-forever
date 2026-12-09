@@ -1305,7 +1305,18 @@ end
 ---@return SkillUpMarketMoney
 local function AnalyzeMarket(plan, expanded, surplus)
 	---@type SkillUpMarketMoney
-	local result = { buy = 0, fees = 0, sells = 0, unknown = 0, estimates = false, sales = {}, crafts = 0, net = 0 }
+	local result = {
+		buy = 0,
+		fees = 0,
+		sells = 0,
+		auctionProceeds = 0,
+		vendorProceeds = 0,
+		unknown = 0,
+		estimates = false,
+		sales = {},
+		crafts = 0,
+		net = 0,
+	}
 	local missing, sold, sales = {}, {}, {}
 	-- Earlier outputs cover later inputs. Allocate the remaining sale quantities once.
 	for i = #plan.crafts, 1, -1 do
@@ -1330,7 +1341,8 @@ local function AnalyzeMarket(plan, expanded, surplus)
 				sale.vendor = sale.vendor + (terms.vendor > 0 and vendor or 0)
 				sale.keep = sale.keep + (terms.vendor == 0 and vendor or 0)
 				sale.copper = sale.copper + revenue
-				result.sells = result.sells + revenue
+				result.auctionProceeds = result.auctionProceeds + auction * terms.auction
+				result.vendorProceeds = result.vendorProceeds + vendor * terms.vendor
 				result.unknownSale = result.unknownSale or (vendor > 0 and terms.unknown)
 			end
 		end
@@ -1366,6 +1378,7 @@ local function AnalyzeMarket(plan, expanded, surplus)
 			result.fees = result.fees + rank.fee
 		end
 	end
+	result.sells = result.auctionProceeds + result.vendorProceeds
 	result.net = result.buy + result.fees - result.sells
 	return result
 end

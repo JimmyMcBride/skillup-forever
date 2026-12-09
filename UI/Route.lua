@@ -1127,14 +1127,13 @@ local function RenderMoney(plan)
 	-- One whole phrase either way: a translation can put its own words around the two sums.
 	if money.sales then
 		local net = money.unknown > 0 and UNKNOWN or Money(money.net)
-		page.MoneyText:SetText(
-			string.format(
-				L["Upfront %s / Sell-back %s / Net %s"],
-				Money(money.buy + money.fees),
-				Money(money.sells),
-				net
-			)
+		local totals = string.format(L["Upfront %s / Net %s"], Money(money.buy + money.fees), net)
+		local sellBack = string.format(
+			L["Sell-back (AH after cut %s / Vendor %s)"],
+			ns.FormatNet(money.auctionProceeds or 0, false),
+			ns.FormatNet(money.vendorProceeds or 0, false)
 		)
+		page.MoneyText:SetText(totals .. "\n" .. sellBack)
 		page.Money.money, page.Money.unpriced = money, plan.unpriced
 		return money
 	end
@@ -1351,10 +1350,11 @@ local function CreateHeader()
 	-- The route's whole money, under the skill and target it starts from, so it is in the header where
 	-- the player looks before crafting. A tooltip splits the reagents, the fees and the sale.
 	local money = CreateFrame("Frame", nil, page) --[[@as SkillUpRouteMoney]]
-	money:SetSize(360, 14)
+	money:SetSize(360, 28)
 	money:SetPoint("TOPLEFT", skill, "BOTTOMLEFT", 0, -8)
 	local moneyText = money:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	moneyText:SetPoint("LEFT")
+	moneyText:SetPoint("TOPLEFT")
+	moneyText:SetJustifyH("LEFT")
 	money:SetScript("OnEnter", function(self)
 		local tooltip = ns.OwnTooltip(self, "ANCHOR_TOP")
 		GameTooltip_SetTitle(tooltip, L["Cost"])
@@ -1573,13 +1573,13 @@ local function CreatePage()
 	page:HookScript("OnSizeChanged", LayoutHeader)
 
 	local route = CreateInset(L["Route"])
-	route:SetPoint("TOPLEFT", 16, -88)
+	route:SetPoint("TOPLEFT", 16, -104)
 	-- The route gets the wider half: its names are longer and its rows carry more facts.
 	route:SetPoint("BOTTOMRIGHT", page, "BOTTOM", ROUTE_SHARE - 6, 44)
 	page.RouteList = ns.CreateList(route)
 
 	local reagents = CreateInset(L["Reagents  (have / need)"])
-	reagents:SetPoint("TOPLEFT", page, "TOP", ROUTE_SHARE + 6, -88)
+	reagents:SetPoint("TOPLEFT", page, "TOP", ROUTE_SHARE + 6, -104)
 	reagents:SetPoint("BOTTOMRIGHT", -16, 44)
 	page.ReagentList = ns.CreateList(reagents)
 

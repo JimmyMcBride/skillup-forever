@@ -12,7 +12,7 @@ from forever_tools.embed import pinned_version, transform
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDER = "SkillUpForeverMarket"
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 
 
 def build(core: Path, destination: Path) -> Path:

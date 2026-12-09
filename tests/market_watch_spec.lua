@@ -65,7 +65,9 @@ do
 	local money = c.ns.PlanMoney(plan)
 	equal(money.sales[1].auction, 2, "two recipe steps share the same item demand")
 	equal(money.sales[1].vendor, 2, "excess goes to the vendor")
-	equal(money.sells, 230, "two post-cut auction sales plus two vendor sales")
+	equal(money.auctionProceeds, 190, "only post-cut AH proceeds go in the auction total")
+	equal(money.vendorProceeds, 40, "vendor overflow goes in the vendor total")
+	equal(money.sells, 230, "the two proceeds add to the combined sell-back")
 	equal(money.buy, 220, "upfront spend is separate")
 	equal(money.net, -10, "expected profit uses net sell-back")
 	c.player.faction = "Horde"
@@ -74,7 +76,9 @@ do
 	c.player.faction = "Alliance"
 	c.now = 16201
 	c.ns.Changed("settings")
-	equal(c.ns.PlanMoney(Plan(c)).sells, 80, "stale demand uses vendor fallback")
+	local stale = c.ns.PlanMoney(Plan(c))
+	equal(stale.auctionProceeds, 0, "stale demand contributes no AH proceeds")
+	equal(stale.vendorProceeds, 80, "stale demand uses vendor fallback")
 end
 
 do

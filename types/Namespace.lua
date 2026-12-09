@@ -1060,6 +1060,8 @@ SkillUpForeverDB = nil
 ---@field buy number
 ---@field fees number
 ---@field sells number
+---@field auctionProceeds? number
+---@field vendorProceeds? number
 ---@field unknown integer
 ---@field net? number
 ---@field crafts? integer
@@ -1069,6 +1071,8 @@ SkillUpForeverDB = nil
 ---@field profitUnavailable? boolean
 
 ---@class SkillUpMarketMoney : SkillUpPlanMoney
+---@field auctionProceeds number
+---@field vendorProceeds number
 ---@field net number
 ---@field crafts integer
 ---@field sales SkillUpMarketSale[]

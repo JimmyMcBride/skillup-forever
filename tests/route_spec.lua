@@ -662,6 +662,30 @@ equal(
 	true,
 	"the header shows what the route costs and returns"
 )
+local readMoney = page.PlanMoney
+page.PlanMoney = function()
+	return {
+		buy = 1500,
+		fees = 0,
+		sells = 200,
+		auctionProceeds = 150,
+		vendorProceeds = 50,
+		net = 1300,
+		unknown = 0,
+		sales = {},
+	}
+end
+page.Changed("planReady")
+while #timers > 0 do
+	table.remove(timers, 1)()
+end
+equal(
+	page.routeSpec.page.MoneyText.text,
+	"Upfront 1500 / Net 1300\nSell-back (AH after cut 150 / Vendor 50)",
+	"the route header splits expected AH and vendor proceeds"
+)
+page.PlanMoney = readMoney
+
 equal(trackButton.checked, false, "the Track checkbox starts unchecked for an untracked route")
 trackButton:SetChecked(true)
 trackButton:Click()

@@ -4,7 +4,7 @@
 
 **SkillUp Forever Market** is Jimmy McBride’s fork of Cillian Berragan’s SkillUp Forever v1.21.1. It uses the loaded Forever Market Watch snapshot for US Normal Alliance. For auction sell-back, use a Market Watch snapshot with recent sales coverage, as exported by v0.3.2. The **Leveling goal** menu on the Route tab offers **Lowest upfront spend**, **Lowest expected net cost**, and **Profit while leveling**.
 
-- Open the Route tab and set a skill target. The route lists what to buy or craft and shows upfront gold, estimated sell-back, and net cost. Use the sell-back rows to see how many to list on the AH and how many to vendor.
+- Open the Route tab and set a skill target. The route lists what to buy or craft. Its header shows upfront gold, net cost, and separate AH proceeds after the cut and vendor proceeds. Use the sell-back rows to see how many to list on the AH and how many to vendor.
 - The route budgets AH sales once per item. It deducts the 5% fee and credits only surplus that exceeds vendor value and fits the 24-hour demand estimate. Current listings are a conservative estimate of competition. When the snapshot passes two hours, the route falls back to known vendor values. Sync Market Watch and reload to refresh.
 - Profit mode can choose up to 25% more planned crafts than the quickest evaluated route to the same skill target. If the evaluated routes project a loss, it shows the lowest expected net cost. Skill-up rates and market estimates can change between planning and crafting.
 - The shopping plan uses the lowest ask for the first auction purchase and estimates later units inside the price band. Check live auctions for larger quantities. Review and confirm all sales and purchases in the game.

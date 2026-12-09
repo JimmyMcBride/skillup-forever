@@ -21,7 +21,7 @@
     },
     {
       "source": "UI/Route.lua",
-      "sha256": "bad7b8094192458d9ecdc7ea82a85039b06f2b951deae07cb0f67b7f56b99c30",
+      "sha256": "c118ae1e81d12ba82d70efc222f8b4d5138699dae202ee751c8331a5a59ef8d1",
       "review": "Reviewed CreateInset, CreateHeader, CreateButtons, Render, RenderMoney, RenderRoute, RenderPinned, RenderSkipped, RenderSuggestions, RenderReagents and their List.lua consumers. PageParts.CreateHeader fixes Skill to GameFontNormal. List:Add text/detail use GameFontHighlight/GameFontNormal, List:Line text/detail use GameFontHighlight/GameFontNormalSmall, List:Message uses GameFontNormal. No later font setters. Pinned client Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml: SharedButtonSmallTemplate inherits BigRedThreeSliceButtonTemplate then ThreeSliceButtonTemplate; normal/highlight/disabled fonts are GameFontNormal/GameFontHighlight/GameFontDisable, all bound. SecureActionButtonTemplate adds no font override. Tooltips, menus, chat, numeric edit fields, dynamic names, external helper results and text inserted into format placeholders have no coverage claim. Reviewed the separate recipe view, preview selection refresh and tracker menu contract changes; no bound widget FontObjects or phrase bindings changed. Reviewed #860: the Kept in the Auctionator list message now asks ns.KeptAuctionList; same List:Message widget and phrase, no font change. Reviewed #1051: the reagent tooltip's vendor and limit and the suggestion tooltip and click travel arguments; no widget, FontObject or phrase change. Reviewed #1061: the route menu adds a Preview recipe button through the existing menu, and ShowRecipe opens the unlearned preview for a recipe not learned. No widget, FontObject or phrase binding changes. Reviewed #561: the shared stale price check leaves the existing message widget and font unchanged. Reviewed #1129: ns.ShownRecipeID and ns.SetRecipeSearch are deleted with their only caller, the recipe overlay; ShowRecipe writes the recipe name into the client's own search box. No widget, FontObject or phrase binding changes.",
       "bindings": [
         {
@@ -52,7 +52,12 @@
         {
           "font": "GameFontNormal",
           "widget": "page.MoneyText via RenderMoney",
-          "phrase": "Upfront %s / Sell-back %s / Net %s"
+          "phrase": "Upfront %s / Net %s"
+        },
+        {
+          "font": "GameFontNormal",
+          "widget": "page.MoneyText via RenderMoney",
+          "phrase": "Sell-back (AH after cut %s / Vendor %s)"
         },
         {
           "font": "GameFontNormal",
